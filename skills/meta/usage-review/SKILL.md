@@ -46,6 +46,8 @@ Answer who used how much, with numbers from the transcripts and the metrics stor
      `claude_code.token.usage`. Cost: `claude_code.cost.usage`.
    - Skills used: `claude_code.token.usage` by `skill.name`. The log store has one
      `claude_code.skill_activated` event per activation, count them per skill.
+   - Skills never used: list the installed names with `ls ~/.claude/skills`. Subtract the
+     `skill.name` values seen in the window. A skill with no sample is unused.
    - Compactions: `claude_code.compaction` events, with `trigger`, `pre_tokens`, `post_tokens`.
    - Output: `claude_code.commit.count`, `claude_code.pull_request.count`,
      `claude_code.lines_of_code.count`, `claude_code.active_time.total`.
@@ -64,6 +66,7 @@ Answer who used how much, with numbers from the transcripts and the metrics stor
   setting exports tool parameters, for example the command of a shell call, to the collector.
   A secret in a command argument leaves the machine too.
   The local report has the agent type from the transcript as well.
+- A skill unused in a short window is a candidate for review, not proof that it is dead.
 - Transcripts are deleted after `cleanupPeriodDays`. Older questions need the metrics store.
 - Other people's sessions are out of scope.
 
