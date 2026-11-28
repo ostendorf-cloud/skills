@@ -46,8 +46,9 @@ Answer who used how much, with numbers from the transcripts and the metrics stor
      `claude_code.token.usage`. Cost: `claude_code.cost.usage`.
    - Skills used: `claude_code.token.usage` by `skill.name`. The log store has one
      `claude_code.skill_activated` event per activation, count them per skill.
-   - Skills never used: list the installed names with `ls ~/.claude/skills`. Subtract the
-     `skill.name` values seen in the window. A skill with no sample is unused.
+   - Skills never used: list the installed directories with `ls -d ~/.claude/skills/*/`. A
+     directory that holds more skills one level down is a bucket, not a skill. Subtract the
+     `skill.name` values seen in the window. A skill with no sample in the window is a candidate.
    - Compactions: `claude_code.compaction` events, with `trigger`, `pre_tokens`, `post_tokens`.
    - Output: `claude_code.commit.count`, `claude_code.pull_request.count`,
      `claude_code.lines_of_code.count`, `claude_code.active_time.total`.
