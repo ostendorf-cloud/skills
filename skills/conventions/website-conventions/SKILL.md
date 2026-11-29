@@ -30,8 +30,8 @@ One rule set for every website, so each site is built and reviewed the same way.
 
 ### Legal pages
 
-- Every site has its own imprint and privacy statement, and its own terms when it sells
-  something.
+- Every site with its own repository has its own imprint and privacy statement, and its own
+  terms when it sells something. The app of a landing plus app pair is the exception.
 - The texts are written for that site's features and live in its repository.
 - The texts are never shared between sites and never shipped by the library.
 - The owner reviews every text before it goes live. The texts are not legal advice.
@@ -42,6 +42,10 @@ One rule set for every website, so each site is built and reviewed the same way.
   are both left out.
 - The imprint has no dispute resolution section. No arbitration statement, no online dispute
   platform link.
+- A site of the images repository owns no text. It links to the imprint and privacy notice of
+  the owner's personal site on its apex host.
+- A product with a landing page and an `app.` host keeps the legal pages on the landing host
+  only. The app host never serves them.
 
 ### Routes
 
@@ -54,10 +58,15 @@ One rule set for every website, so each site is built and reviewed the same way.
   English one.
 - The locale comes from the visitor's choice, then the `Accept-Language` header, then the site
   default.
+- In a landing plus app pair, the app host redirects every legal path and alias to the same path
+  on the landing host.
 
 ### Footer
 
-- A footer on every page links the imprint, the privacy page and, where present, the terms.
+- A footer on every page of every site links the imprint, the privacy page and, where present,
+  the terms.
+- This includes the app of a landing plus app pair.
+- The footer links of the app point to the landing host.
 
 ## Steps
 
@@ -68,12 +77,15 @@ One rule set for every website, so each site is built and reviewed the same way.
 2. File an issue in the library for every gap, see `issue`. Wait or use the released version.
 3. Register the routes once.
 4. Wire the theme and the theme switch.
-5. Add the footer links on every page.
+5. Add the footer links on every page. For a landing plus app pair, add the footer to the app
+   too, with links to the landing host.
 6. Read the site's real features and config values: cookies, analytics, forms, hosting,
    payments.
 7. Write the imprint and privacy text from those facts, in German and English.
 8. Write the terms only if the site sells something.
-9. Check the redirects: request each path without JavaScript and expect a 3xx status.
+9. Check the redirects: request each path without JavaScript and expect a 3xx status. For a
+   landing plus app pair, redirect the legal paths and aliases of the app host to the landing
+   host and check them the same way.
 10. Run the repository's verify command, see `repo-conventions` Config `verify`.
 11. List for the owner every text to review and every fact the site could not supply.
 
@@ -86,10 +98,15 @@ Report findings through `review` or `work-review`.
    page of the right locale. A site that sells nothing has no `/terms` and no `/agb`.
 3. The locale order is visitor choice, header, site default.
 4. German and English pages exist.
-5. The footer links the pages on every page.
-6. The imprint has no dispute resolution section.
-7. The texts are the site's own and match what the site really does.
-8. No code copies a feature of the shared web library.
+5. Every page of the site, or of the landing in a pair, has a footer that links the imprint, the
+   privacy page and, where present, the terms.
+6. In a pair, every page of the app has the same footer, and its links point to the landing
+   host.
+7. In a pair, the app host redirects every legal path and alias to the landing host.
+8. The imprint has no dispute resolution section.
+9. The texts are the site's own and match what the site really does. A site of the images
+   repository has no text and links to the personal site instead.
+10. No code copies a feature of the shared web library.
 
 ## Guardrails
 
