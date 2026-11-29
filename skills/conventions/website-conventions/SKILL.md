@@ -31,7 +31,7 @@ One rule set for every website, so each site is built and reviewed the same way.
 ### Legal pages
 
 - Every site with its own repository has its own imprint and privacy statement, and its own
-  terms when it sells something.
+  terms when it sells something. The app of a landing plus app pair is the exception.
 - The texts are written for that site's features and live in its repository.
 - The texts are never shared between sites and never shipped by the library.
 - The owner reviews every text before it goes live. The texts are not legal advice.
@@ -42,7 +42,6 @@ One rule set for every website, so each site is built and reviewed the same way.
   are both left out.
 - The imprint has no dispute resolution section. No arbitration statement, no online dispute
   platform link.
-- A site with its own repository has its own texts.
 - A site of the images repository owns no text. It links to the imprint and privacy notice of
   the owner's personal site on its apex host.
 - A product with a landing page and an `app.` host keeps the legal pages on the landing host
@@ -99,10 +98,11 @@ Report findings through `review` or `work-review`.
    page of the right locale. A site that sells nothing has no `/terms` and no `/agb`.
 3. The locale order is visitor choice, header, site default.
 4. German and English pages exist.
-5. Every page of the landing has a footer that links the imprint, the privacy page and, where
-   present, the terms.
-6. Every page of the app has the same footer, and its links point to the landing host.
-7. The app host redirects every legal path and alias to the landing host.
+5. Every page of the site, or of the landing in a pair, has a footer that links the imprint, the
+   privacy page and, where present, the terms.
+6. In a pair, every page of the app has the same footer, and its links point to the landing
+   host.
+7. In a pair, the app host redirects every legal path and alias to the landing host.
 8. The imprint has no dispute resolution section.
 9. The texts are the site's own and match what the site really does. A site of the images
    repository has no text and links to the personal site instead.
