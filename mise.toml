@@ -9,7 +9,7 @@ gitleaks = "8"
 jq = "1"
 "aqua:google/addlicense" = "1.2.0"
 # Renovate 44 needs Node ^24.11 or ^26.13.
-node = "26.13.1"
+node = "26.14.0"
 
 [tools."npm:renovate"]
 version = "45.5.0"
