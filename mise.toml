@@ -12,6 +12,6 @@ jq = "1"
 node = "26.14.0"
 
 [tools."npm:renovate"]
-version = "45.9.0"
+version = "45.11.2"
 # One transitive dependency lacks a provenance attestation at this version.
 trust_policy_excludes = ["@yarnpkg/libzip@3.2.2"]
