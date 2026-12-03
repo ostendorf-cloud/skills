@@ -97,8 +97,7 @@ Judge one pushed pull request as a different agent than the one that built it.
 - A claim settled only by reading is named unverified in the verdict, with what it rests on,
   whether or not running it was attempted. `kubeconform` not run here is one: read its CI job.
 - Move the label with the snippet in `~/.claude/skills/README.md`: one `ai:` label remains.
-- The boundary path list decides the agent. Config `models.review` or `models.reviewBoundary`,
-  when set, overrides its model.
+- Config `models.review` or `models.reviewBoundary`, when set, overrides the agent's model.
 - A re-review continues the first reviewer, finding list only. The orchestrator fetches and
   pushes, then sends the head sha and the path. The reviewer clones it into an empty temporary
   directory outside every repository and reads only if `git rev-parse HEAD` there is that sha.
