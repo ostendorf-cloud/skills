@@ -25,6 +25,9 @@ Delegate only where it pays, scope it tightly, and never leave an agent running.
   test always run in a subagent.
 - One bounded scope per agent: the goal, the files it may touch, the house style, what it must
   not do.
+- A pattern to follow is a precondition, like a file or a branch. The brief names its file and
+  symbol, and the dispatcher reads it before the brief goes out. An issue text that cites "like
+  X" is no proof that X exists.
 - A subagent does not fetch the repository it works in. Fetch in the orchestrator first and
   give it the result; a brief that tells it to fetch gets stale refs reported back as current.
 - The fetch hook denies `cd` and `-C`, so an agent in one repository cannot fetch another.
