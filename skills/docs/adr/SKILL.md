@@ -22,7 +22,15 @@ Extend or supersede an existing ADR instead of writing a near duplicate.
 2. Apply the gate above. If no ADR is warranted, say so and stop.
 3. List the ADR directory. Take the highest number plus one, four digits, sequential,
    never reused. No directory yet means this is the first record: create it now.
+   The first record of a new repository is `0001`.
+   A repository that continues an older one says so in its `AGENTS.md`, with the next number.
+   Without that statement, numbering starts at `0001`. Never guess a continuation.
+   ADRs of an older repository stay there and are not renumbered into this one.
+   When they move, `docs/adr/legacy/` holds them with their old number and an index.
+   The legacy index does not count when taking the highest number.
 4. Name the file `NNNN-short-title.md`, for example `0007-use-opentofu.md`.
+   Under the title line, add `Status:` and `Date:`. `Date:` is the day the ADR is written, in
+   ISO form `YYYY-MM-DD`, for example `Date: 2026-12-03`.
 5. Context: constraints only, no solution.
 6. Decision: one sentence, present tense, then the reasons.
 7. Consequences: name the negatives too. Upsides only means the record is not finished.
@@ -39,8 +47,9 @@ Extend or supersede an existing ADR instead of writing a near duplicate.
 - `## Deviations` checked before the directory is touched.
 - Gate applied, ADR actually warranted.
 - `docs/adr` created with the first record, not ahead of one.
-- Next free number, four digits, never reused.
-- Status is `proposed`, `accepted` or `superseded by NNNN`.
+- Next free number, four digits, never reused. `0001` in a new repository unless its
+  `AGENTS.md` continues an older one.
+- Status is `proposed`, `accepted` or `superseded by NNNN`. `Date:` is ISO form.
 - Context holds constraints, not the solution.
 - Every alternative carries its rejection reason.
 - Negative consequences named. Superseded ADR changed in Status only.
