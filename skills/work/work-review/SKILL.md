@@ -42,15 +42,16 @@ Judge one pushed pull request as a different agent than the one that built it.
    `task` blocked by the sandbox: follow the substitute and report rule in `fix-ci`.
 6. Judge in order: does the diff meet the acceptance criteria, is it correct and safe, does it
    need a human. Formatting, naming taste and wording belong to the linters and are no finding.
-   For every open thread from step 3, decide whether its finding is now fixed.
+   Check the body's `Closes #N` line against the acceptance criteria and the issue's open owner
+   decisions and named follow-ups, a reopened issue included. A mismatch is a `Should` finding.
 7. Decide the verdict: `approve`, `changes requested`, `needs human` or `blocked`; nits alone
    are `approve`, named in the verdict for the orchestrator to fix in the same pull request or
    drop. A sound change that conflicts with the issue's Out of scope is `needs human`, unless an
    owner decision comment on the issue accepts it. A pull request body alone does not count.
-8. Resolve every open thread from step 3 whose finding is now fixed, one GraphQL
-   `resolveReviewThread` mutation per thread, before posting the new verdict. A finding that
-   still stands keeps its thread open and is restated in this round's verdict instead of a
-   second thread for the same problem.
+8. Decide for every open thread from step 3 whether its finding is now fixed. Resolve the
+   fixed ones, one GraphQL `resolveReviewThread` mutation per thread, before posting the new
+   verdict. A finding that still stands keeps its thread open and is restated in this round's
+   verdict instead of a second thread for the same problem.
 9. The pull request's author differs from this review's identity, or config `review.token`
    names an environment variable holding a token of such a reviewer: post the verdict as a
    formal review,
@@ -71,8 +72,7 @@ Judge one pushed pull request as a different agent than the one that built it.
     `gh pr ready`. A brief that keeps the routing with the orchestrator means the reviewer runs
     neither, and the report names that. A body saying `Part of #N` leaves the issue open: move
     the label to `ready` when agent work is left, else `needs human`, and comment what is left.
-13. Verdict approve, not independent: treat it like step 15, `needs human`, naming in the
-    report that the judgment was approve but independence was missing.
+13. Verdict approve, not independent: as step 15, `needs human`, report the approve.
 14. Verdict changes requested: move the label to `changes requested`. Never undo `ready`.
 15. Verdict needs human, or config `work.reviewRounds` is set and the round count reaches it:
     move the label to `needs human`. The round count is this skill's own verdict comments and

@@ -24,7 +24,8 @@ Open a pull request a reviewer can judge without reading the whole diff first.
    underneath stay in history on their own.
 5. Write the body in four sections: What, Why, Verification, Risk, each a short list of bullets.
    The Verification section opens with `Verified on <short sha>.`, then lists every verify
-   target on its own line, passed or not. Link an issue with `Closes #123`.
+   target on its own line, passed or not. Link an issue with `Closes #123`, or `Part of #123`
+   under the `Closes` rule in Guardrails.
 6. Set labels: the type label matching the linked issue's type, and a stack label for every
    config `stacks` glob the changed files match.
 7. Create it with `gh pr create`, or update an existing one with `gh pr edit`. Open as draft
@@ -44,6 +45,10 @@ Open a pull request a reviewer can judge without reading the whole diff first.
   list as the targets that passed. Never only in prose after the list.
 - After a rework round moves the head commit, update the Verification section's SHA and
   claims to match, or delete the section. A stale section is worse than none.
+- `Closes #123` closes the issue at the merge and drops what is still open on it. The issue has
+  an open owner decision or a named follow-up: use `Part of #123`, or file the follow-up issue
+  before the merge and link it. A reopened issue counts the same: its reason for reopening is an
+  open decision until this pull request resolves it.
 - A label missing on the tracker is reported, never created.
 - Opening a draft or ready pull request needs no confirmation. Merging it does, and belongs to
   a different skill.

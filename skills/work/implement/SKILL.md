@@ -47,8 +47,9 @@ Take one issue from label to a pushed, reviewable pull request.
    A brief may hand the commit step to the `implementer`. Then check its commits before the
    push, the sign-off included.
 10. Push the branch.
-11. Open a draft pull request via the `pr` skill, body includes `Closes #<number>`. Re-working
-    an existing pull request: update it instead of opening a second one.
+11. Open a draft pull request via the `pr` skill, body includes `Closes #<number>`, or
+    `Part of #<number>` under that skill's `Closes` rule. Re-working an existing pull request:
+    update it instead of opening a second one.
 12. Move the label to `review requested`. Wait for CI on the head commit here, with
     `gh pr checks <number> --watch` as one background call, before a review is spawned. Check
     the boundary path list in `work-review` and spawn `reviewer` or `reviewer-boundary`.
