@@ -94,8 +94,8 @@ Judge one pushed pull request as a different agent than the one that built it.
 - A probe that executes command shapes or real git behaviour follows the baseline: an empty
   temporary directory with a fake binary first on the path, or a throwaway repository, never
   the worktree. A review prompt that asks for such probes carries that rule.
-- A claim settled only by reading, not by running, is named unverified in the verdict, with
-  what it rests on, whether or not running it was attempted.
+- A claim settled only by reading is named unverified in the verdict, with what it rests on,
+  whether or not running it was attempted. `kubeconform` not run here is one: read its CI job.
 - Move the label with the snippet in `~/.claude/skills/README.md`: one `ai:` label remains.
 - The boundary path list decides the agent. Config `models.review` or `models.reviewBoundary`,
   when set, overrides its model. A re-review continues the first reviewer, finding list only.
