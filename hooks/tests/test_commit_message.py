@@ -406,6 +406,70 @@ class CommitMessageTest(unittest.TestCase):
         command = "git commit --amend -am 'added stuff'"
         self.assertEqual(decision(run_hook("commit_message.py", bash_payload(command))), "deny")
 
+    def test_takes_the_first_dash_m_after_a_combined_short_flag_as_the_subject(self):
+        for command in [
+            'git commit -am "feat: add thing" -m "why it helps"',
+            "git commit -sam 'feat: add thing' -m 'why it helps'",
+            "git commit -s -a -m 'feat: add thing' -m 'why it helps'",
+        ]:
+            self.assertIsNone(
+                decision(run_hook("commit_message.py", bash_payload(command))), command
+            )
+
+    def test_denies_a_bad_first_subject_after_a_combined_short_flag(self):
+        command = 'git commit -am "added stuff" -m "feat: looks fine as a body"'
+        self.assertEqual(decision(run_hook("commit_message.py", bash_payload(command))), "deny")
+
+    def test_denies_a_subject_over_the_length_limit_after_a_combined_short_flag(self):
+        subject = "feat: " + "a" * 70
+        for command in [
+            f'git commit -am "{subject}"',
+            f'git commit -am "{subject}" -m "why it helps"',
+            f'git commit -s -a -m "{subject}" -m "why it helps"',
+        ]:
+            output = run_hook("commit_message.py", bash_payload(command))
+            self.assertEqual(decision(output), "deny", command)
+            self.assertIn("72", reason(output))
+
+    def test_allows_a_subject_of_exactly_the_length_limit(self):
+        subject = "feat: " + "a" * 66
+        self.assertEqual(len(subject), 72)
+        command = f'git commit -am "{subject}" -m "why it helps"'
+        self.assertIsNone(decision(run_hook("commit_message.py", bash_payload(command))))
+
+    def test_reads_a_heredoc_body_as_a_later_dash_m_paragraph(self):
+        command = (
+            'git commit -am "feat: add thing" -m "$(cat <<\'EOF\'\n'
+            "Why it helps, a plain paragraph.\n"
+            'EOF\n)"'
+        )
+        self.assertIsNone(decision(run_hook("commit_message.py", bash_payload(command))))
+
+    def test_takes_the_dash_m_before_a_heredoc_paragraph_as_the_subject(self):
+        command = (
+            'git commit -m "added stuff" -m "$(cat <<\'EOF\'\nfeat: looks fine as a body\nEOF\n)"'
+        )
+        self.assertEqual(decision(run_hook("commit_message.py", bash_payload(command))), "deny")
+
+    def test_denies_attribution_in_a_heredoc_paragraph_after_a_subject(self):
+        command = (
+            'git commit -am "feat: add thing" -m "$(cat <<\'EOF\'\n'
+            "Why it helps.\n\n"
+            "Co-Authored-By: Claude <noreply@anthropic.com>\n"
+            'EOF\n)"'
+        )
+        output = run_hook("commit_message.py", bash_payload(command))
+        self.assertEqual(decision(output), "deny")
+        self.assertIn("attribution", reason(output))
+
+    def test_ignores_a_message_flag_inside_a_heredoc_paragraph(self):
+        command = (
+            'git commit -am "feat: add thing" -m "$(cat <<\'EOF\'\n'
+            'Run git commit -m "added stuff" -F other.txt to see it.\n'
+            'EOF\n)"'
+        )
+        self.assertIsNone(decision(run_hook("commit_message.py", bash_payload(command))))
+
 
 if __name__ == "__main__":
     unittest.main()
