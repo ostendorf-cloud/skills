@@ -98,11 +98,14 @@ Judge one pushed pull request as a different agent than the one that built it.
   whether or not running it was attempted. `kubeconform` not run here is one: read its CI job.
 - Move the label with the snippet in `~/.claude/skills/README.md`: one `ai:` label remains.
 - The boundary path list decides the agent. Config `models.review` or `models.reviewBoundary`,
-  when set, overrides its model. A re-review continues the first reviewer, finding list only.
-- `done` is a real acceptance, only through an independent review. Unsure: `needs human`.
-- A `## Verification` section is a claim, not evidence. The pull request's own CI result for
-  the current head decides. Every verdict names the commit CI was green on, in both paths.
-- A round cap, when set, is a floor for a human decision, never a way to wave through work.
+  when set, overrides its model.
+- A re-review continues the first reviewer, finding list only. The orchestrator fetches and
+  pushes, then sends the head sha and the path. The reviewer clones it into an empty temporary
+  directory outside every repository and reads only if `git rev-parse HEAD` there is that sha.
+- `done` is a real acceptance, only through an independent review. Unsure: `needs human`. A
+  round cap, when set, is a floor for a human decision, never a way to wave through work.
+- A `## Verification` section is a claim. The pull request's own CI result for the head decides.
+  Every verdict names the commit CI was green on, in both paths.
 - A formal review or a `gh pr comment`, never both, for the same round's verdict. Resolving a
   thread never substitutes for stating whether its finding passed in the new verdict.
 - A finding of the shape "does this write happen" is verified by counting the write at its

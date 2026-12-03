@@ -64,6 +64,8 @@ Delegate only where it pays, scope it tightly, and never leave an agent running.
   whole history on every request. Both cost.
 - Continue the same agent with a message for a rework round, a re-review and a follow up
   question on its own work. Never spawn a second agent for that.
+- A re-review of a pushed head: fetch and push first, then give the reviewer the head sha and
+  the local path. `work-review` holds the reading steps.
 - Bundle small issues of one repository into one `implementer`: each small enough for one
   commit, no overlap in files, one worktree per issue named in the brief.
 - A large issue gets a fresh agent. So does an agent whose report says it neared its turn limit.
