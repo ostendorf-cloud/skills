@@ -470,6 +470,14 @@ class CommitMessageTest(unittest.TestCase):
         )
         self.assertIsNone(decision(run_hook("commit_message.py", bash_payload(command))))
 
+    def test_denies_a_bad_subject_when_a_heredoc_paragraph_names_a_file_flag(self):
+        command = (
+            'git commit -m "added stuff" -m "$(cat <<\'EOF\'\n'
+            "Run git commit -F other.txt to see it.\n"
+            'EOF\n)"'
+        )
+        self.assertEqual(decision(run_hook("commit_message.py", bash_payload(command))), "deny")
+
 
 if __name__ == "__main__":
     unittest.main()
