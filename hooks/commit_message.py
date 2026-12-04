@@ -114,7 +114,11 @@ def extract_message(
         segment = command
     start = command.find(segment) if offset is None else offset
     if "<<" in mask_heredoc_substitutions(segment)[0] and start >= 0:
-        heredoc = HEREDOC_MESSAGE.search(command, start)
+        # Search the masked command, so a heredoc inside a -m value is not taken for the
+        # message. The offset is the masked length of the text before the segment.
+        masked_command = mask_heredoc_substitutions(command)[0]
+        masked_start = len(mask_heredoc_substitutions(command[:start])[0])
+        heredoc = HEREDOC_MESSAGE.search(masked_command, masked_start)
         if heredoc:
             return heredoc.group(2)
 
