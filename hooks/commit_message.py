@@ -36,6 +36,13 @@ ALLOWED_DOC_HOSTS = {
 }
 
 HEREDOC_MESSAGE = re.compile(r"<<[-~]?['\"]?(\w+)['\"]?\s*\n(.*?)\n\1", re.DOTALL)
+# A `$(cat <<'EOF' ... EOF)` command substitution: the shell turns it into the value of
+# the -m flag it sits in.
+HEREDOC_SUBSTITUTION = re.compile(
+    r"\$\(\s*cat\s+<<[-~]?['\"]?(\w+)['\"]?\s*\n(.*?)\n\1\s*\)", re.DOTALL
+)
+PLACEHOLDER = "\x00heredoc{}\x00"
+PLACEHOLDER_PATTERN = re.compile(r"\x00heredoc(\d+)\x00")
 MESSAGE_FLAG = re.compile(r"(?:^|\s)(?:-[A-Za-z]*m|--message=?)\s*(['\"])(.*?)(?<!\\)\1", re.DOTALL)
 MESSAGE_FLAG_BARE = re.compile(r"(?:^|\s)-[A-Za-z]*m\s+([^\s'\"]+)")
 FILE_FLAG = re.compile(r"(?:^|\s)(?:-F|--file)(?:\s+|=)(\S+)")
@@ -47,15 +54,43 @@ FORMAT_HINT = (
 )
 
 
+def mask_heredoc_substitutions(text: str) -> tuple[str, list[str]]:
+    """text with every `$(cat <<'EOF' ... EOF)` replaced by a placeholder, and the
+    bodies of those heredocs in order.
+
+    A body may hold quotes or a `-m` of its own, so it stays out of the flag parsing
+    until the values are read.
+    """
+    bodies: list[str] = []
+
+    def replace(match: "re.Match[str]") -> str:
+        bodies.append(match.group(2))
+        return PLACEHOLDER.format(len(bodies) - 1)
+
+    return HEREDOC_SUBSTITUTION.sub(replace, text), bodies
+
+
 def extract_messages(command: str) -> list[str]:
-    """Every -m/--message value in command, in the order they appear."""
+    """Every -m/--message value in command, in the order they appear.
+
+    A heredoc command substitution inside a value is expanded to its body, so it is
+    one value among the others and not the whole message.
+    """
+    masked, bodies = mask_heredoc_substitutions(command)
     matches: list[tuple[int, str]] = []
-    for match in MESSAGE_FLAG.finditer(command):
+    for match in MESSAGE_FLAG.finditer(masked):
         matches.append((match.start(), match.group(2)))
-    for match in MESSAGE_FLAG_BARE.finditer(command):
+    for match in MESSAGE_FLAG_BARE.finditer(masked):
         matches.append((match.start(), match.group(1)))
     matches.sort(key=lambda item: item[0])
-    return [value for _, value in matches]
+
+    def unmask(hit: "re.Match[str]") -> str:
+        # The command text may hold a placeholder of its own. Only an index the masking
+        # handed out is a heredoc, any other match stays as written.
+        index = int(hit.group(1))
+        return bodies[index] if index < len(bodies) else hit.group(0)
+
+    return [PLACEHOLDER_PATTERN.sub(unmask, value) for _, value in matches]
 
 
 def extract_message(
@@ -68,21 +103,26 @@ def extract_message(
 
     Only the `git commit` segment is read, so a -m of another part of a chained command
     is ignored. A heredoc body sits on the lines after its segment, so it is searched in
-    the command from the segment on. Every -m/--message value of the segment is
-    concatenated in order: the first is the subject, the rest become the body, the same
-    way git itself joins multiple -m flags. The caller passes the offset of the segment
-    in the command, so a repeated identical segment reads its own heredoc and not the
-    first one.
+    the command from the segment on. A heredoc inside a -m value is not that: it is one
+    value of the flag and is read with the other values. Every -m/--message value of the
+    segment is concatenated in order: the first is the subject, the rest become the
+    body, the same way git itself joins multiple -m flags. The caller passes the offset
+    of the segment in the command, so a repeated identical segment reads its own heredoc
+    and not the first one.
     """
     if segment is None:
         segment = command
     start = command.find(segment) if offset is None else offset
-    if "<<" in segment and start >= 0:
-        heredoc = HEREDOC_MESSAGE.search(command, start)
+    if "<<" in mask_heredoc_substitutions(segment)[0] and start >= 0:
+        # Search the masked command, so a heredoc inside a -m value is not taken for the
+        # message. The offset is the masked length of the text before the segment.
+        masked_command = mask_heredoc_substitutions(command)[0]
+        masked_start = len(mask_heredoc_substitutions(command[:start])[0])
+        heredoc = HEREDOC_MESSAGE.search(masked_command, masked_start)
         if heredoc:
             return heredoc.group(2)
 
-    file_match = FILE_FLAG.search(segment)
+    file_match = FILE_FLAG.search(mask_heredoc_substitutions(segment)[0])
     if file_match:
         file_path = file_match.group(1).strip("'\"")
         if file_path == "-":
