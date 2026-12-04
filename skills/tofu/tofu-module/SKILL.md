@@ -18,8 +18,9 @@ Write a module someone else can consume without reading its internals.
    what it deliberately leaves out. Write this into the module `README.md` before the code.
 2. Check for a maintained upstream module that already does the job. Use it and say so instead of
    writing a new one.
-3. Create the files: `main.tf`, `variables.tf`, `outputs.tf`, `versions.tf`, `README.md`. Provider
-   configuration stays in the root module, this module only declares `required_providers`.
+3. Create the files: `main.tf`, `variables.tf`, `outputs.tf`, `providers.tf`, `README.md`. Provider
+   configuration stays in the root module, `providers.tf` here only declares `required_version`
+   and `required_providers`.
 4. Write the variables: typed, described, a default only where safe, `validation` where a wrong
    value fails late, `sensitive = true` for a secret.
 5. Implement the resources with `for_each`, stable names and no environment specific value.

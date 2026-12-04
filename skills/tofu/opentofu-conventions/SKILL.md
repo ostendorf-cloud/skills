@@ -28,9 +28,9 @@ Infrastructure as code is written with OpenTofu. Terraform only where configured
 
 ### Files
 
-- `main.tf` for resources, `variables.tf` for inputs, `outputs.tf` for outputs, `versions.tf` for
-  `required_version` and `required_providers`, `providers.tf` for provider configuration,
-  `locals.tf` for locals.
+- `main.tf` for resources, `variables.tf` for inputs, `outputs.tf` for outputs, `providers.tf` for
+  `required_version`, `required_providers` and provider configuration, `locals.tf` for locals.
+- The basic files are `providers.tf`, `variables.tf` and `outputs.tf`. No `versions.tf` exists.
 - Every variable is declared in `variables.tf`, never in another file.
 - Split `main.tf` by topic once it grows, for example `network.tf` or `storage.tf`.
 
@@ -77,7 +77,7 @@ Infrastructure as code is written with OpenTofu. Terraform only where configured
 
 - `backend "s3"` against S3 compatible object storage, with `use_lockfile = true` for locking.
   No separate lock table or lock resource. Never local state, never a state file committed.
-- `encryption {}` sits inside `terraform {}`, in `versions.tf`: `key_provider "pbkdf2"` derives
+- `encryption {}` sits inside `terraform {}`, in `providers.tf`: `key_provider "pbkdf2"` derives
   the key, `method "aes_gcm"` encrypts `state` and `plan` with it. No default, it fails without one.
 - `unencrypted` is a declared `method`, used from the `fallback` block in `state` or `plan`, for the
   migration off plaintext state. Remove it once every module has applied once with encryption on.
