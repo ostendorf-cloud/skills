@@ -22,6 +22,8 @@ Give an agent a brief it can act on, and ask for a report that stays short.
   the change is right.
 - The dispatching session verifies every precondition a brief asserts before it sends the brief:
   a file exists where the brief says, a branch is where it says, a tool is installed.
+- A pattern to follow is such a precondition. The brief names the file and the symbol, and the
+  dispatcher has read it. A pattern copied from an issue text is checked first, it may not exist.
 - One account posts agent and owner comments, so an agent cannot tell them apart. A brief that
   relies on an owner decision quotes the owner's answer and its date.
 - A brief that depends on work not merged yet says so plainly and gives the path to read it
@@ -29,7 +31,8 @@ Give an agent a brief it can act on, and ask for a report that stays short.
 - A statement in a brief about how a tool behaves is an assumption until someone runs it. The
   brief labels it as one.
 - An agent that finds a stated precondition false stops and reports it. It does not reconstruct
-  what is missing. An unattended agent records it on the issue and stops that task.
+  what is missing. An unattended agent records it on the issue and stops that task. That stop is
+  the correct outcome, also for a pattern that does not exist, never a failure of the agent.
 - A commit subject written into a brief is counted first and has at most 72 characters. Or the
   brief gives the type, scope and intent and leaves the exact subject to the implementer.
 

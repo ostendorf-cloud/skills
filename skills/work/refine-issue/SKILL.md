@@ -25,7 +25,9 @@ Make an existing issue ready to implement. Do not implement it.
 5. Interactive session: ask the user the open questions directly.
 6. Unattended session (`CI=true`): record the open questions as a comment with
    `gh issue comment` and stop. Do not guess an answer.
-7. Write acceptance criteria as checkboxes, verifiable without reading the diff.
+7. Write acceptance criteria as checkboxes, verifiable without reading the diff. A criterion
+   that says "like X" names X by file and symbol. Read it: when X does not exist, say so in
+   the criterion or list it as an open question.
 8. Task list ordered, each task ending reviewable alone. More than about seven tasks: split with
    the `issue` skill, link with `gh issue edit --add-blocked-by`.
 9. Name affected files with paths. Flag shared interfaces, schemas or config contracts.
