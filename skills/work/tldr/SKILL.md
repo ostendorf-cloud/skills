@@ -19,7 +19,8 @@ Summarize finished work so it is actionable in under a minute.
 3. Then what changed and why, grouped by behavior or area, never by file.
 4. Then what is left and any decision needed. Nothing left: say so.
 5. State verification as fact: what ran, what passed, what was not run.
-6. Link issues with `#<number>`. Use `Closes #<number>` in a pull request body.
+6. Link issues with `#<number>`. In a pull request body follow the `Closes` rule of the `pr`
+   skill.
 7. At most eight bullets. Cut to fit, never pad to fit.
 8. Never write a version, changelog entry or release note.
 

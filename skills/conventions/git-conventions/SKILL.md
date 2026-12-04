@@ -34,7 +34,8 @@ How branches, commits, pull requests and history stay consistent and reversible.
 - Breaking changes carry `!` in the header and a `BREAKING CHANGE:` footer with the migration.
 - Commits are atomic. Formatting, refactoring and behaviour go into separate commits.
 - Commit small and often, one change per commit. Never a batch at the end of a session.
-- Reference an issue in the footer with `Refs #123` or `Closes #123`.
+- Reference an issue in the footer with `Refs #123`, or `Closes #123` where the `Closes` rule
+  of the `pr` skill allows it.
 - `GIT_CONFIG_GLOBAL=/dev/null` is the switch for test runs only. Never set it in a shell that
   makes real commits.
 - A command that writes commits sets `GIT_COMMITTER_EMAIL` in the same command, or runs with

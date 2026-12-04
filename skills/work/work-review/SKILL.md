@@ -42,20 +42,20 @@ Judge one pushed pull request as a different agent than the one that built it.
    `task` blocked by the sandbox: follow the substitute and report rule in `fix-ci`.
 6. Judge in order: does the diff meet the acceptance criteria, is it correct and safe, does it
    need a human. Formatting, naming taste and wording belong to the linters and are no finding.
-   For every open thread from step 3, decide whether its finding is now fixed.
+   Check `Closes #N` in the body and commit messages against the acceptance criteria, open owner
+   decisions and named follow-ups, a reopened issue included. A mismatch is a `Should` finding.
 7. Decide the verdict: `approve`, `changes requested`, `needs human` or `blocked`; nits alone
    are `approve`, named in the verdict for the orchestrator to fix in the same pull request or
    drop. A sound change that conflicts with the issue's Out of scope is `needs human`, unless an
    owner decision comment on the issue accepts it. A pull request body alone does not count.
-8. Resolve every open thread from step 3 whose finding is now fixed, one GraphQL
-   `resolveReviewThread` mutation per thread, before posting the new verdict. A finding that
-   still stands keeps its thread open and is restated in this round's verdict instead of a
-   second thread for the same problem.
+8. Decide for every open thread from step 3 whether its finding is now fixed. Resolve the
+   fixed ones, one GraphQL `resolveReviewThread` mutation per thread, before posting the new
+   verdict. A finding that still stands keeps its thread open and is restated in this round's
+   verdict instead of a second thread for the same problem.
 9. The pull request's author differs from this review's identity, or config `review.token`
    names an environment variable holding a token of such a reviewer: post the verdict as a
-   formal review,
-   `POST /repos/{owner}/{repo}/pulls/{number}/reviews` through `gh api`, with `event` from the
-   verdict, `commit_id` the pull request's full 40 character head SHA (a short SHA fails with
+   formal review, `POST /repos/{owner}/{repo}/pulls/{number}/reviews` through `gh api`, with
+   `event` from the verdict, `commit_id` the full 40 character head SHA (a short SHA fails with
    422), `body` naming the commit CI was green on, and `comments`: one entry per finding, `{path,
    line, side: "RIGHT", body: "<Blocker|Should|Nit>: <problem and fix>"}`. This is the verdict.
 10. Config `review.token` is unset, or the pull request's author is this review's own identity:

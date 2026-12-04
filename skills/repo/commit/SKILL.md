@@ -25,8 +25,9 @@ Turn the working tree into atomic, well described commits.
 5. Check the diff for what must never land: a secret, a credential, a state file, debug output,
    commented out code, unrelated formatting, a generated file.
 6. Write the message: `type(scope): subject`, imperative, lowercase, no trailing period, a body
-   only when the why is not obvious, `Refs #123` in an issue context, `Closes #123` when this
-   commit alone resolves it. No attribution or co-author line for an assistant.
+   only when the why is not obvious, `Refs #123` in an issue context, `Closes #123` only when
+   this commit alone resolves it and the `Closes` rule of the `pr` skill allows it. No
+   attribution or co-author line for an assistant.
    Pass a multi paragraph message as one `-m` per paragraph, subject first. The hook judges
    the `git commit` segment only and reads the first `-m` as the subject.
 7. Commit. Never pass `--no-verify`. A hook that blocks a commit names a real problem, fix it.
