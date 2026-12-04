@@ -54,9 +54,8 @@ Judge one pushed pull request as a different agent than the one that built it.
    verdict instead of a second thread for the same problem.
 9. The pull request's author differs from this review's identity, or config `review.token`
    names an environment variable holding a token of such a reviewer: post the verdict as a
-   formal review,
-   `POST /repos/{owner}/{repo}/pulls/{number}/reviews` through `gh api`, with `event` from the
-   verdict, `commit_id` the pull request's full 40 character head SHA (a short SHA fails with
+   formal review, `POST /repos/{owner}/{repo}/pulls/{number}/reviews` through `gh api`, with
+   `event` from the verdict, `commit_id` the full 40 character head SHA (a short SHA fails with
    422), `body` naming the commit CI was green on, and `comments`: one entry per finding, `{path,
    line, side: "RIGHT", body: "<Blocker|Should|Nit>: <problem and fix>"}`. This is the verdict.
 10. Config `review.token` is unset, or the pull request's author is this review's own identity:
@@ -72,7 +71,8 @@ Judge one pushed pull request as a different agent than the one that built it.
     `gh pr ready`. A brief that keeps the routing with the orchestrator means the reviewer runs
     neither, and the report names that. A body saying `Part of #N` leaves the issue open: move
     the label to `ready` when agent work is left, else `needs human`, and comment what is left.
-13. Verdict approve, not independent: as step 15, `needs human`, report the approve.
+13. Verdict approve, not independent: treat it like step 15, `needs human`, naming in the
+    report that the judgment was approve but independence was missing.
 14. Verdict changes requested: move the label to `changes requested`. Never undo `ready`.
 15. Verdict needs human, or config `work.reviewRounds` is set and the round count reaches it:
     move the label to `needs human`. The round count is this skill's own verdict comments and
