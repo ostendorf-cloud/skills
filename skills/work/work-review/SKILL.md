@@ -117,7 +117,7 @@ Reads `.agent-skills.json` through the snippet in `~/.claude/skills/README.md`.
 - `work.reviewRounds`: review rounds before escalating to `needs human`. Default unset, no limit.
 - `models.review`, `models.reviewBoundary`: override the agent's model, default `sonnet`, `opus`.
 - `labels.reviewing`, `.ready`, `.done`, `.changesRequested`, `.needsHuman`, `.blocked`: defaults
-  in `~/.claude/skills/README.md`, with the snippet that moves a label and leaves one `ai:` label.
+  in `~/.claude/skills/README.md`. Move a label with its snippet: one `ai:` label remains.
 - `review.token`: environment variable holding a token of the review app, see the Apps section
   of `github-as-code`. Default: unset, the verdict stands as a comment.
 - `verify`: command that proves a change is good.
