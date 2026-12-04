@@ -51,10 +51,16 @@ Write a chart that renders correctly for every documented combination of values.
    - for every render-time guard, a must-fail set: the combinations it must reject. Render them
      with `helm template` and assert the failure, not merely the render. Removing the guard must
      turn this check red on its own.
-   - `kubeconform` (or an equivalent schema check) on the rendered output. Its default schema set
-     has no Gateway API schemas. A chart that renders `HTTPRoute` or `Gateway` adds a second
-     `-schema-location` pointing at a community CRD schema catalog, keyed by group, kind and
-     version, alongside the default location.
+   - `kubeconform` (or an equivalent schema check) on the rendered output, in a CI job only.
+     It fetches schemas over the network and the sandbox refuses the schema hosts. No offline
+     schema directory is defined. An agent in the sandbox never fetches a schema, never builds
+     a local cache and never skips the check silently. It names `kubeconform` unverified in its
+     report and reads the CI job result for the head commit instead.
+     A new chart has no such job yet. Its pull request adds one, see `kubernetes-conventions`.
+   - The CI job's `kubeconform` call: its default schema set has no Gateway API schemas. A chart
+     that renders `HTTPRoute` or `Gateway` adds a second `-schema-location` pointing at a
+     community CRD schema catalog, keyed by group, kind and version, alongside the default
+     location.
    - `helm-unittest` suites in `tests/*_test.yaml`, one case per values combination, asserting what
      the rendered output says. Schema validity is `kubeconform`'s job, the decisions the chart
      encodes are not. Never render a chart in a throwaway script to grep the output.
@@ -84,6 +90,7 @@ Write a chart that renders correctly for every documented combination of values.
 - No namespace hardcoded in a template.
 - No feature flag that leaves an orphaned object behind when turned off.
 - Never claim `helm lint`, `helm template` or `helm-unittest` passed without having run them.
+- Never claim `kubeconform` passed from a sandboxed run. Only its CI job result counts.
 - `helm lint` never covers a render-time guard. A chart relying on lint alone for one is relying
   on nothing.
 
@@ -91,5 +98,5 @@ Write a chart that renders correctly for every documented combination of values.
 
 - `kubernetes-conventions` for CRDs, namespaces, external routing and the workload baseline.
 - `opentofu-conventions` for the `helm_release` that installs the chart.
-- a community CRD schema catalog for `kubeconform`'s Gateway API schemas, for example
+- a community CRD schema catalog for the CI job's Gateway API schemas, for example
   <https://github.com/datreeio/CRDs-catalog>.

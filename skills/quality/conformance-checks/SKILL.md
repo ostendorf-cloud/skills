@@ -22,7 +22,9 @@ Enforce a rule specific to this repository where no linter has an opinion.
   policies under `policy/`. The parser follows the file extension, `--parser` forces one.
 - A rule spanning files, for example an item in one file must appear in another:
   `conftest --combine` puts every file into one input array for a single policy.
-- Kubernetes manifest schema validity: `kubeconform`, not a hand written rule.
+- Kubernetes manifest schema validity: `kubeconform`, not a hand written rule. It runs in CI
+  only, because it fetches schemas and the sandbox refuses the schema hosts. A session that
+  cannot run it names it unverified and reads the CI result.
 - Language style and correctness: the language's own linter, see `lint`.
 - Something only a real validator can judge: invoke that validator directly. Wrapping
   it in assertions adds nothing.
