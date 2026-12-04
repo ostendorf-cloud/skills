@@ -56,6 +56,7 @@ Write a chart that renders correctly for every documented combination of values.
      schema directory is defined. An agent in the sandbox never fetches a schema, never builds
      a local cache and never skips the check silently. It names `kubeconform` unverified in its
      report and reads the CI job result for the head commit instead.
+     A new chart has no such job yet. Its pull request adds one, see `kubernetes-conventions`.
    - The CI job's `kubeconform` call: its default schema set has no Gateway API schemas. A chart
      that renders `HTTPRoute` or `Gateway` adds a second `-schema-location` pointing at a
      community CRD schema catalog, keyed by group, kind and version, alongside the default
