@@ -23,9 +23,11 @@ four template basenames in ENV_TEMPLATE_BASENAMES still exempt.
 The regex fallback of the commit check has two kinds of pattern. The vendor formats in
 CREDENTIAL_PATTERNS match on shape alone. The generic one, a quoted literal after
 `password`, `secret`, `token` or `api_key`, also looks at the value: it needs at least 16
-characters holding letters and digits, and lets a template placeholder (`{{`, `${`, `$(`,
-`$`) and a reference name such as `longhorn-backup-target` through. A short real password
-with a hyphen passes this check, gitleaks in CI stays the net for it.
+characters holding letters and digits, and lets a template placeholder (`{{`, `${`, `$(`),
+an upper case shell variable such as `$DB_PASSWORD` and a reference name such as
+`longhorn-backup-target` through. A UUID or a dotted hex key is no reference name. Two
+gaps stay open here, and gitleaks in CI is the net for them: every value under 16
+characters, and every value of any length that holds only letters or only digits.
 """
 
 import json
@@ -171,13 +173,19 @@ GENERIC_CREDENTIAL = re.compile(
     r"(?i)(?:password|secret|token|api[_-]?key)\s*[:=]\s*['\"]([^'\"]+)"
 )
 GENERIC_MIN_LENGTH = 16
-# A value that starts with one of these is a template or shell expansion, not a literal.
-PLACEHOLDER_PREFIXES = ("{{", "${", "$(", "$")
+# A value that starts with one of these is a template or command substitution, not a literal.
+PLACEHOLDER_PREFIXES = ("{{", "${", "$(")
+# A bare shell variable. Only the upper case form counts: a mixed case value after a `$`
+# is a valid identifier too, so it cannot be told apart from a literal.
+SHELL_VARIABLE = re.compile(r"\$[A-Z_][A-Z0-9_]*")
 # The name of a Kubernetes Secret, an OpenBao path or a file: lowercase, digits and the
-# separators - . /, at least one separator, no digit run longer than 6.
+# separators - . /, at least one separator, no digit run longer than 6, and no segment
+# between the separators that is a hex key or a UUID part.
 REFERENCE_NAME = re.compile(r"[a-z0-9][a-z0-9._/-]*")
 REFERENCE_SEPARATOR = re.compile(r"[-./]")
+REFERENCE_SEPARATORS = re.compile(r"[-./]+")
 LONG_DIGIT_RUN = re.compile(r"[0-9]{7,}")
+HEX_SEGMENT = re.compile(r"[0-9a-f]{8,}")
 
 NEVER_PRINT = "Never print a secret value, read it from its manager instead."
 
@@ -451,21 +459,39 @@ def printenv_violation(part: str) -> Optional[str]:
     return None
 
 
+def has_hex_segment(value: str) -> bool:
+    """Whether a segment of value between the separators is a hex string of 8 or more
+    characters holding both a letter and a digit, as in a UUID or a hex key."""
+    for segment in REFERENCE_SEPARATORS.split(value):
+        if (
+            HEX_SEGMENT.fullmatch(segment)
+            and re.search(r"[a-f]", segment)
+            and re.search(r"[0-9]", segment)
+        ):
+            return True
+    return False
+
+
 def is_reference_name(value: str) -> bool:
     """Whether value is a lowercase name such as `longhorn-backup-target`, the name of a
-    Kubernetes Secret or an OpenBao path, and not a secret value."""
+    Kubernetes Secret or an OpenBao path, and not a secret value. A UUID or a dotted hex
+    key has the same characters and is no name."""
     return bool(
         REFERENCE_NAME.fullmatch(value)
         and REFERENCE_SEPARATOR.search(value)
         and not LONG_DIGIT_RUN.search(value)
+        and not has_hex_segment(value)
     )
 
 
 def is_generic_credential(value: str) -> bool:
     """Whether a quoted value after a credential word looks like a secret literal: at
     least GENERIC_MIN_LENGTH characters holding letters and digits, and neither a
-    template placeholder, a command substitution nor a reference name."""
+    template placeholder, a command substitution, an upper case shell variable nor a
+    reference name."""
     if len(value) < GENERIC_MIN_LENGTH or value.startswith(PLACEHOLDER_PREFIXES):
+        return False
+    if SHELL_VARIABLE.fullmatch(value):
         return False
     if is_reference_name(value):
         return False

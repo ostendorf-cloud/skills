@@ -883,6 +883,9 @@ HIGH_ENTROPY = "Zx8fQ2Lm" + "P9vT3kRa"
 BOUNDARY_LITERAL = "aB3dE6gH" + "9jK2mN5p"
 HYPHENATED_LITERAL = "Zx8f-Q2Lm" + "-P9vT-3kRa"
 UPPER_CASE_NAME = "Oauth2-Proxy" + "-Credentials"
+DOLLAR_MIXED_LITERAL = "$Tq7wXk9p" + "Lm2vRz4b"
+LOWERCASE_UUID = "3f2a9c1e-" + "7b4d-4e8a-" + "9c2f-1a2b3c4d5e6f"
+DOTTED_HEX_PAIR = "a1b2c3" + "d4e5f6." + "a7b8c9" + "d0e1f2"
 
 # Lines the generic pattern used to deny although they hold no secret value.
 GENERIC_LINES_ALLOWED = {
@@ -895,6 +898,8 @@ GENERIC_LINES_ALLOWED = {
     "helm template placeholder": 'OC_JWT_SECRET = "{{ .jwt }}"',
     "shell variable expansion": 'password = "${DATABASE_PASSWORD}"',
     "bare shell variable": 'api_key: "$API_KEY_FROM_THE_ENVIRONMENT"',
+    "bare shell variable with a digit": 'password = "$DB_PASSWORD_V2_FROM_ENV"',
+    "secret name with a digit in a word": 'db_secret = "postgres16-credentials"',
     "command substitution": '-d client_secret="$(bao kv get -field=client_secret secret/app)"',
     "command substitution single quotes": "token = '$(cat /run/secrets/token_file)'",
     "short literal": 'password = "hunter2"',
@@ -918,6 +923,9 @@ GENERIC_LINES_DENIED = {
         f'secret = "opencloud-secrets", token = "{HIGH_ENTROPY}"'
     ),
     "placeholder prefix inside the value": f'password = "abc${{x}}{HIGH_ENTROPY}"',
+    "dollar prefixed mixed case literal": f'password = "{DOLLAR_MIXED_LITERAL}"',
+    "lowercase uuid": f'api_key = "{LOWERCASE_UUID}"',
+    "dotted lowercase hex key": f'token = "{DOTTED_HEX_PAIR}"',
 }
 
 
