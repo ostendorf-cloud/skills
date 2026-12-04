@@ -183,7 +183,7 @@ SHELL_VARIABLE = re.compile(r"\$[A-Z_][A-Z0-9_]*")
 # between the separators that is a hex key or a UUID part.
 REFERENCE_NAME = re.compile(r"[a-z0-9][a-z0-9._/-]*")
 REFERENCE_SEPARATOR = re.compile(r"[-./]")
-REFERENCE_SEPARATORS = re.compile(r"[-./]+")
+REFERENCE_SEPARATORS = re.compile(r"[-./_]+")
 LONG_DIGIT_RUN = re.compile(r"[0-9]{7,}")
 HEX_SEGMENT = re.compile(r"[0-9a-f]{8,}")
 

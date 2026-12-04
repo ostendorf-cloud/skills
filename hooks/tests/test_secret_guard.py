@@ -886,6 +886,7 @@ UPPER_CASE_NAME = "Oauth2-Proxy" + "-Credentials"
 DOLLAR_MIXED_LITERAL = "$Tq7wXk9p" + "Lm2vRz4b"
 LOWERCASE_UUID = "3f2a9c1e-" + "7b4d-4e8a-" + "9c2f-1a2b3c4d5e6f"
 DOTTED_HEX_PAIR = "a1b2c3" + "d4e5f6." + "a7b8c9" + "d0e1f2"
+UNDERSCORE_HEX_TOKEN = "tok_" + "3f2a9c1e" + "7b4d4e8a-prod"
 
 # Lines the generic pattern used to deny although they hold no secret value.
 GENERIC_LINES_ALLOWED = {
@@ -926,6 +927,7 @@ GENERIC_LINES_DENIED = {
     "dollar prefixed mixed case literal": f'password = "{DOLLAR_MIXED_LITERAL}"',
     "lowercase uuid": f'api_key = "{LOWERCASE_UUID}"',
     "dotted lowercase hex key": f'token = "{DOTTED_HEX_PAIR}"',
+    "underscored token with a hex segment": f'token = "{UNDERSCORE_HEX_TOKEN}"',
 }
 
 
