@@ -316,6 +316,51 @@ class ValidateTestCase(unittest.TestCase):
         self.assertEqual(self._reference_findings("skills/<category>/<name>/SKILL.md"), [])
         self.assertEqual(self._reference_findings("skills/cat/myskill/SKILL.md"), [])
 
+    def _gh_edit_findings(self, snippet: str) -> list:
+        self._write_skill_with_body(f"Run:\n\n```sh\n{snippet}\n```")
+        return validate.check_gh_edit_repo(self.root)
+
+    def test_detects_gh_issue_edit_snippet_without_repo(self) -> None:
+        findings = self._gh_edit_findings("gh issue edit 12 --add-label 'ai: working'")
+        self.assertEqual(len(findings), 1)
+        self.assertIn("without `--repo`", findings[0])
+
+    def test_detects_gh_pr_edit_snippet_without_repo(self) -> None:
+        findings = self._gh_edit_findings("gh pr edit 12 --add-label 'ai: done'")
+        self.assertEqual(len(findings), 1)
+
+    def test_detects_gh_edit_snippet_without_repo_in_the_skills_readme(self) -> None:
+        write(
+            self.root / "skills" / "README.md",
+            "```sh\ngh issue edit 12 --add-label bug\n```\n",
+        )
+        findings = validate.check_gh_edit_repo(self.root)
+        self.assertEqual(len(findings), 1)
+        self.assertIn("skills/README.md:1", findings[0])
+
+    def test_accepts_gh_edit_snippet_with_repo(self) -> None:
+        self.assertEqual(
+            self._gh_edit_findings("gh issue edit 12 --add-label bug --repo owner/name"), []
+        )
+
+    def test_accepts_repo_on_a_later_line_of_the_same_block(self) -> None:
+        self.assertEqual(
+            self._gh_edit_findings('line="gh issue edit --add-label bug"\nrepo="--repo o/n"'), []
+        )
+
+    def test_ignores_gh_edit_in_inline_code_and_prose(self) -> None:
+        self._write_skill_with_body("Use `gh issue edit 12 --body-file notes.md` to update.")
+        self.assertEqual(validate.check_gh_edit_repo(self.root), [])
+
+    def test_ignores_other_gh_commands_in_a_block(self) -> None:
+        self.assertEqual(self._gh_edit_findings("gh issue view 12"), [])
+
+    def test_gh_edit_check_runs_in_validate(self) -> None:
+        self._write_skill_with_body("```sh\ngh issue edit 12 --add-label bug\n```")
+        code, output = run(self.root)
+        self.assertEqual(code, 1)
+        self.assertIn("without `--repo`", output)
+
     def test_detects_short_description(self) -> None:
         write(
             self.root / "skills" / "cat" / "myskill" / "SKILL.md",

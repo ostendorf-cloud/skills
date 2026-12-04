@@ -719,9 +719,55 @@ def check_skill_references(root: Path) -> list[str]:
     return findings
 
 
+GH_EDIT = re.compile(r"\bgh\s+(?:issue|pr)\s+edit\b")
+FENCE = re.compile(r"^\s*(```|~~~)")
+
+
+def fenced_blocks(text: str) -> list[tuple[int, str]]:
+    """Return the first line number and the text of every fenced code block."""
+    blocks: list[tuple[int, str]] = []
+    start = 0
+    lines: list[str] = []
+    for number, line in enumerate(text.splitlines(), start=1):
+        if FENCE.match(line):
+            if start:
+                blocks.append((start, "\n".join(lines)))
+                start, lines = 0, []
+            else:
+                start = number
+        elif start:
+            lines.append(line)
+    return blocks
+
+
+def check_gh_edit_repo(root: Path) -> list[str]:
+    """A fenced snippet in a skill or the skills README that runs `gh issue edit` or
+    `gh pr edit` must carry `--repo`.
+
+    The sandbox accepts `gh` only as the one command of a call, without `cd`, so a
+    snippet without `--repo` fails outside the repository. Inline code spans in prose
+    are not checked.
+    """
+    files = [path / "SKILL.md" for path in iter_skill_dirs(root)]
+    files.append(root / "skills" / "README.md")
+    findings: list[str] = []
+    for path in files:
+        if not path.is_file():
+            continue
+        rel = path.relative_to(root)
+        for start, block in fenced_blocks(path.read_text()):
+            if GH_EDIT.search(block) and "--repo" not in block:
+                findings.append(
+                    f"{rel}:{start}: code block runs `gh issue edit` or `gh pr edit` "
+                    "without `--repo`, add `--repo <owner>/<repo>`"
+                )
+    return findings
+
+
 CHECKS = (
     check_skills,
     check_skill_references,
+    check_gh_edit_repo,
     check_agents,
     check_characters,
     check_forbidden_words,
