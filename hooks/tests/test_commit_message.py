@@ -478,6 +478,10 @@ class CommitMessageTest(unittest.TestCase):
         )
         self.assertEqual(decision(run_hook("commit_message.py", bash_payload(command))), "deny")
 
+    def test_denies_a_bad_subject_when_the_command_holds_a_stray_placeholder(self):
+        command = 'git commit -m "added stuff" -m "\x00heredoc7\x00"'
+        self.assertEqual(decision(run_hook("commit_message.py", bash_payload(command))), "deny")
+
 
 if __name__ == "__main__":
     unittest.main()

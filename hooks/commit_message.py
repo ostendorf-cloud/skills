@@ -83,10 +83,14 @@ def extract_messages(command: str) -> list[str]:
     for match in MESSAGE_FLAG_BARE.finditer(masked):
         matches.append((match.start(), match.group(1)))
     matches.sort(key=lambda item: item[0])
-    return [
-        PLACEHOLDER_PATTERN.sub(lambda hit: bodies[int(hit.group(1))], value)
-        for _, value in matches
-    ]
+
+    def unmask(hit: "re.Match[str]") -> str:
+        # The command text may hold a placeholder of its own. Only an index the masking
+        # handed out is a heredoc, any other match stays as written.
+        index = int(hit.group(1))
+        return bodies[index] if index < len(bodies) else hit.group(0)
+
+    return [PLACEHOLDER_PATTERN.sub(unmask, value) for _, value in matches]
 
 
 def extract_message(
