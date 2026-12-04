@@ -348,6 +348,44 @@ class ValidateTestCase(unittest.TestCase):
             self._gh_edit_findings('line="gh issue edit --add-label bug"\nrepo="--repo o/n"'), []
         )
 
+    def test_accepts_short_repo_flag(self) -> None:
+        self.assertEqual(self._gh_edit_findings("gh pr edit 12 --add-label bug -R owner/name"), [])
+
+    def test_does_not_take_remove_label_for_the_short_repo_flag(self) -> None:
+        findings = self._gh_edit_findings("gh pr edit 12 --remove-label bug")
+        self.assertEqual(len(findings), 1)
+
+    def test_accepts_repo_on_a_backslash_continuation_line(self) -> None:
+        snippet = "gh issue edit 12 \\\n  --add-label bug \\\n  --repo owner/name"
+        self.assertEqual(self._gh_edit_findings(snippet), [])
+
+    def test_detects_gh_edit_in_an_indented_fence(self) -> None:
+        self._write_skill_with_body(
+            "1. Run:\n\n   ```sh\n   gh issue edit 12 --add-label bug\n   ```"
+        )
+        self.assertEqual(len(validate.check_gh_edit_repo(self.root)), 1)
+
+    def test_detects_gh_edit_in_a_tilde_fence(self) -> None:
+        self._write_skill_with_body("~~~sh\ngh issue edit 12 --add-label bug\n~~~")
+        self.assertEqual(len(validate.check_gh_edit_repo(self.root)), 1)
+
+    def test_detects_gh_edit_in_an_unclosed_fence(self) -> None:
+        self._write_skill_with_body("```sh\ngh issue edit 12 --add-label bug")
+        self.assertEqual(len(validate.check_gh_edit_repo(self.root)), 1)
+
+    def test_tilde_fence_is_not_closed_by_backticks(self) -> None:
+        self._write_skill_with_body("~~~sh\n```\ngh issue edit 12 --add-label bug\n~~~")
+        self.assertEqual(len(validate.check_gh_edit_repo(self.root)), 1)
+
+    def test_longer_fence_holds_a_shorter_one(self) -> None:
+        body = "````md\n```sh\ngh issue edit 12 --add-label bug\n```\nflag: --repo o/n\n````"
+        self._write_skill_with_body(body)
+        self.assertEqual(validate.check_gh_edit_repo(self.root), [])
+
+    def test_fenced_blocks_keeps_the_start_line_of_each_block(self) -> None:
+        text = "intro\n```sh\na\n```\n~~~\nb\n~~~\n"
+        self.assertEqual(validate.fenced_blocks(text), [(2, "a"), (5, "b")])
+
     def test_ignores_gh_edit_in_inline_code_and_prose(self) -> None:
         self._write_skill_with_body("Use `gh issue edit 12 --body-file notes.md` to update.")
         self.assertEqual(validate.check_gh_edit_repo(self.root), [])

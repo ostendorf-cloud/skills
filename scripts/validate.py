@@ -720,33 +720,51 @@ def check_skill_references(root: Path) -> list[str]:
 
 
 GH_EDIT = re.compile(r"\bgh\s+(?:issue|pr)\s+edit\b")
-FENCE = re.compile(r"^\s*(```|~~~)")
+GH_REPO_FLAG = re.compile(r"(?<![\w-])(?:--repo(?![\w-])|-R)")
+FENCE = re.compile(r"^\s*(?P<marker>`{3,}|~{3,})")
 
 
 def fenced_blocks(text: str) -> list[tuple[int, str]]:
-    """Return the first line number and the text of every fenced code block."""
+    """Return the first line number and the text of every fenced code block.
+
+    A fence closes on a line of the same marker character, at least as long as the
+    opening one, so a four backtick fence can hold a three backtick fence. A block
+    still open at the end of the text counts as a block.
+    """
     blocks: list[tuple[int, str]] = []
     start = 0
+    marker = ""
     lines: list[str] = []
     for number, line in enumerate(text.splitlines(), start=1):
-        if FENCE.match(line):
-            if start:
-                blocks.append((start, "\n".join(lines)))
-                start, lines = 0, []
-            else:
-                start = number
-        elif start:
+        found = FENCE.match(line)
+        if not start:
+            if found:
+                start, marker = number, found.group("marker")
+            continue
+        closes = (
+            found
+            and found.group("marker")[0] == marker[0]
+            and len(found.group("marker")) >= len(marker)
+            and not line.strip().strip(marker[0])
+        )
+        if closes:
+            blocks.append((start, "\n".join(lines)))
+            start, lines = 0, []
+        else:
             lines.append(line)
+    if start:
+        blocks.append((start, "\n".join(lines)))
     return blocks
 
 
 def check_gh_edit_repo(root: Path) -> list[str]:
     """A fenced snippet in a skill or the skills README that runs `gh issue edit` or
-    `gh pr edit` must carry `--repo`.
+    `gh pr edit` must carry `--repo` or its short form `-R`.
 
     The sandbox accepts `gh` only as the one command of a call, without `cd`, so a
     snippet without `--repo` fails outside the repository. Inline code spans in prose
-    are not checked.
+    are not checked. The check is per block: one flag anywhere in a block, also on a
+    continuation line or in a generated command, covers every edit command in that block.
     """
     files = [path / "SKILL.md" for path in iter_skill_dirs(root)]
     files.append(root / "skills" / "README.md")
@@ -756,7 +774,7 @@ def check_gh_edit_repo(root: Path) -> list[str]:
             continue
         rel = path.relative_to(root)
         for start, block in fenced_blocks(path.read_text()):
-            if GH_EDIT.search(block) and "--repo" not in block:
+            if GH_EDIT.search(block) and not GH_REPO_FLAG.search(block):
                 findings.append(
                     f"{rel}:{start}: code block runs `gh issue edit` or `gh pr edit` "
                     "without `--repo`, add `--repo <owner>/<repo>`"
