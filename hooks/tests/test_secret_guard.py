@@ -5,10 +5,14 @@
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 
-from helper import bash_payload, decision, file_tool_payload, reason, run_hook
+from helper import HOOKS_DIR, bash_payload, decision, file_tool_payload, reason, run_hook
+
+sys.path.insert(0, HOOKS_DIR)
+import secret_guard  # noqa: E402
 
 GITLEAKS_REAL_BINARY = shutil.which("gitleaks")
 NO_GITLEAKS_PATH = "/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin"
@@ -856,6 +860,129 @@ class SecretGuardTest(unittest.TestCase):
     def test_ignores_a_file_tool_payload_with_no_path(self):
         payload = {"hook_event_name": "PreToolUse", "tool_name": "Read", "tool_input": {}}
         self.assertIsNone(decision(run_hook("secret_guard.py", payload)))
+
+
+def added_line_diff(line: str, path: str = "modules/helm/main.tf") -> str:
+    """A one line unified diff that adds line to path."""
+    return f"--- a/{path}\n+++ b/{path}\n@@ -0,0 +1,1 @@\n+{line}\n"
+
+
+# Vendor fixtures are assembled at run time so this source file never carries a
+# credential shaped line that a scanner of the repository would report.
+VENDOR_CREDENTIAL_LINES = {
+    "private key header": "-----BEGIN " + "RSA PRIVATE KEY-----",
+    "aws access key id": "AWS_ACCESS_KEY_ID=AKIA" + "A" * 16,
+    "github token": "token: ghp_" + "a" * 36,
+    "github fine grained token": "GH_TOKEN=github_pat_" + "a" * 30,
+    "slack token": "SLACK=xoxb-" + "1" * 12,
+    "google api key": "key: AIza" + "a" * 35,
+}
+
+# Literals that look like a real secret, assembled at run time like the vendor fixtures.
+HIGH_ENTROPY = "Zx8fQ2Lm" + "P9vT3kRa"
+BOUNDARY_LITERAL = "aB3dE6gH" + "9jK2mN5p"
+HYPHENATED_LITERAL = "Zx8f-Q2Lm" + "-P9vT-3kRa"
+UPPER_CASE_NAME = "Oauth2-Proxy" + "-Credentials"
+DOLLAR_MIXED_LITERAL = "$Tq7wXk9p" + "Lm2vRz4b"
+LOWERCASE_UUID = "3f2a9c1e-" + "7b4d-4e8a-" + "9c2f-1a2b3c4d5e6f"
+DOTTED_HEX_PAIR = "a1b2c3" + "d4e5f6." + "a7b8c9" + "d0e1f2"
+UNDERSCORE_HEX_TOKEN = "tok_" + "3f2a9c1e" + "7b4d4e8a-prod"
+
+# Lines the generic pattern used to deny although they hold no secret value.
+GENERIC_LINES_ALLOWED = {
+    "secret name in a local": 'longhorn_backup_secret = "longhorn-backup-target"',
+    "secret name opencloud": 'opencloud_secret = "opencloud-secrets"',
+    "secret name oauth2 proxy": 'client_secret = "oauth2-proxy-credentials"',
+    "secret name profilarr": 'profilarr_secret = "profilarr-env"',
+    "secret name with a dot": 'token_secret = "app.example-credentials"',
+    "secret name with a slash": 'vault_secret = "secret/data/prod/app"',
+    "helm template placeholder": 'OC_JWT_SECRET = "{{ .jwt }}"',
+    "shell variable expansion": 'password = "${DATABASE_PASSWORD}"',
+    "bare shell variable": 'api_key: "$API_KEY_FROM_THE_ENVIRONMENT"',
+    "bare shell variable with a digit": 'password = "$DB_PASSWORD_V2_FROM_ENV"',
+    "secret name with a digit in a word": 'db_secret = "postgres16-credentials"',
+    "command substitution": '-d client_secret="$(bao kv get -field=client_secret secret/app)"',
+    "command substitution single quotes": "token = '$(cat /run/secrets/token_file)'",
+    "short literal": 'password = "hunter2"',
+    "fifteen character mixed literal": f'password = "{HIGH_ENTROPY[:-1]}"',
+    "long literal without a digit": 'password = "correcthorsebatterystaple"',
+    "long literal without a letter": 'token = "1234567890123456"',
+}
+
+# Lines that stay denied: a quoted high entropy literal, and every vendor format.
+GENERIC_LINES_DENIED = {
+    "mixed literal with equals": f'password = "{HIGH_ENTROPY}"',
+    "mixed literal with colon": f"api_key: '{HIGH_ENTROPY}'",
+    "mixed literal after secret": f'client_secret = "{HIGH_ENTROPY}"',
+    "mixed literal after token": f'auth_token="{HIGH_ENTROPY}"',
+    "mixed literal after api-key": f'api-key = "{HIGH_ENTROPY}"',
+    "sixteen character boundary": f'password = "{BOUNDARY_LITERAL}"',
+    "name shaped with a long digit run": 'token = "build-12345678-abcdefg"',
+    "name shaped with upper case": f'secret = "{UPPER_CASE_NAME}"',
+    "hyphenated high entropy literal in upper case": f'password = "{HYPHENATED_LITERAL}"',
+    "second match after an allowed name": (
+        f'secret = "opencloud-secrets", token = "{HIGH_ENTROPY}"'
+    ),
+    "placeholder prefix inside the value": f'password = "abc${{x}}{HIGH_ENTROPY}"',
+    "dollar prefixed mixed case literal": f'password = "{DOLLAR_MIXED_LITERAL}"',
+    "lowercase uuid": f'api_key = "{LOWERCASE_UUID}"',
+    "dotted lowercase hex key": f'token = "{DOTTED_HEX_PAIR}"',
+    "underscored token with a hex segment": f'token = "{UNDERSCORE_HEX_TOKEN}"',
+}
+
+
+class ScanDiffTest(unittest.TestCase):
+    def test_allows_names_placeholders_and_substitutions_after_a_credential_word(self):
+        for name, line in GENERIC_LINES_ALLOWED.items():
+            with self.subTest(name):
+                self.assertIsNone(secret_guard.scan_diff(added_line_diff(line)), line)
+
+    def test_denies_a_quoted_high_entropy_literal_after_a_credential_word(self):
+        for name, line in GENERIC_LINES_DENIED.items():
+            with self.subTest(name):
+                result = secret_guard.scan_diff(added_line_diff(line))
+                self.assertIsNotNone(result, line)
+                self.assertIn("modules/helm/main.tf:1", result)
+
+    def test_denies_every_vendor_format(self):
+        for name, line in VENDOR_CREDENTIAL_LINES.items():
+            with self.subTest(name):
+                self.assertIsNotNone(secret_guard.scan_diff(added_line_diff(line)), name)
+
+    def test_denies_a_vendor_format_next_to_an_allowed_reference_name(self):
+        line = 'secret = "opencloud-secrets" # ' + "AKIA" + "A" * 16
+        self.assertIsNotNone(secret_guard.scan_diff(added_line_diff(line)))
+
+    def test_reports_the_line_of_the_literal_not_of_the_names(self):
+        diff = (
+            "--- a/modules/helm/main.tf\n"
+            "+++ b/modules/helm/main.tf\n"
+            "@@ -0,0 +1,3 @@\n"
+            '+longhorn_backup_secret = "longhorn-backup-target"\n'
+            '+OC_JWT_SECRET = "{{ .jwt }}"\n'
+            f'+password = "{HIGH_ENTROPY}"\n'
+        )
+        self.assertIn("modules/helm/main.tf:3", secret_guard.scan_diff(diff))
+
+    def test_never_prints_the_matched_value(self):
+        result = secret_guard.scan_diff(added_line_diff(f'password = "{HIGH_ENTROPY}"'))
+        self.assertNotIn(HIGH_ENTROPY, result)
+
+    def test_denies_a_staged_literal_and_allows_a_staged_reference_name_end_to_end(self):
+        cases = {
+            f'password = "{HIGH_ENTROPY}"\n': "deny",
+            'longhorn_backup_secret = "longhorn-backup-target"\n': None,
+        }
+        for content, expected in cases.items():
+            with self.subTest(content):
+                repo = git_repo()
+                stage(repo, "main.tf", content)
+                output = run_hook(
+                    "secret_guard.py",
+                    bash_payload("git commit -m 'feat: add module'", repo),
+                    env=no_gitleaks_env(),
+                )
+                self.assertEqual(decision(output), expected)
 
 
 if __name__ == "__main__":
