@@ -482,6 +482,13 @@ class CommitMessageTest(unittest.TestCase):
         command = 'git commit -m "added stuff" -m "\x00heredoc7\x00"'
         self.assertEqual(decision(run_hook("commit_message.py", bash_payload(command))), "deny")
 
+    def test_denies_a_bad_subject_when_a_later_dash_m_holds_a_literal_heredoc_operator(self):
+        command = (
+            'git commit -m "added stuff" -m "$(cat <<\'EOF\'\nfeat: looks fine as a body\nEOF\n)"'
+            ' -m "a << b"'
+        )
+        self.assertEqual(decision(run_hook("commit_message.py", bash_payload(command))), "deny")
+
 
 if __name__ == "__main__":
     unittest.main()
