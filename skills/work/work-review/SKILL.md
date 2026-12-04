@@ -48,10 +48,9 @@ Judge one pushed pull request as a different agent than the one that built it.
    are `approve`, named in the verdict for the orchestrator to fix in the same pull request or
    drop. A sound change that conflicts with the issue's Out of scope is `needs human`, unless an
    owner decision comment on the issue accepts it. A pull request body alone does not count.
-8. Decide for every open thread from step 3 whether its finding is now fixed. Resolve the
-   fixed ones, one GraphQL `resolveReviewThread` mutation per thread, before posting the new
-   verdict. A finding that still stands keeps its thread open and is restated in this round's
-   verdict instead of a second thread for the same problem.
+8. For every open thread from step 3, decide whether its finding is fixed. Resolve the fixed
+   ones, one GraphQL `resolveReviewThread` mutation each, before the new verdict. A finding that
+   still stands keeps its thread open and is restated in this round's verdict, not a second one.
 9. The pull request's author differs from this review's identity, or config `review.token`
    names an environment variable holding a token of such a reviewer: post the verdict as a
    formal review, `POST /repos/{owner}/{repo}/pulls/{number}/reviews` through `gh api`, with
@@ -87,29 +86,28 @@ Judge one pushed pull request as a different agent than the one that built it.
 ## Guardrails
 
 - Review only: no edit to the code under review, no commit of its own, no merge.
-- A reviewer may write a throwaway probe to settle a claim it cannot settle by reading. It is a
-  file of its own, never the code under review, never committed, staged or pushed.
-- It is deleted in the same task, the worktree left as found. A probe that starts no process,
-  itself or through the code it calls, may be a temporary test file in the worktree.
+- A reviewer may write a throwaway probe to settle a claim it cannot settle by reading, or clone
+  a head to read it. Each is a file of its own, never the code under review, never committed,
+  staged or pushed, and deleted in the same task, the worktree left as found. A probe that
+  starts no process, itself or through the code it calls, may be a temporary test file there.
 - A probe that executes command shapes or real git behaviour follows the baseline: an empty
   temporary directory with a fake binary first on the path, or a throwaway repository, never
   the worktree. A review prompt that asks for such probes carries that rule.
 - A claim settled only by reading is named unverified in the verdict, with what it rests on,
   whether or not running it was attempted. `kubeconform` not run here is one: read its CI job.
-- Move the label with the snippet in `~/.claude/skills/README.md`: one `ai:` label remains.
-- Config `models.review` or `models.reviewBoundary`, when set, overrides the agent's model.
 - A re-review continues the first reviewer, finding list only. The orchestrator fetches and
-  pushes, then sends the head sha and the path. The reviewer clones it into an empty temporary
-  directory outside every repository and reads only if `git rev-parse HEAD` there is that sha.
+  pushes, then sends the head sha and the worktree path. The reviewer stops and reports unless
+  the sha is the pull request's `headRefOid`. It clones that path into an empty temporary
+  directory outside every repository and reads there only if `git rev-parse HEAD` is that sha.
+  The diff comes from `gh pr diff`: a clone's `origin/main` may be the source's stale `main`.
 - `done` is a real acceptance, only through an independent review. Unsure: `needs human`. A
   round cap, when set, is a floor for a human decision, never a way to wave through work.
 - A `## Verification` section is a claim. The pull request's own CI result for the head decides.
   Every verdict names the commit CI was green on, in both paths.
 - A formal review or a `gh pr comment`, never both, for the same round's verdict. Resolving a
   thread never substitutes for stating whether its finding passed in the new verdict.
-- A finding of the shape "does this write happen" is verified by counting the write at its
-  source, a reflog entry, a call count on a fake, a log line, never by comparing state before
-  and after: an identical write leaves the result identical.
+- A "does this write happen" finding is verified by counting the write at its source (reflog entry,
+  call count on a fake, log line), never by comparing state: an identical write changes nothing.
 - `review.token`'s value is read into `GH_TOKEN` for the review call only, never printed or logged.
 
 ## Config
@@ -117,9 +115,9 @@ Judge one pushed pull request as a different agent than the one that built it.
 Reads `.agent-skills.json` through the snippet in `~/.claude/skills/README.md`.
 
 - `work.reviewRounds`: review rounds before escalating to `needs human`. Default unset, no limit.
-- `models.review`: default `sonnet`. `models.reviewBoundary`: default `opus`.
-- `labels.reviewing`, `labels.ready`, `labels.done`, `labels.changesRequested`,
-  `labels.needsHuman`, `labels.blocked`: defaults in `~/.claude/skills/README.md`.
+- `models.review`, `models.reviewBoundary`: override the agent's model, default `sonnet`, `opus`.
+- `labels.reviewing`, `.ready`, `.done`, `.changesRequested`, `.needsHuman`, `.blocked`: defaults
+  in `~/.claude/skills/README.md`, with the snippet that moves a label and leaves one `ai:` label.
 - `review.token`: environment variable holding a token of the review app, see the Apps section
   of `github-as-code`. Default: unset, the verdict stands as a comment.
 - `verify`: command that proves a change is good.
