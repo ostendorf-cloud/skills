@@ -19,6 +19,13 @@ The file tool check carries the broad net that `permissions.deny`'s `Read(**/.en
 used to provide before it was narrowed to the explicit deployment names: it denies every
 `.env` variant everywhere for Read, Edit, Write, MultiEdit and NotebookEdit alike, the
 four template basenames in ENV_TEMPLATE_BASENAMES still exempt.
+
+The regex fallback of the commit check has two kinds of pattern. The vendor formats in
+CREDENTIAL_PATTERNS match on shape alone. The generic one, a quoted literal after
+`password`, `secret`, `token` or `api_key`, also looks at the value: it needs at least 16
+characters holding letters and digits, and lets a template placeholder (`{{`, `${`, `$(`,
+`$`) and a reference name such as `longhorn-backup-target` through. A short real password
+with a hyphen passes this check, gitleaks in CI stays the net for it.
 """
 
 import json
@@ -156,8 +163,21 @@ CREDENTIAL_PATTERNS = (
     re.compile(r"github_pat_[A-Za-z0-9_]{20,}"),
     re.compile(r"xox[abp]-[A-Za-z0-9-]{10,}"),
     re.compile(r"AIza[0-9A-Za-z\-_]{35}"),
-    re.compile(r"(?i)(password|secret|token|api[_-]?key)\s*[:=]\s*['\"][^'\"]{8,}"),
 )
+
+# A quoted literal after a credential word. The value is checked by
+# is_generic_credential, not by the pattern, so a name or a placeholder passes.
+GENERIC_CREDENTIAL = re.compile(
+    r"(?i)(?:password|secret|token|api[_-]?key)\s*[:=]\s*['\"]([^'\"]+)"
+)
+GENERIC_MIN_LENGTH = 16
+# A value that starts with one of these is a template or shell expansion, not a literal.
+PLACEHOLDER_PREFIXES = ("{{", "${", "$(", "$")
+# The name of a Kubernetes Secret, an OpenBao path or a file: lowercase, digits and the
+# separators - . /, at least one separator, no digit run longer than 6.
+REFERENCE_NAME = re.compile(r"[a-z0-9][a-z0-9._/-]*")
+REFERENCE_SEPARATOR = re.compile(r"[-./]")
+LONG_DIGIT_RUN = re.compile(r"[0-9]{7,}")
 
 NEVER_PRINT = "Never print a secret value, read it from its manager instead."
 
@@ -431,6 +451,32 @@ def printenv_violation(part: str) -> Optional[str]:
     return None
 
 
+def is_reference_name(value: str) -> bool:
+    """Whether value is a lowercase name such as `longhorn-backup-target`, the name of a
+    Kubernetes Secret or an OpenBao path, and not a secret value."""
+    return bool(
+        REFERENCE_NAME.fullmatch(value)
+        and REFERENCE_SEPARATOR.search(value)
+        and not LONG_DIGIT_RUN.search(value)
+    )
+
+
+def is_generic_credential(value: str) -> bool:
+    """Whether a quoted value after a credential word looks like a secret literal: at
+    least GENERIC_MIN_LENGTH characters holding letters and digits, and neither a
+    template placeholder, a command substitution nor a reference name."""
+    if len(value) < GENERIC_MIN_LENGTH or value.startswith(PLACEHOLDER_PREFIXES):
+        return False
+    if is_reference_name(value):
+        return False
+    return bool(re.search(r"[A-Za-z]", value) and re.search(r"[0-9]", value))
+
+
+def has_generic_credential(line: str) -> bool:
+    """Whether any quoted value after a credential word in line is a secret literal."""
+    return any(is_generic_credential(match.group(1)) for match in GENERIC_CREDENTIAL.finditer(line))
+
+
 def scan_diff(diff: str) -> Optional[str]:
     """The deny reason for the first added line in diff that looks like a credential."""
     path = ""
@@ -453,12 +499,13 @@ def scan_diff(diff: str) -> Optional[str]:
 
         if raw_line.startswith("+"):
             content = raw_line[1:]
-            for pattern in CREDENTIAL_PATTERNS:
-                if pattern.search(content):
-                    return (
-                        f"{path}:{line_no} looks like a committed credential. Remove it "
-                        "and rotate the value before committing."
-                    )
+            if any(pattern.search(content) for pattern in CREDENTIAL_PATTERNS) or (
+                has_generic_credential(content)
+            ):
+                return (
+                    f"{path}:{line_no} looks like a committed credential. Remove it "
+                    "and rotate the value before committing."
+                )
             if line_no is not None:
                 line_no += 1
         elif not raw_line.startswith("-") and line_no is not None:
