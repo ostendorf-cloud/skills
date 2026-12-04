@@ -45,10 +45,11 @@ Open a pull request a reviewer can judge without reading the whole diff first.
   list as the targets that passed. Never only in prose after the list.
 - After a rework round moves the head commit, update the Verification section's SHA and
   claims to match, or delete the section. A stale section is worse than none.
-- `Closes #123` closes the issue at the merge and drops what is still open on it. The issue has
-  an open owner decision or a named follow-up: use `Part of #123`, or file the follow-up issue
-  before the merge and link it. A reopened issue counts the same: its reason for reopening is an
-  open decision until this pull request resolves it.
+- `Closes #123` in the body or a commit message closes the issue at the merge and drops what is
+  still open on it. The issue has an open owner decision or a named follow-up: use `Part of #123`
+  in the body and `Refs #123` in the commits, or file the follow-up issue before the merge and
+  link it. A reopened issue counts the same: its reason for reopening is an open decision until
+  this pull request resolves it.
 - A label missing on the tracker is reported, never created.
 - Opening a draft or ready pull request needs no confirmation. Merging it does, and belongs to
   a different skill.

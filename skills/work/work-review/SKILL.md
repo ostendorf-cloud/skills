@@ -42,7 +42,7 @@ Judge one pushed pull request as a different agent than the one that built it.
    `task` blocked by the sandbox: follow the substitute and report rule in `fix-ci`.
 6. Judge in order: does the diff meet the acceptance criteria, is it correct and safe, does it
    need a human. Formatting, naming taste and wording belong to the linters and are no finding.
-   Check the body's `Closes #N` line against the acceptance criteria and the issue's open owner
+   Check `Closes #N` in the body and commit messages against the acceptance criteria, open owner
    decisions and named follow-ups, a reopened issue included. A mismatch is a `Should` finding.
 7. Decide the verdict: `approve`, `changes requested`, `needs human` or `blocked`; nits alone
    are `approve`, named in the verdict for the orchestrator to fix in the same pull request or
