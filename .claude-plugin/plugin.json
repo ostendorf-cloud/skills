@@ -12,6 +12,7 @@
     "./skills/work/grill-me",
     "./skills/repo/tooling",
     "./skills/repo/checks",
-    "./skills/repo/scripts"
+    "./skills/repo/scripts",
+    "./skills/repo/github-actions"
   ]
 }
