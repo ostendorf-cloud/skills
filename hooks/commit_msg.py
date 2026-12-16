@@ -18,7 +18,7 @@ TYPES = ("feat", "fix", "docs", "test", "refactor", "perf", "build", "ci", "chor
 SUBJECT = re.compile(r"^(?:" + "|".join(TYPES) + r")(?:\([a-z0-9._/-]+\))?!?: \S.*$")
 
 # Subjects git writes itself keep their form.
-GENERATED_PREFIXES = ("Merge ", 'Revert "', "fixup! ", "squash! ", "amend! ")
+GENERATED_PREFIXES = ("Merge ", "fixup! ", "squash! ", "amend! ")
 
 SIGN_OFF = re.compile(r"^Signed-off-by: .+ <.+@.+>$", re.MULTILINE)
 
@@ -28,9 +28,9 @@ ATTRIBUTION = re.compile(
 )
 
 GENERATED_BY = re.compile(
-    r"generated (?:with|by) .*(?:claude|codex|copilot|cursor|gemini|chatgpt)"
+    r"^\W*generated (?:with|by) \[?(?:claude|codex|copilot|cursor|gemini|chatgpt)\b"
     r"|noreply@anthropic\.com|claude\.ai/code|claude\.com/claude-code",
-    re.IGNORECASE,
+    re.IGNORECASE | re.MULTILINE,
 )
 
 SCISSORS = "# ------------------------ >8 ------------------------"
@@ -56,6 +56,9 @@ def check(raw: str) -> list[str]:
         return ["the message is empty"]
 
     problems = []
+    lines = message.strip("\n").splitlines()
+    if len(lines) > 1 and lines[1].strip():
+        problems.append("the line after the subject is not empty")
     if not subject.startswith(GENERATED_PREFIXES):
         if not SUBJECT.match(subject):
             problems.append(
