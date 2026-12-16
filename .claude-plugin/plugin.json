@@ -20,6 +20,7 @@
     "./skills/go/go",
     "./skills/go/go-testing",
     "./skills/api/http-api",
-    "./skills/data/postgres"
+    "./skills/data/postgres",
+    "./skills/web/nuxt"
   ]
 }
