@@ -23,6 +23,7 @@
     "./skills/data/postgres",
     "./skills/web/nuxt",
     "./skills/web/ui-components",
-    "./skills/web/i18n"
+    "./skills/web/i18n",
+    "./skills/web/theming"
   ]
 }
