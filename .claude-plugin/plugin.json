@@ -21,6 +21,7 @@
     "./skills/go/go-testing",
     "./skills/api/http-api",
     "./skills/data/postgres",
-    "./skills/web/nuxt"
+    "./skills/web/nuxt",
+    "./skills/web/ui-components"
   ]
 }
