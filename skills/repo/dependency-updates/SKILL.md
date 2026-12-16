@@ -1,0 +1,36 @@
+---
+name: dependency-updates
+description: "How dependencies stay current: Renovate proposes, an agent reads the changelog and merges. Use when configuring Renovate or handling an update pull request."
+license: Apache-2.0
+---
+
+# dependency-updates
+
+## Configuration
+
+- Renovate covers everything with a version: language manifests, `mise.toml`, base images with digest, actions with hash.
+- Patch and minor updates are grouped. A major update is its own pull request.
+- A release is taken only after it is some days old.
+- Renovate does not merge by itself.
+- A licence check compares every dependency with an allow list.
+
+## Handling an update pull request
+
+1. Read the changelog and the release notes of every updated version.
+2. Search the repository for each changed or removed API.
+3. Breaking change: fix the code in the same pull request.
+4. Write what you read and what you changed as a comment.
+5. Code changed: the fresh review of the skill `pull-request` first.
+6. Merge with squash when the required status is green.
+
+## Never
+
+- Merge without reading the changelog.
+- Merge a major update that the tests do not exercise, without saying so.
+- Pin a version back without a linked reason.
+- Ignore a new licence or a new maintainer of a package. Report it.
+- Silence a failing check to get an update in.
+
+## Check
+
+- The comment on the pull request names the versions read and the result.
