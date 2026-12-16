@@ -18,6 +18,7 @@
     "./skills/git/commit",
     "./skills/git/pull-request",
     "./skills/go/go",
-    "./skills/go/go-testing"
+    "./skills/go/go-testing",
+    "./skills/api/http-api"
   ]
 }

@@ -1,0 +1,38 @@
+---
+name: http-api
+description: "Rules for an HTTP API: OpenAPI first, generated code, REST shape, errors, pagination. Use when adding or changing an endpoint, the OpenAPI file or an API client."
+paths: "**/openapi.yaml, api/**"
+license: Apache-2.0
+---
+
+# http-api
+
+## Order of work
+
+1. Change `api/openapi.yaml`. It is the source.
+2. Generate server types and interfaces (example: `oapi-codegen`) and the TypeScript client (example: `openapi-typescript`).
+3. Implement the generated interface.
+
+## Shape
+
+- Path `/api/v1/...`. Resources plural, kebab-case.
+- JSON fields snake_case.
+- IDs are UUIDv7. Times are RFC 3339 in UTC.
+- Lists: `limit` and `cursor` in, `items` and `next_cursor` out.
+- An action that is not CRUD is a `POST` on a sub-resource: `/tasks/{id}/approve`.
+- Errors are `application/problem+json` with a stable `code` from a list in the spec.
+- Every operation has `operationId`, summary, description and an example.
+- Authentication, validation and limits: skill `web-security`.
+
+## Never
+
+- Edit generated code.
+- Hand-write a type the spec defines.
+- A breaking change inside `v1`: no removed field, no changed type, no new required input.
+- Offset pagination.
+- An error with status 200.
+- Internal error text, a stack trace or SQL in a response.
+
+## Check
+
+- Generating again changes no file.
