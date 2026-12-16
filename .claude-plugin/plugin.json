@@ -9,6 +9,7 @@
   "license": "Apache-2.0",
   "skills": [
     "./skills/meta/write-skill",
-    "./skills/work/grill-me"
+    "./skills/work/grill-me",
+    "./skills/repo/tooling"
   ]
 }
