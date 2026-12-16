@@ -30,6 +30,7 @@
     "./skills/web/web-security",
     "./skills/build/container-images",
     "./skills/repo/docs",
-    "./skills/ops/service-operations"
+    "./skills/ops/service-operations",
+    "./skills/ops/releases"
   ]
 }
