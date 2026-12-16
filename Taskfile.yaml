@@ -1,0 +1,57 @@
+# SPDX-License-Identifier: Apache-2.0
+version: "3"
+
+tasks:
+  check:
+    desc: Every check, in parallel
+    deps:
+      - check:layout
+      - check:licences
+      - check:size
+      - check:neutral
+      - check:lint
+      - check:test
+
+  check:layout:
+    desc: Skills are where they belong and listed in plugin.json
+    cmds:
+      - python scripts/checks.py layout
+
+  check:licences:
+    desc: Licence file and licence marks
+    cmds:
+      - python scripts/checks.py licences
+
+  check:size:
+    desc: Every skill stays within the word limit
+    cmds:
+      - python scripts/checks.py size
+
+  check:neutral:
+    desc: No skill names the owner of this repository
+    cmds:
+      - python scripts/checks.py neutral
+
+  check:lint:
+    desc: Lint and format check of the Python code
+    cmds:
+      - ruff check .
+      - ruff format --check .
+
+  check:test:
+    desc: Unit tests of the hooks and the checks
+    cmds:
+      - python -m unittest discover -s tests -p "test_*.py"
+
+  check:commits:
+    desc: Commit messages of a range, for example BASE=origin/main HEAD=HEAD
+    requires:
+      vars: [BASE, HEAD]
+    cmds:
+      - python scripts/checks.py commits "{{.BASE}}" "{{.HEAD}}"
+
+  fmt:
+    desc: Format the Python code
+    cmds:
+      - ruff format .
+      - ruff check --fix .
