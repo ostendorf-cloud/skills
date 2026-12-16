@@ -19,6 +19,7 @@
     "./skills/git/pull-request",
     "./skills/go/go",
     "./skills/go/go-testing",
-    "./skills/api/http-api"
+    "./skills/api/http-api",
+    "./skills/data/postgres"
   ]
 }
