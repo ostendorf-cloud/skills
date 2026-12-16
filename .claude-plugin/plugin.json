@@ -29,6 +29,7 @@
     "./skills/web/web-app",
     "./skills/web/web-security",
     "./skills/build/container-images",
-    "./skills/repo/docs"
+    "./skills/repo/docs",
+    "./skills/ops/service-operations"
   ]
 }
