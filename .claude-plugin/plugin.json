@@ -25,6 +25,7 @@
     "./skills/web/ui-components",
     "./skills/web/i18n",
     "./skills/web/theming",
-    "./skills/web/web-design"
+    "./skills/web/web-design",
+    "./skills/web/web-app"
   ]
 }

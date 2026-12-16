@@ -1,0 +1,45 @@
+---
+name: web-app
+description: "Behaviour every view of a web app has: states, URL, phone width, shell, accessibility, live data. Use when building or changing a page or a view."
+paths: "**/pages/**/*.vue, **/layouts/**/*.vue, **/components/**/*.vue"
+license: Apache-2.0
+---
+
+# web-app
+
+## Every view
+
+- Four built states: loading as a skeleton, empty with the next step, error with retry, content.
+- Filter, selection, tab and page are in the URL. Reload and a shared link show the same thing.
+- Works from 360px width.
+- A destructive action asks in a dialog of the app and names what is lost.
+- A save shows its result. A failed save keeps the input.
+- Live data arrives by server-sent events or a websocket.
+
+## Shell
+
+- Product name top left. Navigation in a sidebar on the left, with icons.
+- The user menu at the bottom of the sidebar holds language, theme, settings and sign out.
+- A page without a sidebar has language and theme at the top right.
+
+## Accessibility, WCAG 2.2 AA
+
+- Everything works with the keyboard, in a sensible order.
+- Focus is visible. A dialog traps focus and returns it.
+- Every control has a name. An icon-only control has a label.
+- A state has text or an icon, not only a colour.
+- Hit targets at least 24px, 44px on a phone.
+- Survives 200 % text size. Respects `prefers-reduced-motion`.
+
+## Never
+
+- `alert`, `confirm` or `prompt` of the browser.
+- A spinner over the whole page.
+- Polling where the server can push.
+- State that a reload loses without warning.
+- A table that scrolls the page sideways on a phone.
+
+## Check
+
+- The Playwright tests run `axe` on the view with no finding.
+- Use the view once with the keyboard only.
