@@ -11,7 +11,7 @@ A skill costs context every time it loads. Write the least that changes behaviou
 ## Content
 
 - Only rules the model would break without the skill. Nothing it does right anyway.
-- One rule per line. Imperative. No prose paragraphs.
+- One rule per line. Imperative. No prose paragraphs. A skill that is one procedure may use short paragraphs.
 - No reasons, unless the reason decides an edge case.
 - No examples, unless the rule is unclear without one. Then one, short.
 - No history, no credits in the body, no praise, no summary.
