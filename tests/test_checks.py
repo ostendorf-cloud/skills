@@ -84,6 +84,13 @@ class Layout(unittest.TestCase):
             self.assertEqual(len(checks.check_layout(Path(directory))), 1)
 
 
+class Commits(unittest.TestCase):
+    def test_an_unknown_base_is_a_finding(self):
+        problems = checks.check_commits(ROOT, "no-such-ref", "HEAD")
+        self.assertEqual(len(problems), 1)
+        self.assertIn("cannot read the range", problems[0])
+
+
 class Licences(unittest.TestCase):
     def test_a_valid_tree_has_no_problem(self):
         with tempfile.TemporaryDirectory() as directory:

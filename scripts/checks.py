@@ -202,7 +202,10 @@ def git(root: Path, *arguments: str) -> str:
 def check_commits(root: Path, base: str, head: str) -> list[str]:
     """Every commit of the range follows the commit rules."""
     problems = []
-    commits = git(root, "rev-list", "--no-merges", f"{base}..{head}").split()
+    try:
+        commits = git(root, "rev-list", "--no-merges", f"{base}..{head}").split()
+    except subprocess.CalledProcessError as error:
+        return [f"cannot read the range {base}..{head}: {error.stderr.strip()}"]
     for commit in commits:
         message = git(root, "log", "-1", "--format=%B", commit)
         for problem in commit_msg.check(message):
