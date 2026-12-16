@@ -11,6 +11,7 @@
     "./skills/meta/write-skill",
     "./skills/work/grill-me",
     "./skills/repo/tooling",
-    "./skills/repo/checks"
+    "./skills/repo/checks",
+    "./skills/repo/scripts"
   ]
 }
