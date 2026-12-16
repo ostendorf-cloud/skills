@@ -1,0 +1,42 @@
+---
+name: pull-request
+description: "How a pull request is built, reviewed and merged by an agent: one feature, fresh review, squash when green. Use when opening, updating or merging a pull request."
+license: Apache-2.0
+---
+
+# pull-request
+
+## Build
+
+- Branch `<type>/<short-name>` from the current default branch.
+- One feature per pull request, with its tests and its documentation.
+- A bug fix brings a test that fails without the fix.
+- The title is the squash commit subject and follows the skill `commit`.
+- Description: what, why, how it was tested.
+- Run `task check` before every push.
+
+## Review
+
+- A fresh session without the build context reads the diff and reports findings.
+- Fix every finding. Then the fresh session looks again.
+
+## Merge
+
+- Only when the required status is green and no finding is open.
+- Squash. Pass subject and body yourself. The body ends with the `Signed-off-by:` of the user.
+- Pin the merge to the reviewed head commit.
+- Delete the branch.
+
+## Never
+
+- Push to the default branch.
+- Force push without `--force-with-lease`.
+- Merge your own pull request without the fresh review.
+- Merge with a red, pending or skipped required check.
+- A pull request that mixes a feature with unrelated clean-up.
+- An AI attribution line in title, description or merge commit.
+- Rerun a failed check until it passes. Find the cause.
+
+## Check
+
+- After the merge the default branch is green.
