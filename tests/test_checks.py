@@ -56,6 +56,29 @@ class Layout(unittest.TestCase):
     def test_a_name_that_differs_from_the_directory(self):
         self.assertTrue(any("the name" in problem for problem in self.check(name="other")))
 
+    def test_a_skill_at_the_wrong_depth(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            tree(root)
+            write(root, "skills/commit/SKILL.md", SKILL.format(name="commit", licence=""))
+            problems = checks.check_layout(root)
+        self.assertTrue(any("is not at skills/" in problem for problem in problems))
+
+    def test_two_skills_with_one_name(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            tree(root, listed=("./skills/git/commit", "./skills/repo/commit"))
+            write(root, "skills/repo/commit/SKILL.md", SKILL.format(name="commit", licence=""))
+            problems = checks.check_layout(root)
+        self.assertTrue(any("the same name" in problem for problem in problems))
+
+    def test_a_tree_without_a_skill(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            write(root, ".claude-plugin/plugin.json", json.dumps({"skills": []}))
+            problems = checks.check_layout(root)
+        self.assertTrue(any("no skill found" in problem for problem in problems))
+
     def test_a_missing_manifest(self):
         with tempfile.TemporaryDirectory() as directory:
             self.assertEqual(len(checks.check_layout(Path(directory))), 1)

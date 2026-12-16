@@ -77,6 +77,18 @@ def check_layout(root: Path) -> list[str]:
 
     problems = []
     found = set()
+    if not skill_files(root):
+        problems.append("no skill found under skills/<group>/<name>/SKILL.md")
+    for file in sorted(root.glob("skills/**/SKILL.md")):
+        if file not in skill_files(root):
+            relative = file.relative_to(root).as_posix()
+            problems.append(f"{relative} is not at skills/<group>/<name>/SKILL.md")
+    names: dict[str, str] = {}
+    for file in skill_files(root):
+        directory = file.parent.relative_to(root).as_posix()
+        other = names.setdefault(file.parent.name, directory)
+        if other != directory:
+            problems.append(f"{directory} has the same name as {other}")
     for file in skill_files(root):
         directory = file.parent.relative_to(root).as_posix()
         entry = f"./{directory}"
