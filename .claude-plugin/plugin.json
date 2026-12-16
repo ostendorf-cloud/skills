@@ -15,6 +15,7 @@
     "./skills/repo/scripts",
     "./skills/repo/github-actions",
     "./skills/repo/repo-files",
-    "./skills/git/commit"
+    "./skills/git/commit",
+    "./skills/git/pull-request"
   ]
 }
