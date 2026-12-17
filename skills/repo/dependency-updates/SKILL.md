@@ -21,7 +21,7 @@ license: Apache-2.0
 3. Breaking change: fix the code in the same pull request.
 4. Write what you read and what you changed as a comment.
 5. Code changed: the fresh review of the skill `pull-request` first.
-6. Merge with squash when the required status is green.
+6. Merge with squash when every required check is green.
 
 ## Never
 
