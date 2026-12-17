@@ -7,7 +7,8 @@ license: Apache-2.0
 # releases
 
 - Versions follow SemVer and come from the Conventional Commits since the last tag.
-- A release tool (example: `release-me`) opens and updates one release pull request with version and changelog.
+- Releases are cut with the tool `release-me`, pinned in `mise.toml`. No other release tool.
+- `release-me` opens and updates one release pull request with version and changelog.
 - The user merges the release pull request. That merge is the approval.
 - The merge creates the tag and the release.
 - The tag builds one image per component.
