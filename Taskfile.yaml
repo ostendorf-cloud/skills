@@ -6,6 +6,7 @@ tasks:
     desc: Every check, in parallel
     deps:
       - check:layout
+      - check:gitignore
       - check:licences
       - check:size
       - check:neutral
@@ -17,6 +18,11 @@ tasks:
     desc: Skills are where they belong and listed in plugin.json
     cmds:
       - python scripts/checks.py layout
+
+  check:gitignore:
+    desc: The .gitignore matches the stacks of its managed region
+    cmds:
+      - gitignore-sync check
 
   check:licences:
     desc: Licence file and licence marks
@@ -51,6 +57,11 @@ tasks:
       HEAD: '{{.HEAD | default "HEAD"}}'
     cmds:
       - python scripts/checks.py commits "{{.BASE}}" "{{.HEAD}}"
+
+  gitignore:sync:
+    desc: Render the managed region of the .gitignore again
+    cmds:
+      - gitignore-sync sync
 
   fmt:
     desc: Format the Python code

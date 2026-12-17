@@ -1,2 +1,49 @@
+# region gitignore-sync
+# stacks: core, git, mise, python
+# ─────────────────────────────────────────
+
+# region core@v1
+.DS_Store
+# endregion
+
+# region git@v1
+*.orig
+*.rej
+*.BACKUP.*
+*.BASE.*
+*.LOCAL.*
+*.REMOTE.*
+*_BACKUP_*.txt
+*_BASE_*.txt
+*_LOCAL_*.txt
+*_REMOTE_*.txt
+# endregion
+
+# region mise@v1
+.mise.*.local.toml
+.mise.local.toml
+mise.*.local.toml
+mise.local.toml
+**/.mise/*.local.toml
+**/mise/*.local.toml
+**/mise/conf.d/*.local.toml
+mise.local.lock
+mise.*.local.lock
+# endregion
+
+# region python@v1
 __pycache__/
+.venv/
+.pytest_cache/
+.mypy_cache/
 .ruff_cache/
+.coverage
+htmlcov/
+# endregion
+
+# endregion
+
+# Secrets and local state that no stack covers.
+*.pem
+*.key
+.tmp/

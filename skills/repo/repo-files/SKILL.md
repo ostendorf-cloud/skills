@@ -12,7 +12,7 @@ license: Apache-2.0
 - `LICENSE`.
 - `SECURITY.md`: how to report a vulnerability.
 - `CONTRIBUTING.md`: set-up, checks, commit rules.
-- `.editorconfig`, `.gitignore`.
+- `.editorconfig`, `.gitignore` (skill `gitignore`).
 - `mise.toml`, `Taskfile.yaml`.
 - `renovate.json`.
 - `.github/workflows/`. Public: with `codeql.yaml`.

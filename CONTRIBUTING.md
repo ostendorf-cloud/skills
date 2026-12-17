@@ -24,6 +24,7 @@ task check
 | `check:layout` | Every skill is `skills/<group>/<name>/SKILL.md`, listed in `plugin.json`, with a unique name |
 | `check:size` | Body max 300 words, description max 240 characters |
 | `check:neutral` | No skill names the owner of this repository |
+| `check:gitignore` | The `.gitignore` matches the stacks of its managed region |
 | `check:licences` | Licence file, `license` in every skill, SPDX line in every script |
 | `check:lint` | `ruff` on the Python code |
 | `check:test` | Unit tests of the hook and the checks |

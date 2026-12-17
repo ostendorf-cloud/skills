@@ -39,6 +39,7 @@
     "./skills/deploy/helm-chart",
     "./skills/infra/ansible",
     "./skills/infra/opentofu",
-    "./skills/repo/code-scanning"
+    "./skills/repo/code-scanning",
+    "./skills/repo/gitignore"
   ]
 }
