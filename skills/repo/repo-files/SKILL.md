@@ -22,7 +22,8 @@ license: Apache-2.0
 - Go at the root: `go.mod`, `cmd/`, `internal/`.
 - `api/openapi.yaml`.
 - Frontends in a `pnpm` workspace: `apps/<name>`.
-- Shared frontend code: `packages/<name>`, for example `packages/ui` and the generated `packages/api-client`.
+- Shared frontend code: `packages/<name>`, for example the generated `packages/api-client`.
+- `compose.yaml` for the local environment.
 - User documentation as Markdown in `docs/`.
 - Image builds: `build/<image>/Containerfile`.
 - Scripts: `scripts/`, their tests in `tests/`.

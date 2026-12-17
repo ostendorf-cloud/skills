@@ -18,7 +18,7 @@ license: Apache-2.0
 - `go install`, `npx`, `pnpm dlx`, `pipx`, `brew`, `curl | sh` for a tool.
 - A version range, `latest` or `lts`.
 - A tool version in a second place that can drift.
-- A task or script that assumes a tool is on the machine.
+- A task or script that assumes a tool is on the machine. Exception: git and the container engine.
 
 ## Check
 

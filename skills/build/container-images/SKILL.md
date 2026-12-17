@@ -1,7 +1,7 @@
 ---
 name: container-images
 description: "Rules for container images: Containerfile, multi-stage, FROM scratch, pinned bases, no root. Use when writing or changing a Containerfile or an image build."
-paths: "**/Containerfile, **/.containerignore, **/Dockerfile*, **/.dockerignore, build/**"
+paths: "**/Containerfile, **/Dockerfile*, **/.dockerignore, **/.containerignore, build/**"
 license: Apache-2.0
 ---
 
@@ -9,7 +9,9 @@ license: Apache-2.0
 
 ## Files
 
-- The file is named `Containerfile`. Next to it a `.containerignore`.
+- The file is named `Containerfile`.
+- The ignore file is `.dockerignore` at the context root, because every engine reads it.
+- A registry token reaches a build as a secret mount.
 - One image per component: `build/<image>/Containerfile`. One process per image.
 
 ## Build
@@ -33,7 +35,7 @@ license: Apache-2.0
 
 ## Never
 
-- `Dockerfile`, `.dockerignore`.
+- `Dockerfile`, `.containerignore`.
 - `latest` or a tag without digest.
 - A secret in the image, in `ARG` or in `ENV`.
 - Root at runtime.
