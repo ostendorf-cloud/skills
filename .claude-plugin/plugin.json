@@ -44,6 +44,7 @@
     "./skills/repo/code-scanning",
     "./skills/repo/gitignore",
     "./skills/repo/readme",
-    "./skills/web/landing-page"
+    "./skills/web/landing-page",
+    "./skills/web/seo"
   ]
 }
