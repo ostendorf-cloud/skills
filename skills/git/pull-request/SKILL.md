@@ -22,7 +22,7 @@ license: Apache-2.0
 
 ## Merge
 
-- Only when the required status is green and no finding is open.
+- Only when every required check is green and no finding is open.
 - Squash. Pass subject and body yourself. The body ends with the `Signed-off-by:` of the user.
 - Pin the merge to the reviewed head commit.
 - Delete the branch.

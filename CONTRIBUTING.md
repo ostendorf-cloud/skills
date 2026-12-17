@@ -29,7 +29,7 @@ task check
 | `check:test` | Unit tests of the hook and the checks |
 | `check:commits` | Commit messages from `origin/main` to `HEAD` |
 
-CI runs one job per check. The job `all` is the required status.
+CI runs one job per check, named like the check.
 
 ## Commits and pull requests
 

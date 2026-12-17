@@ -1,6 +1,6 @@
 ---
 name: github-actions
-description: "Rules for GitHub Actions workflows: pinned actions, minimal permissions, one job per check, one required status. Use when writing or changing a workflow."
+description: "Rules for GitHub Actions workflows: pinned actions, minimal permissions, one written-out job per check. Use when writing or changing a workflow."
 paths: ".github/workflows/**"
 license: Apache-2.0
 ---
@@ -14,15 +14,16 @@ license: Apache-2.0
 - Every job has `timeout-minutes`.
 - Checkout uses `persist-credentials: false`.
 - Tools come from `mise.toml` through the mise action.
-- One job per check. The job runs `task check:<name>` and nothing else.
+- One job per check, written out and named like the check. It runs `task check:<name>` and nothing else. Exception: the dependency review of the skill `code-scanning`.
 - A first job computes the affected checks. A check job has an `if` on its result.
-- One job `all` needs every check job, runs `if: always()` and fails unless each result is success or skipped. It is the only required status.
+- Every check job is a required status of the default branch, set in infrastructure code. A new check comes with that change.
 - A value from an event, such as a title or a branch name, reaches a script through `env`, never through `${{ }}` inside `run`.
 
 ## Never
 
 - `pull_request_target`.
-- `paths` on the trigger of the workflow with the required job.
+- A matrix for check jobs. An aggregate job that only collects results.
+- `paths` on the trigger of a workflow with a required job.
 - A secret in a job that runs code of a fork.
 - An action pinned to a tag or a branch.
 - `permissions: write-all`.
