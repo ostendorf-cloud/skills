@@ -63,6 +63,11 @@ tasks:
     cmds:
       - gitignore-sync sync
 
+  wordmark:
+    desc: Write the README wordmark files, for example task wordmark -- ui --out .github/assets
+    cmds:
+      - python scripts/wordmark.py {{.CLI_ARGS}}
+
   fmt:
     desc: Format the Python code
     cmds:
