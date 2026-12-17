@@ -23,6 +23,7 @@
     "./skills/web/nuxt",
     "./skills/web/ui-components",
     "./skills/web/i18n",
+    "./skills/web/ui-text",
     "./skills/web/theming",
     "./skills/web/web-design",
     "./skills/web/web-app",
