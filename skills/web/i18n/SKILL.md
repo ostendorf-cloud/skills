@@ -30,11 +30,16 @@ license: Apache-2.0
 
 - The switch keeps the user on the same page.
 - A language is listed under its own name: Deutsch, English.
+- The control shows the flag of the current locale, updated at once.
+- The flag is decoration with `aria-hidden`. The language name labels the control.
+- Flags are inline SVG.
+- The stored locale shows in the first paint: no wrong flag after a reload.
 
 ## Never
 
 - A sentence built from fragments.
-- Flags for languages.
+- An emoji flag.
+- A flag as the only name of a language.
 
 ## Check
 

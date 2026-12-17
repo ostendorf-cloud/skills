@@ -43,6 +43,7 @@
     "./skills/infra/openbao",
     "./skills/repo/code-scanning",
     "./skills/repo/gitignore",
-    "./skills/repo/readme"
+    "./skills/repo/readme",
+    "./skills/web/landing-page"
   ]
 }

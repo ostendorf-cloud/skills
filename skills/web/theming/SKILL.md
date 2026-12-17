@@ -10,6 +10,9 @@ license: Apache-2.0
 - Three choices: light, dark, system. Default is system.
 - Nuxt: `@nuxtjs/color-mode`. The choice is stored.
 - The right theme is set before first paint.
+- The control is one icon button that shows the current setting.
+- Light, dark and system each have an icon of their own. System is not the resolved light or dark.
+- A switch updates the icon at once. After a reload the first paint has the stored icon: no flash, no hydration mismatch.
 - Colours are semantic CSS variables: `background`, `foreground`, `muted`, `border`, `accent`, `destructive`.
 - Each variable has a light and a dark value, defined in one token file. The UI library gives defaults, the app overrides them.
 - A component names the role, never the colour.
