@@ -7,7 +7,6 @@ license: Apache-2.0
 
 # checks
 
-- The task runner is `task` with one `Taskfile.yaml` at the root.
 - Each check is its own task: `check:<name>`, for example `check:go-lint`, `check:go-test`, `check:web-lint`, `check:licences`.
 - `task check` has every `check:<name>` as a dependency, so they run in parallel.
 - A check only reads. A fixing task has its own name: `fmt`, `generate`.

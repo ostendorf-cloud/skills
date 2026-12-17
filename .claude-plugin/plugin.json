@@ -31,6 +31,7 @@
     "./skills/repo/docs",
     "./skills/ops/service-operations",
     "./skills/ops/releases",
-    "./skills/repo/dependency-updates"
+    "./skills/repo/dependency-updates",
+    "./skills/repo/tasks"
   ]
 }
