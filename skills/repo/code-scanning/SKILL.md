@@ -14,6 +14,7 @@ license: Apache-2.0
 - One matrix entry per language of the repository, plus `actions`. Compiled languages use `build-mode: autobuild`, the others `none`.
 - Top level `permissions: contents: read`. The job adds `security-events: write`.
 - A dependency review job in the check workflow, on pull requests only, fails one that adds a vulnerable dependency. It is the one check job without a task.
+- `.github/workflows/scorecard.yaml`: OpenSSF Scorecard on push to the default branch and weekly, as its own workflow.
 - The rules of the skill `github-actions` apply: pinned actions, timeouts.
 
 ## Settings, managed as infrastructure code
