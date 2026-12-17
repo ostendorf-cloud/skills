@@ -33,6 +33,7 @@
     "./skills/ops/releases",
     "./skills/repo/dependency-updates",
     "./skills/repo/tasks",
-    "./skills/repo/local-dev"
+    "./skills/repo/local-dev",
+    "./skills/web/ui-library"
   ]
 }

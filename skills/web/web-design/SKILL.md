@@ -1,7 +1,7 @@
 ---
 name: web-design
 description: "How a user interface gets its look: ask the user first, then fixed visual rules against generated looking UI. Use before designing or restyling any screen, component or site."
-paths: "packages/ui/**, **/*.css, **/tailwind.config.*, **/pages/**/*.vue, **/layouts/**/*.vue"
+paths: "**/components/**/*.vue, **/*.css, **/tailwind.config.*, **/pages/**/*.vue, **/layouts/**/*.vue"
 license: Apache-2.0
 metadata:
   credits: "Visual rules adapted from unslop by Damir Sokolovsky (@heydamir), CC BY 4.0, https://github.com/heydamir/unslop."
@@ -12,7 +12,7 @@ metadata:
 ## First, once per product
 
 - No tokens yet: stop and ask the user for example sites, colours and character. Bring a proposal.
-- Put the answer into the tokens of the shared UI package. Write no design document.
+- Put the answer into the tokens of the app. Write no design document.
 - Tokens exist: build with them and do not ask again.
 
 ## Rules

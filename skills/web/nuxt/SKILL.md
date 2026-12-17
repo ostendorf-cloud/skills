@@ -1,7 +1,7 @@
 ---
 name: nuxt
 description: "Structure, data, lint and test rules for a Nuxt frontend. Use when writing or changing a Nuxt app, a Vue component or a composable."
-paths: "**/nuxt.config.ts, **/*.vue, apps/**/*.ts, packages/ui/**/*.ts"
+paths: "**/nuxt.config.ts, **/*.vue, apps/**/*.ts, **/composables/**/*.ts"
 license: Apache-2.0
 ---
 

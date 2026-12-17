@@ -10,7 +10,7 @@ license: Apache-2.0
 ## Place and build
 
 - Markdown in `docs/`, built as a site by a Nuxt documentation layer (example: duxt).
-- The site uses the tokens of the shared UI package.
+- The site uses the shared UI library and the tokens of the product.
 
 ## Structure
 
