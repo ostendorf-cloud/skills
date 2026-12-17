@@ -9,30 +9,32 @@ license: Apache-2.0
 
 ## Place
 
-- One chart per application at `charts/<name>/`. The directory name equals `name` in `Chart.yaml`.
-- Chart tests in `charts/<name>/tests/`, values for CI in `charts/<name>/ci/`.
+- One chart per application at `charts/<name>/`, named like `name` in `Chart.yaml`.
+- Tests in `tests/`, values for CI in `ci/`.
 
 ## Values
 
 - Keys in camelCase. Flat over nested, maps over lists. Quote strings.
-- Every value has a `# -- ` comment, the form `helm-docs` reads.
+- Every value has a `# -- ` comment for `helm-docs`.
 - Ship `values.schema.json`, `NOTES.txt` and a `README.md` generated with `helm-docs`.
 - The image tag defaults to `appVersion`. A digest value overrides it.
-- A secret is a reference to an existing Secret by name.
+- A secret is the name of an existing Secret.
 
 ## Templates
 
 - One resource per file, dashed file names. Helper names start with the chart name.
-- Every resource has `app.kubernetes.io/name`, `instance`, `version`, `component`, `managed-by` and `helm.sh/chart`.
+- Every resource has the `app.kubernetes.io` labels and `helm.sh/chart`.
 - Selectors use `name`, `instance` and `component` only.
-- Hardened defaults: non-root, read-only root file system, all capabilities dropped, no privilege escalation, seccomp `RuntimeDefault`.
-- Every container has liveness and readiness probes.
+- Hardened defaults: non-root, read-only root file system, no capabilities, no privilege escalation, seccomp `RuntimeDefault`.
+- Every container has both probes.
 - `resources` is empty, with examples in the comment.
+- Exposure offers an Ingress and a Gateway API HTTPRoute, both off by default. Never a Gateway.
+- Host and path of each component are values.
 
 ## Version and release
 
-- `version` and `appVersion` equal the release version of the application. The release sets both.
-- Publish as an OCI artifact to `ghcr.io/<owner>/charts/<name>` in the release workflow, after the images exist. Registry paths in lower case.
+- The release sets `version` and `appVersion` to the version of the application.
+- Publish as an OCI artifact to `ghcr.io/<owner>/charts/<name>` after the images exist. Registry paths in lower case.
 - Sign the chart digest with keyless `cosign`.
 
 ## Never
@@ -40,8 +42,8 @@ license: Apache-2.0
 - A secret value in `values.yaml` or in a template.
 - A floating image tag.
 - A packaged `.tgz` in the repository.
-- A classic chart repository on GitHub Pages.
-- Overwriting a published version.
+- A chart repository on GitHub Pages.
+- Overwriting a version.
 - A CRD without need.
 
 ## Check
