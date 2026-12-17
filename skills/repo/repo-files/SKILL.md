@@ -24,7 +24,7 @@ license: Apache-2.0
 - Frontends in a `pnpm` workspace: `apps/<name>`.
 - Shared frontend code: `packages/<name>`, for example the generated `packages/api-client`.
 - `compose.yaml` for the local environment.
-- User documentation as Markdown in `docs/`.
+- User documentation as Markdown in `docs/`, built by the app in `apps/docs` (skill `duxt`).
 - Image builds: `build/<image>/Containerfile`.
 - Helm chart: `charts/<name>/`.
 - Scripts: `scripts/`, their tests in `tests/`.

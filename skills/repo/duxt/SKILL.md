@@ -1,0 +1,50 @@
+---
+name: duxt
+description: "Mechanics of documentation built with duxt: folders, front matter, ordering, languages, the API reference, checks. Use when changing the docs folder or the docs app."
+paths: "docs/**,apps/docs/**"
+license: Apache-2.0
+---
+
+# duxt
+
+## Layout
+
+- Pages are Markdown in `docs/` at the repository root. Nothing but content lives there.
+- The site is an app beside it, `apps/docs`, that extends the duxt layer. Do not fork the layer.
+- `docs/index.md`, then numbered folders `01.getting-started`, `02.guides` and so on.
+- Files are numbered `1.name.md`. The number orders the sidebar and is not in the URL.
+- Every folder has `.navigation.yml` with `title` and `icon`.
+- Links are absolute paths without number or extension: `/guides/name`.
+- Reuse text with `_partials/`. Never copy it.
+
+## Front matter
+
+- Every page has `title`, `description` and `icon` (`lucide:name`).
+- No `#` heading in the body: the title is the heading.
+- A moved page lists its old paths in `redirectFrom`.
+- A draft is named `name.draft.md`.
+
+## Languages
+
+- English is in `docs/`. German is in `docs/de/` with the same names and numbers.
+- Languages are set in `app.config.ts` through `duxt.locales` and the `locales` of the source.
+- A German folder file carries the German title.
+
+## API reference
+
+- A generated section of type `openapi` reads the contract file. Add the duxt API reference layer to `extends`.
+- Never copy or edit the contract for the docs.
+
+## Brand
+
+- Set the title, the logo and the tokens in `app.config.ts` and a stylesheet. No font or script from another origin.
+
+## Never
+
+- Tracking, a CDN, an external font.
+- `unsafe-inline` in the policy of the served site.
+
+## Check
+
+- `duxt report` has no error and no warning, run after a build.
+- The static export builds.

@@ -10,7 +10,7 @@ license: Apache-2.0
 - One shared UI library serves every web app. It lives in its own repository: skill `ui-library`.
 - The app depends on the package and extends its Nuxt layer. Renovate raises the version.
 - `.npmrc` in the repository maps the scope to the registry and holds no credential. The token is user-level configuration.
-- The CSS of the app names the library as a Tailwind source.
+- The layer of the library registers its own Tailwind source.
 - The app sets its brand by overriding tokens, never components.
 - Need a control: look in the library first.
 - Missing: add it to the library, release, then use it.
