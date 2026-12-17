@@ -12,13 +12,13 @@ For one session, from a checkout:
 claude --plugin-dir /path/to/skills
 ```
 
-For a repository, commit this as `.claude/settings.json`, with the owner of this repository in place of `OWNER`:
+For a repository, commit this as `.claude/settings.json`:
 
 ```json
 {
   "extraKnownMarketplaces": {
     "ostendorf-cloud-skills": {
-      "source": { "source": "github", "repo": "OWNER/skills" },
+      "source": { "source": "github", "repo": "ostendorf-cloud/skills" },
       "autoUpdate": true
     }
   },
