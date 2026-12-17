@@ -1,7 +1,7 @@
 ---
 name: docs
-description: "Rules for user documentation and the README: what they hold, when they change, wording. Use when writing or changing documentation, a README or any feature a user can see."
-paths: "docs/**,README.md"
+description: "Rules for user documentation: what it holds, when it changes, wording. Use when writing or changing documentation or any feature a user can see."
+paths: "docs/**"
 license: Apache-2.0
 ---
 
@@ -18,8 +18,7 @@ license: Apache-2.0
 
 ## README
 
-- What it is, status, a quick start of at most ten lines, a link to the documentation.
-- Installation details, configuration tables, guides and reference live in the documentation.
+- The README follows skill `readme`.
 
 ## Languages
 
