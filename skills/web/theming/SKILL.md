@@ -1,7 +1,7 @@
 ---
 name: theming
 description: "Rules for light, dark and system theme through design tokens. Use when adding a colour, a token, a theme switch or any styled element."
-paths: "packages/ui/**, **/*.css, **/*.vue, **/tailwind.config.*"
+paths: "**/*.css, **/*.vue, **/tailwind.config.*"
 license: Apache-2.0
 ---
 
@@ -11,7 +11,7 @@ license: Apache-2.0
 - Nuxt: `@nuxtjs/color-mode`. The choice is stored.
 - The right theme is set before first paint.
 - Colours are semantic CSS variables: `background`, `foreground`, `muted`, `border`, `accent`, `destructive`.
-- Each variable has a light and a dark value, defined in one file of the shared UI package.
+- Each variable has a light and a dark value, defined in one token file. The UI library gives defaults, the app overrides them.
 - A component names the role, never the colour.
 - Radius, spacing and font sizes are tokens too.
 - Contrast of text on its background: at least 4.5:1, or 3:1 from 24px.
@@ -21,7 +21,7 @@ license: Apache-2.0
 
 - A hex, `rgb` or named colour outside the token file.
 - A palette class such as `bg-gray-100`.
-- A `dark:` class on a single element.
+- A `dark:` class on a single element in own code.
 
 ## Check
 
