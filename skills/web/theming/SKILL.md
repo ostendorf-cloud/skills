@@ -15,7 +15,7 @@ license: Apache-2.0
 - A component names the role, never the colour.
 - Radius, spacing and font sizes are tokens too.
 - Contrast of text on its background: at least 4.5:1, or 3:1 from 24px.
-- Borders and focus rings: at least 3:1.
+- Borders of controls and focus rings: at least 3:1. A hairline separator is decoration and exempt.
 
 ## Never
 
