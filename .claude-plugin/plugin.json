@@ -34,6 +34,10 @@
     "./skills/repo/dependency-updates",
     "./skills/repo/tasks",
     "./skills/repo/local-dev",
-    "./skills/web/ui-library"
+    "./skills/web/ui-library",
+    "./skills/deploy/helm-chart",
+    "./skills/infra/ansible",
+    "./skills/infra/opentofu",
+    "./skills/repo/code-scanning"
   ]
 }

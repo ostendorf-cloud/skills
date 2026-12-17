@@ -15,7 +15,7 @@ license: Apache-2.0
 - `.editorconfig`, `.gitignore`.
 - `mise.toml`, `Taskfile.yaml`.
 - `renovate.json`.
-- `.github/workflows/`.
+- `.github/workflows/`. Public: with `codeql.yaml`.
 
 ## Layout with Go and web frontends
 
@@ -26,6 +26,7 @@ license: Apache-2.0
 - `compose.yaml` for the local environment.
 - User documentation as Markdown in `docs/`.
 - Image builds: `build/<image>/Containerfile`.
+- Helm chart: `charts/<name>/`.
 - Scripts: `scripts/`, their tests in `tests/`.
 - One `Taskfile.yaml` and one `mise.toml` for everything.
 
