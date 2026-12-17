@@ -1,0 +1,15 @@
+{
+  "name": "ostendorf-cloud-skills",
+  "owner": {
+    "name": "ostendorf-cloud"
+  },
+  "metadata": {
+    "description": "Convention skills for coding agents"
+  },
+  "plugins": [
+    {
+      "name": "ostendorf-cloud-skills",
+      "source": "./"
+    }
+  ]
+}

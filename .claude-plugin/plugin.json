@@ -1,6 +1,5 @@
 {
   "name": "ostendorf-cloud-skills",
-  "version": "0.1.0",
   "description": "Terse convention skills for coding agents, one per topic, loaded by file path",
   "author": {
     "name": "ostendorf-cloud"
