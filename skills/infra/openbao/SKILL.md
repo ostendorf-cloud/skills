@@ -12,9 +12,9 @@ license: Apache-2.0
 - A secret engine is mounted at `<domain>/<topic>`, for example `hetzner.cloud/api-tokens`, `github.com/apps`, `example.org/ips`.
 - The domain is the registrable domain of the service the secret belongs to, in lower case.
 - Things of the own infrastructure use the own infrastructure domain. Things of an own product use the domain of the product.
-- The topic is a plural noun in kebab-case that says what kind of thing lies there: `api-tokens`, `apps`, `certificates`, `ips`, `runners`.
+- The topic is a plural noun in kebab-case: `api-tokens`, `apps`, `certificates`, `ips`, `runners`.
 - One engine per topic. Static values use KV version 2.
-- A value that is not secret but shared between tools lies there too, for example an address.
+- A shared value that is not secret lies there too, for example an address.
 
 ## Secrets
 
