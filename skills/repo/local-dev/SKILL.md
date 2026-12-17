@@ -17,7 +17,7 @@ license: Apache-2.0
 ## Compose
 
 - One `compose.yaml` at the root. Backing services always start. Components carry the profile `app`, which `task up` turns on.
-- The Compose command is the Taskfile variable `COMPOSE`, default `docker compose`. The environment overrides it, for example `COMPOSE="podman compose"`.
+- The Compose command is the Taskfile variable `COMPOSE`, default `podman compose`. The environment overrides it, for example `COMPOSE="docker compose"`.
 - A component names its build: `build: {context: ., dockerfile: build/<image>/Containerfile}`.
 - Images of backing services have their full version and digest.
 - Every service has a health check. A `scratch` image checks itself through a subcommand of its program.
