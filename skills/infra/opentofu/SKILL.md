@@ -21,7 +21,7 @@ license: Apache-2.0
 - Names in snake_case. A resource name says what it is, never repeats its type.
 - Every variable and output has a `description` and a `type`.
 - Many alike resources come from one `for_each` over a map, never from `count`.
-- Root modules exchange values through the secret store, for example OpenBao: one writes, the other reads with a data source.
+- Root modules exchange values through the secret store, for example OpenBao.
 - A value that is a secret is a variable with `sensitive = true`, fed from the environment or the secret store.
 
 ## Who does what
@@ -33,7 +33,7 @@ license: Apache-2.0
 ## Never
 
 - `main.tf`, `versions.tf`.
-- `terraform_remote_state`. No root module reads the state of another.
+- `terraform_remote_state`.
 - `tofu apply`, `tofu destroy`, `tofu state rm`, `tofu import` without the user asking for that command.
 - A state file, a plan file or a `.tfvars` file with a secret in the repository.
 - A secret as a literal.
