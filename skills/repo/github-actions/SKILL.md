@@ -12,7 +12,7 @@ license: Apache-2.0
 - `permissions: contents: read` at the top. A job adds only what it needs.
 - `concurrency` cancels a superseded run of the same ref.
 - Every job has `timeout-minutes`.
-- Checkout uses `persist-credentials: false`.
+- Checkout uses `persist-credentials: false`. One exception: the job that runs `release-me` checks out with the App token and keeps the credential, because `release-me` publishes its branch with `git push`.
 - Tools come from `mise.toml` through the mise action.
 - One job per check, written out and named like the check. It runs `task check:<name>` and nothing else. Exception: the dependency review of the skill `code-scanning`.
 - A first job computes the affected checks. A check job has an `if` on its result.
