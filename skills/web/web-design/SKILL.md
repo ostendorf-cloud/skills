@@ -24,13 +24,17 @@ metadata:
 - Short labels without a full stop.
 - Roomy. A list shows one item per line.
 - Motion names its properties, uses one easing and has a purpose.
+- An application stays calm and flat.
+- A landing page is exempt for its background only: skill `landing-page`.
+- Text follows skill `writing`.
 
 ## Never
 
-- Gradients, gradient text, glass, glows, colored shadows, blobs.
+- In an application: gradients, glows, patterns behind content.
+- Anywhere: gradient text, glass, colored shadows, blobs.
 - Emoji, sparkle icons, badges without information.
 - Uppercase labels, italic for emphasis.
-- Exclamation marks, greetings, hype words, claims nobody checked.
+- Greetings.
 - Invented features, data or numbers.
 - External fonts, a CDN, tracking.
 - `transition-all`, pulsing, cards that scale on hover.
