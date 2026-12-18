@@ -1,5 +1,5 @@
 {
-  "skills": 39,
+  "skills": 40,
   "groups": [
     {
       "name": "api",
@@ -47,9 +47,10 @@
     },
     {
       "name": "infra",
-      "count": 3,
+      "count": 4,
       "skills": [
         "ansible",
+        "cloudflare",
         "openbao",
         "opentofu"
       ]
