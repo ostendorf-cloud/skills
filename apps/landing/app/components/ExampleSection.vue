@@ -5,10 +5,9 @@ import catalog from '../../content/catalog.json'
 import skill from '../../content/example-skill.md?raw'
 
 // The skill is the file of the repository, copied by `task catalog` and checked by
-// `task check:catalog`. The install window follows the way chosen in the hero.
+// `task check:catalog`.
 const { t } = useI18n()
 const links = useSiteLinks()
-const { method } = useInstallMethod()
 </script>
 
 <template>
@@ -23,7 +22,6 @@ const { method } = useInstallMethod()
           :title="t('example.title')"
           :intro="t('example.intro')"
         />
-        <InstallSnippet :method="method" :title="t(`install.${method}.title`)" />
         <div v-if="links.write" :data-ss-any="links.write">
           <UiButton as-child variant="outline">
             <a :href="links.write">{{ t('example.link') }}<ArrowRight aria-hidden="true" /></a>

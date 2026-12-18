@@ -41,7 +41,7 @@ for (const locale of locales) {
       expect(result.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([])
     })
 
-    test('switches the way to install, keeps the choice and lets the example follow it', async ({ page }) => {
+    test('switches the way to install and keeps the choice', async ({ page }) => {
       await page.goto(`/${locale.code}`)
       await expect(async () => {
         await page.getByRole('tab', { name: locale.cli }).click()
@@ -49,10 +49,10 @@ for (const locale of locales) {
           timeout: 1000,
         })
       }).toPass({ timeout: 15_000 })
-      await expect(page.getByText('npx skills add ostendorf-cloud/skills')).toHaveCount(2)
+      await expect(page.getByText('npx skills add ostendorf-cloud/skills')).toHaveCount(1)
       await page.reload()
       await expect(page.getByRole('tab', { name: locale.cli })).toHaveAttribute('aria-selected', 'true')
-      await expect(page.getByText('npx skills add ostendorf-cloud/skills')).toHaveCount(2)
+      await expect(page.getByText('npx skills add ostendorf-cloud/skills')).toHaveCount(1)
     })
 
     test('links to the comparison page of the documentation in the language of the page', async ({ page }) => {
