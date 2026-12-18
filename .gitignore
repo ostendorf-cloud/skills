@@ -1,5 +1,5 @@
 # region gitignore-sync
-# stacks: core, git, mise, python
+# stacks: core, git, node, python, nuxt, mise
 # ─────────────────────────────────────────
 
 # region core@v1
@@ -19,16 +19,16 @@
 *_REMOTE_*.txt
 # endregion
 
-# region mise@v1
-.mise.*.local.toml
-.mise.local.toml
-mise.*.local.toml
-mise.local.toml
-**/.mise/*.local.toml
-**/mise/*.local.toml
-**/mise/conf.d/*.local.toml
-mise.local.lock
-mise.*.local.lock
+# region node@v1
+node_modules
+dist
+coverage
+/logs
+*.log
+*.tsbuildinfo
+.eslintcache
+.npm
+*.tgz
 # endregion
 
 # region python@v1
@@ -39,6 +39,25 @@ __pycache__/
 .ruff_cache/
 .coverage
 htmlcov/
+# endregion
+
+# region nuxt@v1
+.nuxt
+.output
+.nitro
+.data
+# endregion
+
+# region mise@v1
+.mise.*.local.toml
+.mise.local.toml
+mise.*.local.toml
+mise.local.toml
+**/.mise/*.local.toml
+**/mise/*.local.toml
+**/mise/conf.d/*.local.toml
+mise.local.lock
+mise.*.local.lock
 # endregion
 
 # endregion

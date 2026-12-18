@@ -13,7 +13,7 @@
 [![CI](https://img.shields.io/github/actions/workflow/status/ostendorf-cloud/skills/check.yaml?label=CI&style=flat-square&labelColor=24292f)](https://github.com/ostendorf-cloud/skills/actions/workflows/check.yaml)
 [![Scorecard](https://img.shields.io/ossf-scorecard/github.com/ostendorf-cloud/skills?label=scorecard&style=flat-square&labelColor=24292f&color=00656e)](https://scorecard.dev/viewer/?uri=github.com/ostendorf-cloud/skills)
 
-**[📚 Documentation](skills)** · **[🤝 Contributing](CONTRIBUTING.md)** · **[🔒 Security](SECURITY.md)**
+**[📚 Documentation](docs)** · **[🤝 Contributing](CONTRIBUTING.md)** · **[🔒 Security](SECURITY.md)**
 
 </div>
 
@@ -30,11 +30,11 @@ claude plugin marketplace add ostendorf-cloud/skills
 claude plugin install ostendorf-cloud-skills@ostendorf-cloud-skills
 ```
 
-Other ways to install, such as the `skills` CLI, a copy or a link: see [docs/install.md](docs/install.md).
+Other ways to install, such as the `skills` CLI, a copy or a link: see the [documentation](docs/01.getting-started/2.install.md).
 
 ## 🛠️ Development
 
-To change a skill, see [CONTRIBUTING.md](CONTRIBUTING.md). `task wordmark -- <name>` writes the README wordmark of a repository.
+To change a skill, see [CONTRIBUTING.md](CONTRIBUTING.md). `task dev:docs` starts the documentation site on port 3100. `task wordmark -- <name>` writes the README wordmark of a repository.
 
 ## 📄 Licence
 
