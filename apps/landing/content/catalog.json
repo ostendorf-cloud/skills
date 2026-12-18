@@ -1,5 +1,5 @@
 {
-  "skills": 40,
+  "skills": 41,
   "groups": [
     {
       "name": "api",
@@ -72,7 +72,7 @@
     },
     {
       "name": "repo",
-      "count": 13,
+      "count": 14,
       "skills": [
         "checks",
         "code-scanning",
@@ -86,7 +86,8 @@
         "repo-files",
         "scripts",
         "tasks",
-        "tooling"
+        "tooling",
+        "writing"
       ]
     },
     {
