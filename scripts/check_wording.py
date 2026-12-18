@@ -77,9 +77,9 @@ FRONT_MATTER_KEY = re.compile(r"^[\w\-]+:\s*")
 
 # Parts of a Markdown line that are not prose. Each match is replaced by spaces, so a
 # column still points into the line.
+INLINE_CODE = re.compile(r"(`+).*?\1")
 NOT_PROSE = (
-    re.compile(r"<!--.*?-->"),
-    re.compile(r"(`+).*?\1"),
+    INLINE_CODE,
     re.compile(r"\]\([^)]*\)"),
     re.compile(r"https?://\S+"),
     re.compile(r"<[^>\s][^>]*>"),
@@ -504,8 +504,20 @@ def blank(pattern: re.Pattern[str], line: str) -> str:
     return pattern.sub(lambda match: " " * len(match.group(0)), line)
 
 
+def blank_comments(line: str) -> str:
+    """Replaces every HTML comment of the line with spaces, an unclosed one to the end."""
+    start = line.find("<!--")
+    while start != -1:
+        end = line.find("-->", start + 4)
+        end = len(line) if end == -1 else end + 3
+        line = line[:start] + " " * (end - start) + line[end:]
+        start = line.find("<!--", end)
+    return line
+
+
 def prose_of(line: str, locale: bool) -> str:
     """The line with everything that is not prose replaced by spaces."""
+    line = blank_comments(line)
     for pattern in NOT_PROSE:
         line = blank(pattern, line)
     if locale:
@@ -550,7 +562,7 @@ def find_in_line(
     if MARKER.search(line) and not marker_without_reason(line):
         return []
     found = []
-    for match in EMOJI.finditer(blank(NOT_PROSE[1], line)):
+    for match in EMOJI.finditer(blank(INLINE_CODE, line)):
         in_readme_head = readme and (
             line.lstrip().startswith("#") or line[: match.start()].endswith("[")
         )
