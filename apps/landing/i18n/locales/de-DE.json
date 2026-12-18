@@ -1,0 +1,92 @@
+{
+  "app": {
+    "name": "skills"
+  },
+  "a11y": {
+    "skip": "Zum Inhalt springen"
+  },
+  "preferences": {
+    "languageCurrent": "Sprache: {name}",
+    "theme": "Darstellung",
+    "themeCurrent": "Darstellung: {name}"
+  },
+  "theme": {
+    "system": "System",
+    "light": "Hell",
+    "dark": "Dunkel"
+  },
+  "meta": {
+    "title": "skills: Konventions-Skills für Coding-Agenten",
+    "description": "Eine öffentliche Sammlung kurzer Agent-Skills, einer pro Thema, von Commits bis Helm-Charts. Installiere sie als Claude-Code-Plugin oder mit der skills CLI. Apache-2.0.",
+    "imageAlt": "Der Name skills, die Überschrift der Seite und die zwei Befehle, die die Skills als Claude-Code-Plugin installieren"
+  },
+  "nav": {
+    "label": "Hauptnavigation",
+    "home": "skills, zum Seitenanfang",
+    "docs": "Dokumentation",
+    "repository": "Quell-Repository auf GitHub"
+  },
+  "hero": {
+    "title": "Konventions-Skills für Coding-Agenten",
+    "lead": "Eine öffentliche Sammlung kurzer Skills. Jeder sagt einem Coding-Agenten, wie er bei einem Thema arbeitet, zum Beispiel bei Commits, Go-Code oder einem Helm-Chart.",
+    "start": "Dokumentation lesen",
+    "source": "Quellcode ansehen",
+    "note": "{count} Skill in der Sammlung. Apache-2.0. | {count} Skills in der Sammlung. Apache-2.0."
+  },
+  "example": {
+    "eyebrow": "Ein echter Skill",
+    "title": "Eine kurze Datei pro Thema",
+    "intro": "Das ist der Skill für Commits, so wie er im Repository steht. Er ist mit Absicht kurz, weil ein Skill bei jedem Laden Platz im Kontext des Modells braucht.",
+    "windowTitle": "Der Skill commit, im Repository",
+    "installTitle": "Als Claude-Code-Plugin installieren",
+    "link": "Wie ein Skill geschrieben wird"
+  },
+  "catalogue": {
+    "eyebrow": "Der Katalog",
+    "title": "Nach Thema gruppiert",
+    "intro": "Die Skills von {count} Gruppe. Jede Gruppe hat in der Dokumentation eine Seite mit der Beschreibung jedes Skills. | Die Skills von {count} Gruppen. Jede Gruppe hat in der Dokumentation eine Seite mit der Beschreibung jedes Skills.",
+    "count": "{count} Skill | {count} Skills",
+    "groupLink": "Die Gruppe {name} in der Dokumentation"
+  },
+  "how": {
+    "eyebrow": "So funktioniert es",
+    "title": "Einmal installieren, bei Bedarf geladen",
+    "intro": "Ein Skill tut nichts, bis eine Aufgabe ihn braucht.",
+    "step1": {
+      "title": "Installieren",
+      "text": "Füge die Sammlung als Claude-Code-Plugin hinzu oder installiere Skills mit der skills CLI. Einzelne Skills kannst du auch kopieren oder verlinken."
+    },
+    "step2": {
+      "title": "Der Agent ordnet eine Aufgabe zu",
+      "text": "Der Agent kennt Name und Beschreibung jedes installierten Skills. Passt eine Aufgabe zu einer Beschreibung oder eine Datei zu den Pfaden eines Skills, lädt er diesen Skill."
+    },
+    "step3": {
+      "title": "Der Agent folgt den Regeln",
+      "text": "Die kurzen Regeln des Skills steuern die Arbeit an der Aufgabe. Sie werden erst dann geladen und kosten vorher keinen Kontext."
+    },
+    "link": "Die Skills installieren"
+  },
+  "licence": {
+    "eyebrow": "Lizenz",
+    "title": "Open Source unter Apache-2.0",
+    "text": "Nutze die Skills, ändere sie und gib sie weiter. Die Skills, die Checks und der Quellcode dieser Seite liegen im Repository.",
+    "sourceLink": "Quellcode ansehen",
+    "licenceLink": "Lizenz lesen"
+  },
+  "footer": {
+    "label": "Fußbereich",
+    "licence": "Open Source unter der Apache License 2.0.",
+    "docs": "Dokumentation",
+    "github": "GitHub",
+    "licenceLink": "Lizenz",
+    "legalLabel": "Rechtliches",
+    "imprint": "Impressum",
+    "privacy": "Datenschutz",
+    "newTab": "(öffnet in einem neuen Tab)"
+  },
+  "error": {
+    "title": "Diese Seite gibt es nicht",
+    "text": "Die Adresse ist falsch oder die Seite ist umgezogen.",
+    "home": "Zur Startseite"
+  }
+}

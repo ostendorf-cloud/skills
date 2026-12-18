@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
+import json
 import sys
 import tempfile
 import unittest
@@ -38,6 +39,8 @@ class CatalogueTest(unittest.TestCase):
         self.assertEqual(
             files,
             {
+                "apps/landing/content/catalogue.json",
+                "apps/landing/content/example-skill.md",
                 "docs/03.catalogue/.navigation.yml",
                 "docs/03.catalogue/1.git.md",
                 "docs/03.catalogue/2.web.md",
@@ -49,13 +52,27 @@ class CatalogueTest(unittest.TestCase):
 
     def test_a_page_lists_every_skill_with_its_description(self) -> None:
         page = catalogue.render(self.root)[Path("docs/03.catalogue/2.web.md")]
-        self.assertIn("title: web\n", page)
+        self.assertIn("title: Group web\n", page)
         self.assertIn("## i18n\n\nRules for languages.\n", page)
         self.assertIn("## seo\n\nRules for search engines.\n", page)
         self.assertIn("Loads for files that match `**/pages/**`.", page)
         self.assertNotIn(
             "Loads for files", catalogue.render(self.root)[Path("docs/03.catalogue/1.git.md")]
         )
+
+    def test_the_landing_data_has_the_counts_and_the_example(self) -> None:
+        files = catalogue.render(self.root)
+        data = json.loads(files[Path("apps/landing/content/catalogue.json")])
+        self.assertEqual(data["skills"], 3)
+        self.assertEqual(
+            data["groups"],
+            [
+                {"name": "git", "count": 1, "skills": ["commit"]},
+                {"name": "web", "count": 2, "skills": ["i18n", "seo"]},
+            ],
+        )
+        example = (self.root / "skills" / "git" / "commit" / "SKILL.md").read_text(encoding="utf-8")
+        self.assertEqual(files[Path("apps/landing/content/example-skill.md")], example)
 
     def test_both_languages_have_the_same_structure(self) -> None:
         files = catalogue.render(self.root)
@@ -77,18 +94,21 @@ class CatalogueTest(unittest.TestCase):
             encoding="utf-8",
         )
         problems = catalogue.check(self.root)
-        self.assertEqual(len(problems), 2)
-        self.assertIn("1.git.md: differs", problems[0])
+        self.assertEqual(len(problems), 3)
+        self.assertTrue(any("1.git.md: differs" in problem for problem in problems))
+        self.assertTrue(any("example-skill.md: differs" in problem for problem in problems))
 
     def test_write_removes_a_page_of_a_group_that_is_gone(self) -> None:
+        make_skill(self.root, "ops", "releases", "Rules for releases.")
         catalogue.write(self.root)
-        (self.root / "skills" / "git" / "commit" / "SKILL.md").unlink()
-        (self.root / "skills" / "git" / "commit").rmdir()
-        (self.root / "skills" / "git").rmdir()
+        self.assertTrue((self.root / "docs" / "03.catalogue" / "3.web.md").exists())
+        (self.root / "skills" / "ops" / "releases" / "SKILL.md").unlink()
+        (self.root / "skills" / "ops" / "releases").rmdir()
+        (self.root / "skills" / "ops").rmdir()
         self.assertTrue(any("not generated" in problem for problem in catalogue.check(self.root)))
         catalogue.write(self.root)
         self.assertEqual(catalogue.check(self.root), [])
-        self.assertFalse((self.root / "docs" / "03.catalogue" / "2.web.md").exists())
+        self.assertFalse((self.root / "docs" / "03.catalogue" / "3.web.md").exists())
 
 
 if __name__ == "__main__":

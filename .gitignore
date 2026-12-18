@@ -1,5 +1,5 @@
 # region gitignore-sync
-# stacks: core, git, node, python, nuxt, mise
+# stacks: core, git, node, python, playwright, nuxt, mise
 # ─────────────────────────────────────────
 
 # region core@v1
@@ -39,6 +39,13 @@ __pycache__/
 .ruff_cache/
 .coverage
 htmlcov/
+# endregion
+
+# region playwright@v1
+test-results/
+playwright-report/
+blob-report/
+.last-run.json
 # endregion
 
 # region nuxt@v1

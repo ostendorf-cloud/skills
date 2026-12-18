@@ -20,12 +20,21 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SITES = ("docs",)
-LOCALES = ("en-US", "de-DE")
+SITES = ("docs", "landing")
 
 # What a built site must hold, below `.output/public`.
 EXPECTED = {
     "docs": ("index.html", "robots.txt", "sitemap_index.xml", "200.html", "404.html"),
+    "landing": (
+        "index.html",
+        "robots.txt",
+        "sitemap.xml",
+        "404.html",
+        "en-US/index.html",
+        "de-DE/index.html",
+        "og/og-en-US.png",
+        "og/og-de-DE.png",
+    ),
 }
 
 
