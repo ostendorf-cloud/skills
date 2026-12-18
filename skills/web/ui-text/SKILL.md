@@ -26,12 +26,8 @@ license: Apache-2.0
 
 ## Language
 
-- Short sentences, active voice, one idea per sentence.
-- American spelling.
-- No chains of abstract nouns. No filler, no praise.
-- The same thing has the same name everywhere.
-- Every language is written in that language, not translated word by word.
-- German addresses the reader as "du".
+- Text follows skill `writing`, in every language.
+- No praise for the reader or the product.
 
 ## Never
 
