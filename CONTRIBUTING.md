@@ -23,4 +23,4 @@ task check
 
 ## Commits and pull requests
 
-The rules are the skills `commit` and `pull-request`: Conventional Commit, signed, signed off, squash merge.
+The rules are the skills `commit` and `pull-request`: Conventional Commit, signed, signed off, squash merge. The checks `commit-subjects`, `commit-signoff` and `commit-signatures` enforce the first three.
