@@ -37,8 +37,8 @@ const legalSettings = computed(() => legal.value.map((item) => item.href).join('
             <li v-if="links.repository" :data-ss-any="links.repository">
               <a :class="linkClass" :href="links.repository">{{ t('footer.github') }}</a>
             </li>
-            <li v-if="links.licence" :data-ss-any="links.licence">
-              <a :class="linkClass" :href="links.licence">{{ t('footer.licenceLink') }}</a>
+            <li v-if="links.license" :data-ss-any="links.license">
+              <a :class="linkClass" :href="links.license">{{ t('footer.licenceLink') }}</a>
             </li>
           </ul>
         </nav>

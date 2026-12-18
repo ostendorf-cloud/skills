@@ -1,6 +1,6 @@
 ---
 name: readme
-description: "How a README is built: centred head with wordmark, one badge row and links, emoji before every heading, and what it holds. Use when creating or changing a README.md."
+description: "How a README is built: centered head with wordmark, one badge row and links, emoji before every heading, and what it holds. Use when creating or changing a README.md."
 paths: "**/README.md"
 license: Apache-2.0
 ---
@@ -11,10 +11,10 @@ This skill is the one place that allows emojis in repository text: in `##` headi
 
 ## Head
 
-- Order: a centred `<div align="center">` block, then `---`.
+- Order: a centered `<div align="center">` block, then `---`.
 - Inside: the wordmark, one bold sentence saying what it is, the badge row, the links line.
 - Wordmark: `<h1>` with `<picture>`, `<source media="(prefers-color-scheme: dark)">` and an `<img>` with `alt` (the name) and `height="48"`.
-- Wordmark files `.github/assets/wordmark.svg` and `wordmark-dark.svg`, made with `scripts/wordmark.py`: plain SVG, one accent colour.
+- Wordmark files `.github/assets/wordmark.svg` and `wordmark-dark.svg`, made with `scripts/wordmark.py`: plain SVG, one accent color.
 - Links line: `**[📚 Documentation](url)**` first, then `·` and further links.
 
 ## Badges

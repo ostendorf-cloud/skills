@@ -11,7 +11,7 @@ The commit hook needs `python3` on the path. To use it in another repository, po
 
 ## Write a skill
 
-Read `skills/meta/write-skill/SKILL.md` first. Add the skill to `.claude-plugin/plugin.json`. One skill per pull request. Run `task catalogue` and commit the pages it writes.
+Read `skills/meta/write-skill/SKILL.md` first. Add the skill to `.claude-plugin/plugin.json`. One skill per pull request. Run `task catalog` and commit the pages it writes.
 
 ## Checks
 

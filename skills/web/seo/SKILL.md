@@ -1,6 +1,6 @@
 ---
 name: seo
-description: "Rules for search engine optimisation of a Nuxt site: indexable and private pages, meta data, canonical and language links, sitemap, structured data, the site address. Use when adding a page or changing the head of a site."
+description: "Rules for search engine optimization of a Nuxt site: indexable and private pages, meta data, canonical and language links, sitemap, structured data, the site address. Use when adding a page or changing the head of a site."
 paths: "**/nuxt.config.ts, **/app/pages/**"
 license: Apache-2.0
 ---

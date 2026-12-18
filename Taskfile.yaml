@@ -12,10 +12,11 @@ tasks:
       - check:license-spdx
       - check:size
       - check:neutral
+      - check:spelling
       - check:lint
       - check:test
       - check:commits
-      - check:catalogue
+      - check:catalog
       - check:docs-build
       - check:docs-i18n
       - check:docs-lint
@@ -72,10 +73,10 @@ tasks:
     cmds:
       - python scripts/seo_check.py
 
-  check:catalogue:
-    desc: The catalogue pages of the documentation and the data of the landing page are what the script writes from the skills
+  check:catalog:
+    desc: The catalog pages of the documentation and the data of the landing page are what the script writes from the skills
     cmds:
-      - python scripts/catalogue.py check
+      - python scripts/catalog.py check
 
   check:docs-build:
     desc: The documentation builds as a static site with the placeholders of its image, and the build holds the files a host needs
@@ -148,6 +149,11 @@ tasks:
     cmds:
       - python scripts/checks.py neutral
 
+  check:spelling:
+    desc: English text uses American spelling. A line with spelling-ok and a reason is exempt, the paths in scripts/check_spelling.py are not read
+    cmds:
+      - python scripts/check_spelling.py
+
   check:lint:
     desc: Lint and format check of the Python code
     cmds:
@@ -188,10 +194,10 @@ tasks:
       - ruff format .
       - ruff check --fix .
 
-  catalogue:
-    desc: Write the catalogue pages of the documentation and the data of the landing page from the skills
+  catalog:
+    desc: Write the catalog pages of the documentation and the data of the landing page from the skills
     cmds:
-      - python scripts/catalogue.py write
+      - python scripts/catalog.py write
 
   install:web:
     desc: Install the packages of the web workspace from the lockfile

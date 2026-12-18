@@ -1,6 +1,6 @@
 ---
 name: theming
-description: "Rules for light, dark and system theme through design tokens. Use when adding a colour, a token, a theme switch or any styled element."
+description: "Rules for light, dark and system theme through design tokens. Use when adding a color, a token, a theme switch or any styled element."
 paths: "**/*.css, **/*.vue, **/tailwind.config.*"
 license: Apache-2.0
 ---
@@ -13,16 +13,16 @@ license: Apache-2.0
 - The control is one icon button that shows the current setting.
 - Light, dark and system each have an icon of their own. System is not the resolved light or dark.
 - A switch updates the icon at once. After a reload the first paint has the stored icon: no flash, no hydration mismatch.
-- Colours are semantic CSS variables: `background`, `foreground`, `muted`, `border`, `accent`, `destructive`.
+- Colors are semantic CSS variables: `background`, `foreground`, `muted`, `border`, `accent`, `destructive`.
 - Each variable has a light and a dark value, defined in one token file. The UI library gives defaults, the app overrides them.
-- A component names the role, never the colour.
+- A component names the role, never the color.
 - Radius, spacing and font sizes are tokens too.
 - Contrast of text on its background: at least 4.5:1, or 3:1 from 24px.
 - Borders of controls and focus rings: at least 3:1. A hairline separator is decoration and exempt.
 
 ## Never
 
-- A hex, `rgb` or named colour outside the token file.
+- A hex, `rgb` or named color outside the token file.
 - A palette class such as `bg-gray-100`.
 - A `dark:` class on a single element in own code.
 

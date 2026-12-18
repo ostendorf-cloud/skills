@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <script setup lang="ts">
 import { ArrowRight, Code } from '@lucide/vue'
-import catalogue from '../../content/catalogue.json'
+import catalog from '../../content/catalog.json'
 
 const { t } = useI18n()
 const links = useSiteLinks()
@@ -22,7 +22,7 @@ const links = useSiteLinks()
           <a :href="links.repository"><Code aria-hidden="true" />{{ t('hero.source') }}</a>
         </UiButton>
       </div>
-      <p class="mt-6 text-sm text-muted-foreground">{{ t('hero.note', catalogue.skills) }}</p>
+      <p class="mt-6 text-sm text-muted-foreground">{{ t('hero.note', catalog.skills) }}</p>
     </div>
   </section>
 </template>

@@ -6,10 +6,10 @@ import { describe, expect, it } from 'vitest'
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8')
 
 // The page shows a skill and the groups of the repository. Neither is typed for the page: `task
-// catalogue` writes the files, and `task check:catalogue` fails when they are out of date. These
+// catalog` writes the files, and `task check:catalog` fails when they are out of date. These
 // tests check that the files agree with the repository.
 describe('the content of the page', () => {
-  const data = JSON.parse(read('../content/catalogue.json')) as {
+  const data = JSON.parse(read('../content/catalog.json')) as {
     skills: number
     groups: { name: string; count: number; skills: string[] }[]
     example: string

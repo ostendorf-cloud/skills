@@ -4,9 +4,9 @@ import { readFileSync } from 'node:fs'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 
-// The groups and the example are the ones of the repository: `task catalogue` writes them.
-const catalogue = JSON.parse(
-  readFileSync(new URL('../content/catalogue.json', import.meta.url), 'utf8'),
+// The groups and the example are the ones of the repository: `task catalog` writes them.
+const catalog = JSON.parse(
+  readFileSync(new URL('../content/catalog.json', import.meta.url), 'utf8'),
 ) as { skills: number; groups: { name: string; count: number }[] }
 
 const locales = [
@@ -29,12 +29,12 @@ for (const locale of locales) {
       await page.goto(`/${locale.code}`)
       const cards = page.getByRole('listitem').filter({ has: page.getByRole('heading', { level: 3 }) })
       await expect(page.getByRole('heading', { level: 3 }).filter({ hasText: /^[a-z]+$/ })).toHaveCount(
-        catalogue.groups.length,
+        catalog.groups.length,
       )
-      for (const group of catalogue.groups) {
+      for (const group of catalog.groups) {
         await expect(cards.filter({ hasText: group.name }).first()).toContainText(String(group.count))
       }
-      await expect(page.getByText(new RegExp(`^${catalogue.skills} skills? in`, 'i'))).toBeVisible()
+      await expect(page.getByText(new RegExp(`^${catalog.skills} skills? in`, 'i'))).toBeVisible()
     })
 
     test('has the header in the order of the skill', async ({ page }) => {
@@ -54,10 +54,12 @@ for (const locale of locales) {
     test('links the groups to the documentation in the language of the page', async ({ page }) => {
       await page.goto(`/${locale.code}`)
       const prefix = locale.code === 'en-US' ? '' : `/${locale.code}`
-      const first = catalogue.groups[0]!.name
-      await expect(page.locator(`a[href$="/catalogue/${first}"]`)).toHaveAttribute(
+      const first = catalog.groups[0]!.name
+      // spelling-ok: the documentation URL path is /catalogue
+      const path = `/catalogue/${first}` // spelling-ok: URL path of the documentation pages
+      await expect(page.locator(`a[href$="${path}"]`)).toHaveAttribute(
         'href',
-        `https://docs.example.com${prefix}/catalogue/${first}`,
+        `https://docs.example.com${prefix}${path}`,
       )
     })
 
@@ -73,7 +75,7 @@ for (const locale of locales) {
   })
 }
 
-test('the colour mode control switches to dark and keeps the choice', async ({ page }) => {
+test('the color mode control switches to dark and keeps the choice', async ({ page }) => {
   await page.goto('/en-US')
   // The page is prerendered, so a click before the page has loaded opens nothing: try again until it does.
   await expect(async () => {

@@ -42,7 +42,7 @@
     "link": "How a skill is written"
   },
   "catalogue": {
-    "eyebrow": "The catalogue",
+    "eyebrow": "The catalog",
     "title": "Grouped by topic",
     "intro": "The skills of {count} group. Each group has a page in the documentation with the description of every skill. | The skills of {count} groups. Each group has a page in the documentation with the description of every skill.",
     "count": "{count} skill | {count} skills",
