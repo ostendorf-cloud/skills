@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: Apache-2.0 -->
 <script setup lang="ts">
 import { Library } from '@lucide/vue'
 import catalogue from '../../content/catalogue.json'

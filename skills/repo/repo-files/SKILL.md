@@ -17,6 +17,12 @@ license: Apache-2.0
 - `renovate.json`.
 - `.github/workflows/`. Public: with `codeql.yaml`.
 
+## Source files
+
+- Every source file starts with `SPDX-License-Identifier: <licence of LICENSE>` as a comment of its type, after a shebang or a parser directive.
+- Exempt: generated files, lockfiles, JSON, Markdown and other content, SVG and binary assets, licence texts, test data, upstream code under its own licence (named in `NOTICE`).
+- One script, `scripts/licence_files.py`, names the files. The checks `licence-headers` and `licence-spdx` read it.
+
 ## Layout with Go and web frontends
 
 - Go at the root: `go.mod`, `cmd/`, `internal/`.

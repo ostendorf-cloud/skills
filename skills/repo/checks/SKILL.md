@@ -14,6 +14,9 @@ license: Apache-2.0
 - CI runs one job per check, and the job runs exactly `task check:<name>`.
 - A check that needs a service starts it itself.
 - A check prints what is wrong and where, then exits non-zero.
+- Every repository has the checks `sign-off` (every commit of a pull request carries a `Signed-off-by` of its author), `licence-headers` (every source file carries an SPDX line, skill `repo-files`) and `licence-spdx` (that identifier is the licence in `LICENSE`).
+- A `commits` check that already fails on a missing `Signed-off-by` replaces `sign-off`. A private repository without `LICENSE` has no licence checks.
+- A script adds the missing headers, as the fixing task `fix:licence-headers`.
 
 ## Never
 
