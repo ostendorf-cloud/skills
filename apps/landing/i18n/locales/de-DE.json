@@ -24,7 +24,7 @@
     "label": "Hauptnavigation",
     "home": "skills, zum Seitenanfang",
     "docs": "Dokumentation",
-    "repository": "Quell-Repository auf GitHub"
+    "repository": "Quellcode auf GitHub"
   },
   "hero": {
     "title": "Konventions-Skills für Coding-Agenten",
@@ -37,27 +37,27 @@
     "eyebrow": "Ein echter Skill",
     "title": "Eine kurze Datei pro Thema",
     "intro": "Das ist der Skill für Commits, so wie er im Repository steht. Er ist mit Absicht kurz, weil ein Skill bei jedem Laden Platz im Kontext des Modells braucht.",
-    "windowTitle": "Der Skill commit, im Repository",
+    "windowTitle": "Der Skill commit im Repository",
     "installTitle": "Als Claude-Code-Plugin installieren",
-    "link": "Wie ein Skill geschrieben wird"
+    "link": "So schreibst du einen Skill"
   },
   "catalogue": {
     "eyebrow": "Der Katalog",
     "title": "Nach Thema gruppiert",
-    "intro": "Die Skills von {count} Gruppe. Jede Gruppe hat in der Dokumentation eine Seite mit der Beschreibung jedes Skills. | Die Skills von {count} Gruppen. Jede Gruppe hat in der Dokumentation eine Seite mit der Beschreibung jedes Skills.",
+    "intro": "Die Skills aus {count} Gruppe. Jede Gruppe hat in der Dokumentation eine Seite mit der Beschreibung jedes Skills. | Die Skills aus {count} Gruppen. Jede Gruppe hat in der Dokumentation eine Seite mit der Beschreibung jedes Skills.",
     "count": "{count} Skill | {count} Skills",
     "groupLink": "Die Gruppe {name} in der Dokumentation"
   },
   "how": {
     "eyebrow": "So funktioniert es",
-    "title": "Einmal installieren, bei Bedarf geladen",
+    "title": "Einmal installiert, bei Bedarf geladen",
     "intro": "Ein Skill tut nichts, bis eine Aufgabe ihn braucht.",
     "step1": {
       "title": "Installieren",
       "text": "Füge die Sammlung als Claude-Code-Plugin hinzu oder installiere Skills mit der skills CLI. Einzelne Skills kannst du auch kopieren oder verlinken."
     },
     "step2": {
-      "title": "Der Agent ordnet eine Aufgabe zu",
+      "title": "Der Agent gleicht die Aufgabe ab",
       "text": "Der Agent kennt Name und Beschreibung jedes installierten Skills. Passt eine Aufgabe zu einer Beschreibung oder eine Datei zu den Pfaden eines Skills, lädt er diesen Skill."
     },
     "step3": {
@@ -74,7 +74,7 @@
     "licenceLink": "Lizenz lesen"
   },
   "footer": {
-    "label": "Fußbereich",
+    "label": "Fußzeile",
     "licence": "Open Source unter der Apache License 2.0.",
     "docs": "Dokumentation",
     "github": "GitHub",
