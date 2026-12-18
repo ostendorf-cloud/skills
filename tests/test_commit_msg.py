@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Tests of the commit message rules and of the hook as git calls it."""
+"""Tests of the commit message rules and of the script as a program."""
 
 import subprocess
 import sys
@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "hooks"))
+sys.path.insert(0, str(ROOT / "scripts"))
 
 import commit_msg  # noqa: E402
 
@@ -39,7 +39,10 @@ class Accepted(unittest.TestCase):
 
     def test_breaking_change(self):
         self.assert_fine(
-            message("feat(api)!: drop the v1 routes", "BREAKING CHANGE: the v1 routes are gone.")
+            message(
+                "feat(api)!: drop the v1 routes",
+                "BREAKING CHANGE: the v1 routes are gone.",
+            )
         )
 
     def test_comment_lines_are_ignored(self):
@@ -139,14 +142,14 @@ class Refused(unittest.TestCase):
 
 
 class Hook(unittest.TestCase):
-    """Runs the hook file the way git does."""
+    """Runs the script the way git runs a commit-msg hook."""
 
     def run_hook(self, text: str) -> subprocess.CompletedProcess:
         with tempfile.TemporaryDirectory() as directory:
             file = Path(directory) / "COMMIT_EDITMSG"
             file.write_text(text, encoding="utf-8")
             return subprocess.run(
-                [sys.executable, str(ROOT / "hooks" / "git" / "commit-msg"), str(file)],
+                [sys.executable, str(ROOT / "scripts" / "commit_msg.py"), str(file)],
                 capture_output=True,
                 text=True,
                 check=False,
@@ -163,7 +166,7 @@ class Hook(unittest.TestCase):
 
     def test_exit_two_without_a_file(self):
         result = subprocess.run(
-            [sys.executable, str(ROOT / "hooks" / "git" / "commit-msg")],
+            [sys.executable, str(ROOT / "scripts" / "commit_msg.py")],
             capture_output=True,
             text=True,
             check=False,

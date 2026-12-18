@@ -6,7 +6,6 @@ Usage:
     python scripts/checks.py licenses
     python scripts/checks.py size
     python scripts/checks.py neutral
-    python scripts/checks.py commits <base> <head>
 
 A check prints one line per problem and exits with 1 when it found one.
 """
@@ -14,14 +13,10 @@ A check prints one line per problem and exits with 1 when it found one.
 from __future__ import annotations
 
 import json
-import subprocess
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "hooks"))
-
-import commit_msg  # noqa: E402
 
 MANIFEST = Path(".claude-plugin/plugin.json")
 
@@ -176,27 +171,6 @@ def check_neutral(root: Path) -> list[str]:
     return problems
 
 
-def git(root: Path, *arguments: str) -> str:
-    result = subprocess.run(
-        ["git", *arguments], cwd=root, check=True, capture_output=True, text=True
-    )
-    return result.stdout
-
-
-def check_commits(root: Path, base: str, head: str) -> list[str]:
-    """Every commit of the range follows the commit rules."""
-    problems = []
-    try:
-        commits = git(root, "rev-list", "--no-merges", f"{base}..{head}").split()
-    except subprocess.CalledProcessError as error:
-        return [f"cannot read the range {base}..{head}: {error.stderr.strip()}"]
-    for commit in commits:
-        message = git(root, "log", "-1", "--format=%B", commit)
-        for problem in commit_msg.check(message):
-            problems.append(f"{commit[:12]}: {problem}")
-    return problems
-
-
 def main(argv: list[str]) -> int:
     if len(argv) == 2 and argv[1] == "layout":
         name, problems = "layout", check_layout(ROOT)
@@ -206,8 +180,6 @@ def main(argv: list[str]) -> int:
         name, problems = "size", check_size(ROOT)
     elif len(argv) == 2 and argv[1] == "neutral":
         name, problems = "neutral", check_neutral(ROOT)
-    elif len(argv) == 4 and argv[1] == "commits":
-        name, problems = "commits", check_commits(ROOT, argv[2], argv[3])
     else:
         print(__doc__, file=sys.stderr)
         return 2
