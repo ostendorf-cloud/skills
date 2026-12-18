@@ -55,15 +55,14 @@ for (const locale of locales) {
       await expect(page.getByText('npx skills add ostendorf-cloud/skills')).toHaveCount(2)
     })
 
-    test('has the comparison, a table on a wide screen and cards on a narrow one', async ({ page }) => {
-      await page.setViewportSize({ width: 1440, height: 900 })
+    test('links to the comparison page of the documentation in the language of the page', async ({ page }) => {
       await page.goto(`/${locale.code}`)
       await expect(page.getByRole('heading', { level: 2, name: locale.compare })).toBeVisible()
-      await expect(page.getByRole('table')).toBeVisible()
-      await expect(page.getByRole('columnheader')).toHaveCount(5)
-      await page.setViewportSize({ width: 390, height: 900 })
-      await expect(page.getByRole('table')).toBeHidden()
-      await expect(page.getByRole('heading', { level: 3 }).filter({ hasText: /^[A-Z]/ }).first()).toBeVisible()
+      const prefix = locale.code === 'en-US' ? '' : `/${locale.code}`
+      await expect(page.locator('a[href$="/getting-started/compare"]')).toHaveAttribute(
+        'href',
+        `https://docs.example.com${prefix}/getting-started/compare`,
+      )
     })
 
     test('lists every group of the repository with its count', async ({ page }) => {

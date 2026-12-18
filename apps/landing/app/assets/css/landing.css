@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /*
  * The brand of skills, the same tokens as the documentation (apps/docs/app/assets/css/main.css):
- * calm neutral grays and one accent in violet. They override the tokens of the UI library. Keep the two files in step.
+ * calm neutral grays and one accent in red-rose. They override the tokens of the UI library. Keep the two files in step.
  * This is the only place of the landing page with color values.
  */
 :root {
@@ -14,7 +14,7 @@
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.21 0.005 250);
 
-  --primary: oklch(0.47 0.2 290);
+  --primary: oklch(0.5 0.19 18);
   --primary-foreground: oklch(0.985 0 0);
   --secondary: oklch(0.968 0.003 250);
   --secondary-foreground: oklch(0.27 0.005 250);
@@ -26,16 +26,16 @@
 
   --border: oklch(0.92 0.003 250);
   --input: oklch(0.62 0.01 250);
-  --ring: oklch(0.47 0.2 290);
+  --ring: oklch(0.5 0.19 18);
 
   --sidebar: oklch(0.985 0.002 250);
   --sidebar-foreground: oklch(0.27 0.005 250);
-  --sidebar-primary: oklch(0.47 0.2 290);
+  --sidebar-primary: oklch(0.5 0.19 18);
   --sidebar-primary-foreground: oklch(0.985 0 0);
   --sidebar-accent: oklch(0.955 0.004 250);
   --sidebar-accent-foreground: oklch(0.21 0.005 250);
   --sidebar-border: oklch(0.92 0.003 250);
-  --sidebar-ring: oklch(0.47 0.2 290);
+  --sidebar-ring: oklch(0.5 0.19 18);
 
   /* The colors of the national flags in the language control. They are the same in both themes. */
   --flag-black: oklch(0.2 0 0);
@@ -53,7 +53,7 @@
   --popover: oklch(0.22 0.005 250);
   --popover-foreground: oklch(0.96 0.003 250);
 
-  --primary: oklch(0.76 0.13 290);
+  --primary: oklch(0.76 0.13 15);
   --primary-foreground: oklch(0.17 0.01 250);
   --secondary: oklch(0.26 0.005 250);
   --secondary-foreground: oklch(0.96 0.003 250);
@@ -65,16 +65,16 @@
 
   --border: oklch(0.3 0.005 250);
   --input: oklch(0.56 0.01 250);
-  --ring: oklch(0.76 0.13 290);
+  --ring: oklch(0.76 0.13 15);
 
   --sidebar: oklch(0.2 0.005 250);
   --sidebar-foreground: oklch(0.96 0.003 250);
-  --sidebar-primary: oklch(0.76 0.13 290);
+  --sidebar-primary: oklch(0.76 0.13 15);
   --sidebar-primary-foreground: oklch(0.17 0.01 250);
   --sidebar-accent: oklch(0.3 0.006 250);
   --sidebar-accent-foreground: oklch(0.96 0.003 250);
   --sidebar-border: oklch(0.3 0.005 250);
-  --sidebar-ring: oklch(0.76 0.13 290);
+  --sidebar-ring: oklch(0.76 0.13 15);
 }
 
 /* The color mode control has an icon for each choice. The attribute on the html element, set before
@@ -126,7 +126,7 @@ html {
   z-index: -1;
   background:
     radial-gradient(ellipse 38% 45% at 18% 12%, color-mix(in oklch, var(--primary) 24%, transparent), transparent),
-    radial-gradient(ellipse 34% 40% at 86% 22%, color-mix(in oklch, var(--primary) 14%, oklch(0.7 0.18 330) 30%), transparent),
+    radial-gradient(ellipse 34% 40% at 86% 22%, color-mix(in oklch, var(--primary) 14%, oklch(0.75 0.16 55) 30%), transparent),
     linear-gradient(to bottom, transparent 70%, var(--background));
   animation: backdrop-drift 24s ease-in-out infinite alternate;
 }
@@ -161,11 +161,6 @@ html {
   box-shadow:
     0 0 0 1px color-mix(in oklch, var(--primary) 30%, var(--border)),
     0 24px 60px -24px color-mix(in oklch, var(--primary) 45%, transparent);
-}
-
-/* A row of the comparison that belongs to this product is lifted from the others. */
-.compare-own {
-  background-color: color-mix(in oklch, var(--primary) 7%, transparent);
 }
 
 @media (prefers-reduced-motion: reduce) {

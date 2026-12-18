@@ -98,11 +98,8 @@
   "compare": {
     "eyebrow": "Comparison",
     "title": "Next to what you might use instead",
-    "intro": "A hand-written file, the skills of Anthropic, another collection. A cell says only what the documentation of that tool says.",
-    "caption": "This collection next to three alternatives",
-    "aspect": "Aspect",
-    "checked": "Checked on {date}.",
-    "link": "Full table with sources",
+    "intro": "A CLAUDE.md or AGENTS.md you write yourself, the skills of Anthropic and obra/superpowers do part of the same job. The documentation compares them feature by feature, with a source for every cell, and says when each one is the better choice.",
+    "link": "Read the comparison",
     "notTitle": "When this is not for you",
     "not1": "Your agent does not read SKILL.md files. The ways to install documented here are for Claude Code.",
     "not2": "The rules belong to one project. Its commands, layout and names go into its CLAUDE.md or AGENTS.md.",

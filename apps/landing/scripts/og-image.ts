@@ -19,7 +19,7 @@ const localeDir = fileURLToPath(new URL('../i18n/locales', import.meta.url))
 // The colors of the light theme of the page. This script is the only place besides the token file.
 const background = '#ffffff'
 const foreground = '#1d2024'
-const accent = '#5f37c0'
+const accent = '#b61537'
 const muted = '#5c6670'
 const panel = '#f1f3f5'
 

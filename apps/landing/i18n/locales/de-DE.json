@@ -98,11 +98,8 @@
   "compare": {
     "eyebrow": "Vergleich",
     "title": "Neben dem, was du stattdessen nehmen könntest",
-    "intro": "Eine selbst geschriebene Datei, die Skills von Anthropic, eine andere Sammlung. Eine Zelle sagt nur, was die Dokumentation des jeweiligen Werkzeugs sagt.",
-    "caption": "Diese Sammlung neben drei Alternativen",
-    "aspect": "Merkmal",
-    "checked": "Geprüft am {date}.",
-    "link": "Ganze Tabelle mit Quellen",
+    "intro": "Eine selbst geschriebene CLAUDE.md oder AGENTS.md, die Skills von Anthropic und obra/superpowers erledigen einen Teil derselben Aufgabe. Die Dokumentation vergleicht sie Merkmal für Merkmal, mit einer Quelle für jede Zelle, und sagt, wann welche die bessere Wahl ist.",
+    "link": "Den Vergleich lesen",
     "notTitle": "Wann das nichts für dich ist",
     "not1": "Dein Agent liest keine SKILL.md-Dateien. Die hier dokumentierten Installationswege gelten für Claude Code.",
     "not2": "Die Regeln gehören zu einem einzigen Projekt. Befehle, Aufbau und Namen eines Projekts stehen in dessen CLAUDE.md oder AGENTS.md.",
