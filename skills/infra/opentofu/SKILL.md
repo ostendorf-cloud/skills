@@ -11,23 +11,24 @@ license: Apache-2.0
 
 - One directory per root module, for example `github/`, `cloudflare/`, `hetzner/`. Each has its own state.
 - Every root module has `providers.tf`, `variables.tf` and `outputs.tf`, also when one is empty.
-- `providers.tf` holds the `terraform` block with `required_version`, `required_providers`, the backend and the provider blocks.
+- `providers.tf` holds the `terraform` block (`required_version`, `required_providers`, backend) and the provider blocks.
 - Resources live in files named by topic: `repository.tf`, `ruleset.tf`, `dns_record.tf`.
 - `.terraform.lock.hcl` is committed.
+- An `import` block that only adopts a resource lives in `IMPORT.tf` of its module. Delete the file once applied.
 
 ## Code
 
 - Pin `required_version` and every provider version exactly.
-- Names in snake_case. A resource name says what it is, never repeats its type.
+- Names in snake_case. A resource name never repeats its type.
 - Every variable and output has a `description` and a `type`.
 - Many alike resources come from one `for_each` over a map, never from `count`.
-- Root modules exchange values through the secret store, for example OpenBao.
-- A value that is a secret is a variable with `sensitive = true`, fed from the environment or the secret store.
+- Root modules exchange values through the secret store.
+- A secret is a variable with `sensitive = true`, fed from the environment or the secret store.
 
 ## Who does what
 
 - An agent writes code and runs `tofu fmt`, `tofu init -backend=false`, `tofu validate` and `tflint`.
-- It runs `tofu plan` when the credentials are in its environment. Otherwise it asks the user for the plan.
+- It runs `tofu plan` with credentials in its environment, else asks the user for the plan.
 - Only the user runs `tofu apply`.
 
 ## Never
