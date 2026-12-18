@@ -14,7 +14,7 @@ license: Apache-2.0
 - The body says why. The diff says what.
 - Every commit is cryptographically signed.
 - Every commit has `Signed-off-by:` with the git identity of the user: `git commit -s`.
-- CI fails a pull request with a commit that lacks the sign-off (check `sign-off` or `commits`).
+- CI fails a pull request with a commit that lacks the sign-off (job `commits`).
 - A commit is one change that builds and passes the checks on its own.
 - After a rebase or any history edit: check signature and sign-off again.
 

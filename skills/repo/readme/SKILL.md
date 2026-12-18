@@ -19,17 +19,17 @@ This skill is the one place that allows emojis in repository text: in `##` headi
 
 ## Badges
 
-- One line. Order: release, licence, CI, Scorecard.
+- One line. Order: release, license, CI, Scorecard.
 - Every badge is `[![label](image)](target)`. Query: `style=flat-square&labelColor=24292f&color=00656e`.
 - Release: `https://img.shields.io/github/v/release/<owner>/<repo>`, target `.../releases/latest`. Add it with the first release.
-- Licence: `https://img.shields.io/badge/licence-<SPDX, - written --, - between words _>-00656e`, target `LICENSE`.
+- License: `https://img.shields.io/badge/license-<SPDX, - written --, - between words _>-00656e`, target `LICENSE`.
 - CI: `https://img.shields.io/github/actions/workflow/status/<owner>/<repo>/check.yaml?label=CI`, without `color`. Target the workflow page.
 - Scorecard: `https://img.shields.io/ossf-scorecard/github.com/<owner>/<repo>?label=scorecard`, target `https://scorecard.dev/viewer/?uri=github.com/<owner>/<repo>`. Only with a scorecard workflow.
 - A private repository has no badges. Its head is the wordmark, the sentence and the links line.
 
 ## Headings
 
-- Every `##` starts with one emoji: ✨ What it is or features, 🚧 Status, 📦 Install, 🚀 Quick start, 📚 Documentation, 🛠️ Development, 🤝 Contributing, 🔒 Security, 📄 Licence.
+- Every `##` starts with one emoji: ✨ What it is or features, 🚧 Status, 📦 Install, 🚀 Quick start, 📚 Documentation, 🛠️ Development, 🤝 Contributing, 🔒 Security, 📄 License.
 - Another section takes one fitting emoji, the same in every repository.
 
 ## Body

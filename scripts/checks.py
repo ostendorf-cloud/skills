@@ -3,7 +3,7 @@
 
 Usage:
     python scripts/checks.py layout
-    python scripts/checks.py licences
+    python scripts/checks.py licenses
     python scripts/checks.py size
     python scripts/checks.py neutral
     python scripts/checks.py commits <base> <head>
@@ -31,7 +31,7 @@ DESCRIPTION_LIMIT = 240
 
 # Parts of the repository owner's name shorter than this are too common to forbid.
 MIN_TERM_LENGTH = 6
-LICENCE_LINE = "license: Apache-2.0"
+LICENSE_LINE = "license: Apache-2.0"
 
 
 def frontmatter(text: str) -> dict[str, str]:
@@ -97,11 +97,11 @@ def check_layout(root: Path) -> list[str]:
     return problems
 
 
-def check_licences(root: Path) -> list[str]:
-    """The licence file exists and every skill names its licence.
+def check_licenses(root: Path) -> list[str]:
+    """The license file exists and every skill names its license.
 
-    The SPDX lines of the source files are the job of check_licence_headers.py and
-    check_licence_spdx.py.
+    The SPDX lines of the source files are the job of check_license_headers.py and
+    check_license_spdx.py.
     """
     problems = []
     if not (root / "LICENSE").is_file():
@@ -111,7 +111,7 @@ def check_licences(root: Path) -> list[str]:
         keys = frontmatter(file.read_text(encoding="utf-8"))
         if keys.get("license") != "Apache-2.0":
             relative = file.relative_to(root).as_posix()
-            problems.append(f"{relative}: the line '{LICENCE_LINE}' is missing in the frontmatter")
+            problems.append(f"{relative}: the line '{LICENSE_LINE}' is missing in the frontmatter")
     return problems
 
 
@@ -200,8 +200,8 @@ def check_commits(root: Path, base: str, head: str) -> list[str]:
 def main(argv: list[str]) -> int:
     if len(argv) == 2 and argv[1] == "layout":
         name, problems = "layout", check_layout(ROOT)
-    elif len(argv) == 2 and argv[1] == "licences":
-        name, problems = "licences", check_licences(ROOT)
+    elif len(argv) == 2 and argv[1] == "licenses":
+        name, problems = "licenses", check_licenses(ROOT)
     elif len(argv) == 2 and argv[1] == "size":
         name, problems = "size", check_size(ROOT)
     elif len(argv) == 2 and argv[1] == "neutral":

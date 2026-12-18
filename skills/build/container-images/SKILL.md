@@ -27,7 +27,7 @@ license: Apache-2.0
 - `USER 65532:65532`. Port above 1024.
 - Runs with a read-only root file system. Writable paths are declared volumes.
 - `ENTRYPOINT` in exec form.
-- OCI labels: source, version, revision, licences.
+- OCI labels: source, version, revision, licenses.
 
 ## Versions
 

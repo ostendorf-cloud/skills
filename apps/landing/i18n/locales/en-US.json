@@ -67,18 +67,18 @@
     "link": "Install the skills"
   },
   "licence": {
-    "eyebrow": "Licence",
+    "eyebrow": "License",
     "title": "Open source under Apache-2.0",
     "text": "Use the skills, change them and share them. The skills, the checks and the sources of this site are in the repository.",
     "sourceLink": "View the source",
-    "licenceLink": "Read the licence"
+    "licenceLink": "Read the license"
   },
   "footer": {
     "label": "Footer",
     "licence": "Open source under the Apache License 2.0.",
     "docs": "Documentation",
     "github": "GitHub",
-    "licenceLink": "Licence",
+    "licenceLink": "License",
     "legalLabel": "Legal",
     "imprint": "Imprint",
     "privacy": "Privacy",

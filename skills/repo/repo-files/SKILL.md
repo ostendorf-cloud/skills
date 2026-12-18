@@ -19,9 +19,9 @@ license: Apache-2.0
 
 ## Source files
 
-- Every source file starts with `SPDX-License-Identifier: <licence of LICENSE>` as a comment of its type, after a shebang or a parser directive.
-- Exempt: generated files, lockfiles, JSON, Markdown and other content, SVG and binary assets, licence texts, test data, upstream code under its own licence (named in `NOTICE`).
-- One script, `scripts/licence_files.py`, names the files. The checks `licence-headers` and `licence-spdx` read it.
+- Every source file starts with `SPDX-License-Identifier: <license of LICENSE>` as a comment of its type, after a shebang or a parser directive.
+- Exempt: generated files, lockfiles, JSON, Markdown and other content, SVG and binary assets, license texts, test data, upstream code under its own license (named in `NOTICE`).
+- One script, `scripts/license_files.py`, names the files. The checks `license-headers` and `license-spdx` read it.
 
 ## Layout with Go and web frontends
 

@@ -40,5 +40,5 @@ A skill costs context every time it loads. Write the least that changes behaviou
 
 ## Check
 
-- `task check` passes: layout, size, neutral, licences.
+- `task check` passes: layout, size, neutral, licenses.
 - Read it once as the model: is every line needed to act? Delete what is not.
