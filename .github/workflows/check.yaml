@@ -80,19 +80,6 @@ jobs:
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
       - run: task check:license-spdx
 
-  # The ruleset of this repository still requires the name licences. # spelling-ok: required status check name
-  # This job only reports the result of licenses. Remove it with the ruleset change.
-  licences: # spelling-ok: name of a required status check in the ruleset
-    needs: [licenses]
-    if: ${{ !cancelled() }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions: {}
-    steps:
-      - run: test "$RESULT" = success
-        env:
-          RESULT: ${{ needs.licenses.result }}
-
   size:
     runs-on: ubuntu-latest
     timeout-minutes: 5
