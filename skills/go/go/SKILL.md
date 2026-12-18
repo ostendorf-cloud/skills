@@ -21,7 +21,7 @@ license: Apache-2.0
 - Log with `log/slog` as JSON. Fields, not sentences.
 - Interfaces are small and defined where they are used.
 - Format with `gofumpt` and `goimports`.
-- Lint with `golangci-lint`: `errcheck`, `govet`, `staticcheck`, `revive`, `gosec`, `errorlint`, `bodyclose`, `sqlclosecheck`, `contextcheck`, `gocritic`, `misspell`.
+- Lint with `golangci-lint`: `errcheck`, `govet`, `staticcheck`, `revive`, `gosec`, `errorlint`, `bodyclose`, `sqlclosecheck`, `contextcheck`, `gocritic`, `misspell`, `ineffassign`, `unused`, `exhaustive`, `noctx`, `sloglint`, `unconvert`, `unparam`.
 
 ## Configuration
 
