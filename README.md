@@ -25,33 +25,12 @@ Each skill is short on purpose: it loads into the context of a model. One skill 
 
 ## 🚀 Quick start
 
-For one session, from a checkout:
-
 ```sh
-claude --plugin-dir /path/to/skills
+claude plugin marketplace add ostendorf-cloud/skills
+claude plugin install ostendorf-cloud-skills@ostendorf-cloud-skills
 ```
 
-For a repository, commit this as `.claude/settings.json`:
-
-```json
-{
-  "extraKnownMarketplaces": {
-    "ostendorf-cloud-skills": {
-      "source": { "source": "github", "repo": "ostendorf-cloud/skills" },
-      "autoUpdate": true
-    }
-  },
-  "enabledPlugins": {
-    "ostendorf-cloud-skills@ostendorf-cloud-skills": true
-  }
-}
-```
-
-Then, once per clone:
-
-```sh
-claude plugin install ostendorf-cloud-skills@ostendorf-cloud-skills --scope project
-```
+Other ways to install, such as the `skills` CLI, a copy or a link: see [docs/install.md](docs/install.md).
 
 ## 🛠️ Development
 
