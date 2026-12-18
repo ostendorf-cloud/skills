@@ -60,8 +60,14 @@ SKIPPED_NAMES = frozenset(
     }
 )
 SKIPPED_DIRECTORIES = frozenset({"node_modules", "vendor", ".output", ".nuxt"})
-LICENSE_NAMES = re.compile(r"^(licen[cs]e|copying|notice|unlicense)(\.[a-z]+)?$", re.IGNORECASE)
-GENERATED = re.compile(r"code generated|do not edit|@generated|auto-?generated", re.IGNORECASE)
+LICENSE_NAMES = re.compile(
+    r"^(licen[cs]e|copying|notice|unlicense)(\.[a-z]+)?$",
+    re.IGNORECASE,
+)
+GENERATED = re.compile(
+    r"code generated|do not edit|@generated|auto-?generated",
+    re.IGNORECASE,
+)
 HEAD_LINES = 5
 
 MARKER = re.compile(r"spelling-ok:(.*)$")
@@ -81,12 +87,13 @@ OUR = tuple(
         *("ite", "ites", "al", "ally", "ist", "ists", "y", "hood", "hoods", "ary"),
     )
 )
-ISE = tuple(
-    (s, s) for s in ("e", "es", "ed", "ing", "ation", "ations", "er", "ers", "able", "ability")
-)
+ISE_ENDINGS = ("e", "es", "ed", "ing", "ation", "ations")
+ISE_ENDINGS += ("er", "ers", "able", "ability")
+ISE = tuple((s, s) for s in ISE_ENDINGS)
 YSE = tuple((s, s) for s in ("e", "ed", "ing", "er", "ers"))
 LL = tuple((s, s) for s in ("ed", "ing", "er", "ers"))
 VERB = tuple((s, s) for s in ("", "s", "ed", "ing"))
+COUNSEL = tuple((s, s) for s in ("or", "ors", "ed", "ing"))
 
 OUR_STEMS = (
     ("colour", "color"),
@@ -241,7 +248,7 @@ STEMS: tuple[tuple[str, str, tuple[tuple[str, str], ...]], ...] = (
     ("totall", "total", LL),
     ("quarrell", "quarrel", LL),
     ("pencill", "pencil", LL),
-    ("counsell", "counsel", (("or", "or"), ("ors", "ors"), ("ed", "ed"), ("ing", "ing"))),
+    ("counsell", "counsel", COUNSEL),
     ("fulfil", "fulfill", (("", ""), ("s", "s"), ("ment", "ment"))),
     ("enrol", "enroll", (("", ""), ("s", "s"), ("ment", "ment"))),
     ("instalment", "installment", PLURAL),
