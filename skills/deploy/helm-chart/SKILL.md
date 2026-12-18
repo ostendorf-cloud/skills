@@ -9,32 +9,32 @@ license: Apache-2.0
 
 ## Place
 
-- One chart per application at `charts/<name>/`, named like `name` in `Chart.yaml`.
+- One chart per application at `charts/<name>/`, named as in `Chart.yaml`.
 - Tests in `tests/`, values for CI in `ci/`.
 
 ## Values
 
 - Keys in camelCase. Flat over nested, maps over lists. Quote strings.
 - Every value has a `# -- ` comment for `helm-docs`.
-- Ship `values.schema.json`, `NOTES.txt` and a `README.md` generated with `helm-docs`.
+- Ship `values.schema.json`, `NOTES.txt` and a `helm-docs` `README.md`.
 - The image tag defaults to `appVersion`. A digest value overrides it.
-- A secret is the name of an existing Secret.
+- A secret is an existing Secret's name.
 
 ## Templates
 
 - One resource per file, dashed file names. Helper names start with the chart name.
-- Every resource has the `app.kubernetes.io` labels and `helm.sh/chart`.
+- Every resource has `app.kubernetes.io` labels and `helm.sh/chart`.
 - Selectors use `name`, `instance` and `component` only.
-- Hardened defaults: non-root, read-only root file system, no capabilities, no privilege escalation, seccomp `RuntimeDefault`.
+- Hardening is on by default: non-root, read-only root file system, no capabilities, no privilege escalation, seccomp `RuntimeDefault`. The value `hardeningEnabled` (default `true`, per component if several) switches it off; then the operator sets `securityContext` and `podSecurityContext` freely.
 - Every container has both probes.
 - `resources` is empty, with examples in the comment.
-- Exposure offers an Ingress and a Gateway API HTTPRoute, both off by default. Never a Gateway.
+- Offer an Ingress and a Gateway API HTTPRoute, both off by default. Never a Gateway.
 - Host and path of each component are values.
 
 ## Version and release
 
-- The release sets `version` and `appVersion` to the version of the application.
-- Publish as an OCI artifact to `ghcr.io/<owner>/charts/<name>` after the images exist. Registry paths in lower case.
+- The release sets `version` and `appVersion` to the application version.
+- Publish as OCI artifact to `ghcr.io/<owner>/charts/<name>` after the images exist, in lower case.
 - Sign the chart digest with keyless `cosign`.
 
 ## Never
@@ -48,5 +48,5 @@ license: Apache-2.0
 
 ## Check
 
-- Each its own `check:<name>`: `ct lint` without the version increment check, `helm unittest`, `kubeconform` on the rendered output, and that `helm-docs` changes no file.
-- `ct install` on a throwaway cluster, with the images built from the branch and loaded into the cluster.
+- Each its own `check:<name>`: `ct lint` without version increment check, `helm unittest`, `kubeconform` on rendered output, `helm-docs` changing no file.
+- `ct install` on a throwaway cluster with the branch images loaded.
