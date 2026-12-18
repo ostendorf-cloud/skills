@@ -21,7 +21,7 @@ export function useSiteLinks() {
       start: docsLink(settings, locale.value, '/getting-started/what-are-skills'),
       install: docsLink(settings, locale.value, '/getting-started/install'),
       write: docsLink(settings, locale.value, '/guides/write-a-skill'),
-      group: (name: string) => docsLink(settings, locale.value, `/catalogue/${name}`), // spelling-ok: URL path of the documentation pages
+      group: (name: string) => docsLink(settings, locale.value, `/catalog/${name}`),
       repository,
       license: repository ? `${repository}/blob/main/LICENSE` : null,
       // The legal pages have no default: no address, no link.

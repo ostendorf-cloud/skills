@@ -41,7 +41,7 @@
     "installTitle": "Als Claude-Code-Plugin installieren",
     "link": "So schreibst du einen Skill"
   },
-  "catalogue": {
+  "catalog": {
     "eyebrow": "Der Katalog",
     "title": "Nach Thema gruppiert",
     "intro": "Die Skills aus {count} Gruppe. Jede Gruppe hat in der Dokumentation eine Seite mit der Beschreibung jedes Skills. | Die Skills aus {count} Gruppen. Jede Gruppe hat in der Dokumentation eine Seite mit der Beschreibung jedes Skills.",
@@ -66,19 +66,19 @@
     },
     "link": "Die Skills installieren"
   },
-  "licence": {
+  "license": {
     "eyebrow": "Lizenz",
     "title": "Open Source unter Apache-2.0",
     "text": "Nutze die Skills, ändere sie und gib sie weiter. Die Skills, die Checks und der Quellcode dieser Seite liegen im Repository.",
     "sourceLink": "Quellcode ansehen",
-    "licenceLink": "Lizenz lesen"
+    "licenseLink": "Lizenz lesen"
   },
   "footer": {
     "label": "Fußzeile",
-    "licence": "Open Source unter der Apache License 2.0.",
+    "license": "Open Source unter der Apache License 2.0.",
     "docs": "Dokumentation",
     "github": "GitHub",
-    "licenceLink": "Lizenz",
+    "licenseLink": "Lizenz",
     "legalLabel": "Rechtliches",
     "imprint": "Impressum",
     "privacy": "Datenschutz",

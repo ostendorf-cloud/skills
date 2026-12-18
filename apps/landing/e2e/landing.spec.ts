@@ -55,8 +55,7 @@ for (const locale of locales) {
       await page.goto(`/${locale.code}`)
       const prefix = locale.code === 'en-US' ? '' : `/${locale.code}`
       const first = catalog.groups[0]!.name
-      // spelling-ok: the documentation URL path is /catalogue
-      const path = `/catalogue/${first}` // spelling-ok: URL path of the documentation pages
+      const path = `/catalog/${first}`
       await expect(page.locator(`a[href$="${path}"]`)).toHaveAttribute(
         'href',
         `https://docs.example.com${prefix}${path}`,
