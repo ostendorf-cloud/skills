@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""The catalogue of the documentation and the data of the landing page, from the skills.
+"""The catalog of the documentation and the data of the landing page, from the skills.
 
 One page per group lists every skill with its description. The pages exist in English and in
 German, and they are generated so that they cannot drift from the skills. The landing page reads
@@ -7,11 +7,11 @@ two files from `apps/landing/content/`: the groups with their skills and counts,
 one skill, shown as it is. They are generated for the same reason.
 
 Usage:
-    python scripts/catalogue.py write
-    python scripts/catalogue.py check
+    python scripts/catalog.py write
+    python scripts/catalog.py check
 
 `write` writes the files. `check` writes nothing and fails when a file differs from what `write`
-would write, or when a file of the catalogue folders is not one of them.
+would write, or when a file of the catalog folders is not one of them.
 """
 
 from __future__ import annotations
@@ -28,8 +28,9 @@ from checks import frontmatter, skill_files  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 
-# The folder of the catalogue below `docs/` and below `docs/de/`.
-FOLDER = "03.catalogue"
+# The folder of the catalog below `docs/` and below `docs/de/`.
+# spelling-ok: the folder name is the URL path /catalogue, linked from outside
+FOLDER = "03.catalogue"  # spelling-ok: the folder name is the URL path of the pages
 LANGUAGES = ("en", "de")
 
 # The data of the landing page. The example is a short skill, shown on the page as it is.
@@ -38,7 +39,7 @@ EXAMPLE_SKILL = "git/commit"
 
 TEXTS: Mapping[str, Mapping[str, str]] = {
     "en": {
-        "folder": "Catalogue",
+        "folder": "Catalog",
         "title": "Group {group}",
         "page": "The skills of the group {group}, with the description each one loads with.",
         "note": "",
@@ -138,7 +139,7 @@ def render(root: Path) -> dict[Path, str]:
     """Every generated file below the repository root, with its text."""
     by_group = groups(read_skills(root))
     files: dict[Path, str] = {
-        LANDING_FOLDER / "catalogue.json": render_landing_data(by_group),
+        LANDING_FOLDER / "catalog.json": render_landing_data(by_group),
         LANDING_FOLDER / "example-skill.md": (
             root / "skills" / EXAMPLE_SKILL / "SKILL.md"
         ).read_text(encoding="utf-8"),
@@ -152,7 +153,7 @@ def render(root: Path) -> dict[Path, str]:
 
 
 def stale_files(root: Path, expected: Mapping[Path, str]) -> list[Path]:
-    """Files in a catalogue folder that `write` does not write."""
+    """Files in a catalog folder that `write` does not write."""
     found = []
     for folder in (Path("docs") / FOLDER, Path("docs/de") / FOLDER):
         directory = root / folder
@@ -172,9 +173,9 @@ def check(root: Path) -> list[str]:
     for path, text in sorted(expected.items()):
         target = root / path
         if not target.is_file():
-            problems.append(f"{path.as_posix()}: missing, run: task catalogue")
+            problems.append(f"{path.as_posix()}: missing, run: task catalog")
         elif target.read_text(encoding="utf-8") != text:
-            problems.append(f"{path.as_posix()}: differs from the skills, run: task catalogue")
+            problems.append(f"{path.as_posix()}: differs from the skills, run: task catalog")
     problems += [
         f"{path.as_posix()}: not generated, remove it" for path in stale_files(root, expected)
     ]
@@ -200,12 +201,12 @@ def write(root: Path) -> list[Path]:
 def main(argv: Sequence[str]) -> int:
     if len(argv) == 2 and argv[1] == "write":
         for path in write(ROOT):
-            print(f"catalogue: wrote {path.as_posix()}")
+            print(f"catalog: wrote {path.as_posix()}")
         return 0
     if len(argv) == 2 and argv[1] == "check":
         problems = check(ROOT)
         for problem in problems:
-            print(f"check catalogue: {problem}", file=sys.stderr)
+            print(f"check catalog:{problem}", file=sys.stderr)
         return 1 if problems else 0
     print(__doc__, file=sys.stderr)
     return 2

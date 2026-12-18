@@ -3,7 +3,7 @@
 
     python scripts/wordmark.py <name> [--out DIR] [--accent HEX] [--accent-dark HEX]
 
-The name is set in a bold system font stack in one accent colour. `textLength`
+The name is set in a bold system font stack in one accent color. `textLength`
 pins the width, so the image has the same size whichever font is installed and
 needs no web font. The files are `wordmark.svg` and `wordmark-dark.svg`.
 """
@@ -23,15 +23,15 @@ PADDING = 8
 FONT = '-apple-system, "Segoe UI", "Helvetica Neue", Arial, "Liberation Sans", sans-serif'
 ACCENT = "#00656e"
 ACCENT_DARK = "#5ecbcb"
-COLOUR = re.compile(r"#[0-9a-fA-F]{6}")
+COLOR = re.compile(r"#[0-9a-fA-F]{6}")
 
 
 def wordmark(name: str, accent: str) -> str:
-    """One SVG document: the name in bold, in the accent colour, with a fixed height."""
+    """One SVG document: the name in bold, in the accent color, with a fixed height."""
     if not name.strip():
         raise ValueError("the name is empty")
-    if not COLOUR.fullmatch(accent):
-        raise ValueError(f"the colour {accent!r} is not #rrggbb")
+    if not COLOR.fullmatch(accent):
+        raise ValueError(f"the color {accent!r} is not #rrggbb")
     text_width = round(len(name) * FONT_SIZE * CHARACTER_WIDTH)
     width = text_width + 2 * PADDING
     return (

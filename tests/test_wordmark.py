@@ -22,7 +22,7 @@ class WordmarkTest(unittest.TestCase):
         self.assertEqual(root.get("aria-label"), "windkraft")
         self.assertEqual(root.find(f"{SVG}text").text, "windkraft")
 
-    def test_uses_the_accent_colour(self):
+    def test_uses_the_accent_color(self):
         text = ElementTree.fromstring(wordmark.wordmark("ui", "#5ecbcb")).find(f"{SVG}text")
         self.assertEqual(text.get("fill"), "#5ecbcb")
 
@@ -35,7 +35,7 @@ class WordmarkTest(unittest.TestCase):
         root = ElementTree.fromstring(wordmark.wordmark('a<b&"c', "#00656e"))
         self.assertEqual(root.find(f"{SVG}text").text, 'a<b&"c')
 
-    def test_rejects_a_bad_colour_and_an_empty_name(self):
+    def test_rejects_a_bad_color_and_an_empty_name(self):
         with self.assertRaises(ValueError):
             wordmark.wordmark("ui", "teal")
         with self.assertRaises(ValueError):

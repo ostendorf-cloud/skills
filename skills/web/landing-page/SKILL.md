@@ -17,7 +17,7 @@ license: Apache-2.0
 ## Header
 
 - Product name on the left.
-- Top right in this order: documentation link, language control, colour mode control, repository as an icon link.
+- Top right in this order: documentation link, language control, color mode control, repository as an icon link.
 
 ## Sections, in order
 

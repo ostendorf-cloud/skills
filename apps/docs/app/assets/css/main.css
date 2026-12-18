@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /*
  * The brand of the sites of this repository, the same tokens as the landing page (apps/landing/app/assets/css/landing.css):
- * calm neutral greys and one restrained accent in a cool green-blue. They override the tokens
+ * calm neutral grays and one restrained accent in a cool green-blue. They override the tokens
  * of the duxt layer. Keep the two files in step.
  */
 :root {

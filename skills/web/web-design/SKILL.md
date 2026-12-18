@@ -11,7 +11,7 @@ metadata:
 
 ## First, once per product
 
-- No tokens yet: stop and ask the user for example sites, colours and character. Bring a proposal.
+- No tokens yet: stop and ask the user for example sites, colors and character. Bring a proposal.
 - Put the answer into the tokens of the app. Write no design document.
 - Tokens exist: build with them and do not ask again.
 
@@ -27,7 +27,7 @@ metadata:
 
 ## Never
 
-- Gradients, gradient text, glass, glows, coloured shadows, blobs.
+- Gradients, gradient text, glass, glows, colored shadows, blobs.
 - Emoji, sparkle icons, badges without information.
 - Uppercase labels, italic for emphasis.
 - Exclamation marks, greetings, hype words, claims nobody checked.

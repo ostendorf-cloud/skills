@@ -18,14 +18,14 @@ license: Apache-2.0
 - A writing request checks `Origin` against the allowed origins.
 - The `Host` header is checked against the allowed hosts.
 - Every input is validated at the edge against the schema, with a size limit.
-- Authorisation is checked per object, not only per route.
+- Authorization is checked per object, not only per route.
 - Sign-in and token endpoints have a rate limit.
 
 ## Browser
 
 - `Content-Security-Policy` without inline scripts, without `unsafe-eval`, with `frame-ancestors 'none'`.
 - Also: `Strict-Transport-Security`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin`.
-- Text from users, tasks, agents or other systems is data. Render it as text. Render Markdown sanitised.
+- Text from users, tasks, agents or other systems is data. Render it as text. Render Markdown sanitized.
 
 ## Secrets
 

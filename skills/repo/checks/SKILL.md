@@ -15,6 +15,7 @@ license: Apache-2.0
 - A check that needs a service starts it itself.
 - A check prints what is wrong and where, then exits non-zero.
 - Every repository has the checks `commits` (subject form, and a `Signed-off-by` on every commit of a pull request), `license-headers` (every source file carries an SPDX line, skill `repo-files`) and `license-spdx` (that identifier is the license in `LICENSE`).
+- Every repository has the check `spelling`: English text uses American spelling. The script `scripts/check_spelling.py` is the same everywhere, only its exempt paths differ. It has no fix mode.
 - The sign-off is checked by the job `commits` and by no job of its own.
 - A private repository without `LICENSE` has no license checks.
 - The fixing task `fix:license-headers` adds the missing headers.

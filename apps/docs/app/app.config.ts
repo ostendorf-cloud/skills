@@ -25,7 +25,7 @@ export default defineAppConfig({
         icon: 'lucide:rocket',
       },
       { label: { 'en-US': 'Guides', 'de-DE': 'Anleitungen' }, to: '/guides', icon: 'lucide:book-open' },
-      { label: { 'en-US': 'Catalogue', 'de-DE': 'Katalog' }, to: '/catalogue', icon: 'lucide:library' },
+      { label: { 'en-US': 'Catalog', 'de-DE': 'Katalog' }, to: '/catalogue', icon: 'lucide:library' }, // spelling-ok: URL path of the pages
     ],
     navigation: [
       {

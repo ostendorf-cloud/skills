@@ -1,6 +1,6 @@
 ---
 name: web-app
-description: "Behaviour every view of a web app has: states, URL, phone width, shell, accessibility, live data. Use when building or changing a page or a view."
+description: "Behavior every view of a web app has: states, URL, phone width, shell, accessibility, live data. Use when building or changing a page or a view."
 paths: "**/pages/**/*.vue, **/layouts/**/*.vue, **/components/**/*.vue"
 license: Apache-2.0
 ---
@@ -28,7 +28,7 @@ license: Apache-2.0
 - Everything works with the keyboard, in a sensible order.
 - Focus is visible. A dialog traps focus and returns it.
 - Every control has a name. An icon-only control has a label.
-- A state has text or an icon, not only a colour.
+- A state has text or an icon, not only a color.
 - Hit targets at least 24px, 44px on a phone.
 - Survives 200 % text size. Respects `prefers-reduced-motion`.
 

@@ -9,7 +9,7 @@ license: Apache-2.0
 
 - Package `testing` only. Compare with `go-cmp`.
 - Table tests with `t.Run` when one function has several cases.
-- Test behaviour through the exported API of the package.
+- Test behavior through the exported API of the package.
 - A fake is written by hand behind a small interface.
 - Database code runs against a real PostgreSQL in a container.
 - HTTP handlers run through `httptest` with the real router.

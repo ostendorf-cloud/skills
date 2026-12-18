@@ -2,16 +2,16 @@
 <script setup lang="ts">
 import { Code, FileText } from '@lucide/vue'
 
-// The licence of the skills and of this site.
+// The license of the skills and of this site.
 const { t } = useI18n()
 const links = useSiteLinks()
 </script>
 
 <template>
-  <section aria-labelledby="licence" class="border-t px-4 py-20 sm:px-6 sm:py-28">
+  <section aria-labelledby="license" class="border-t px-4 py-20 sm:px-6 sm:py-28">
     <div class="mx-auto max-w-6xl">
       <SectionHeading
-        id="licence"
+        id="license"
         align="start"
         :eyebrow="t('licence.eyebrow')"
         :icon="FileText"
@@ -24,9 +24,9 @@ const links = useSiteLinks()
             <a :href="links.repository"><Code aria-hidden="true" />{{ t('licence.sourceLink') }}</a>
           </UiButton>
         </div>
-        <div v-if="links.licence" :data-ss-any="links.licence">
+        <div v-if="links.license" :data-ss-any="links.license">
           <UiButton as-child variant="outline">
-            <a :href="links.licence">{{ t('licence.licenceLink') }}</a>
+            <a :href="links.license">{{ t('licence.licenceLink') }}</a>
           </UiButton>
         </div>
       </div>

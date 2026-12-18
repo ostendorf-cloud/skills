@@ -28,8 +28,8 @@ useHead(() =>
   <div>
     <HeroSection />
     <ExampleSection />
-    <CatalogueSection />
+    <CatalogSection />
     <HowSection />
-    <LicenceSection />
+    <LicenseSection />
   </div>
 </template>

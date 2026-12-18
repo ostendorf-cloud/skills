@@ -32,6 +32,7 @@ license: Apache-2.0
 ## Wording
 
 - Short full sentences. Active voice. Present tense.
+- American English spelling in English pages: color, organize, license.
 - One term per thing, the same one as in the interface.
 - A step starts with a verb. One action per step.
 - Address the reader as "you".

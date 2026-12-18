@@ -6,7 +6,7 @@ license: Apache-2.0
 
 # write-skill
 
-A skill costs context every time it loads. Write the least that changes behaviour.
+A skill costs context every time it loads. Write the least that changes behavior.
 
 ## Content
 
@@ -17,10 +17,11 @@ A skill costs context every time it loads. Write the least that changes behaviou
 - No history, no credits in the body, no praise, no summary.
 - A rule lives in one skill. Refer to another skill by name, never repeat it.
 - Exact values over adjectives: `max 72 characters`, not "short".
+- American English spelling: color, organize, license, center. `task check:spelling` checks it.
 
 ## Neutral
 
-- No name of a person, organisation, domain, host or repository.
+- No name of a person, organization, domain, host or repository.
 - Say "the user", not a name or "the owner".
 - Examples use `example.com` and invented names.
 - A value that differs per user is described as configuration, not written in.

@@ -1,11 +1,11 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <script setup lang="ts">
 import { ArrowRight, FileText } from '@lucide/vue'
-import catalogue from '../../content/catalogue.json'
+import catalog from '../../content/catalog.json'
 import skill from '../../content/example-skill.md?raw'
 
-// The skill is the file of the repository, copied by `task catalogue` and checked by
-// `task check:catalogue`. The commands are the first way to install of the documentation.
+// The skill is the file of the repository, copied by `task catalog` and checked by
+// `task check:catalog`. The commands are the first way to install of the documentation.
 const { t } = useI18n()
 const links = useSiteLinks()
 const install =
@@ -38,7 +38,7 @@ const install =
           </UiButton>
         </div>
       </div>
-      <WindowFrame :title="catalogue.example">
+      <WindowFrame :title="catalog.example">
         <pre
           class="p-4 font-mono text-xs leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere] sm:p-6 sm:text-sm"
           tabindex="0"

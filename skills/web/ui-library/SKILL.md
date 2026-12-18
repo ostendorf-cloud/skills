@@ -10,7 +10,7 @@ license: Apache-2.0
 ## Layout
 
 - The library is a Nuxt layer that ships its source files, with the components and neutral default tokens.
-- It is published to the package registry of the organisation, under its scope.
+- It is published to the package registry of the organization, under its scope.
 - Components follow shadcn-vue: Reka UI primitives, Tailwind, variants with `cva`.
 - Upstream shadcn-vue components live in `components/ui/` and stay unmodified.
 - Own components live in `components/custom/`.
@@ -32,7 +32,7 @@ license: Apache-2.0
 ## Never
 
 - Edit a file in `components/ui/` by hand.
-- A colour, font or radius of one product in the library. The app overrides tokens.
+- A color, font or radius of one product in the library. The app overrides tokens.
 - Business logic or an API call in a component.
 
 ## Check
