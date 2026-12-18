@@ -4,7 +4,7 @@ const { t } = useI18n()
 const links = useSiteLinks()
 
 const linkClass =
-  'rounded-sm underline-offset-4 hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none'
+  'inline-flex items-center gap-1.5 rounded-sm underline-offset-4 hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none'
 
 // The imprint and the privacy policy are hosted by the operator. They show when the settings of
 // the running image name them, and they are absent otherwise.
@@ -35,7 +35,7 @@ const legalSettings = computed(() => legal.value.map((item) => item.href).join('
               <a :class="linkClass" :href="links.docs">{{ t('footer.docs') }}</a>
             </li>
             <li v-if="links.repository" :data-ss-any="links.repository">
-              <a :class="linkClass" :href="links.repository">{{ t('footer.github') }}</a>
+              <a :class="linkClass" :href="links.repository"><GithubMark />{{ t('footer.github') }}</a>
             </li>
             <li v-if="links.license" :data-ss-any="links.license">
               <a :class="linkClass" :href="links.license">{{ t('footer.licenseLink') }}</a>
