@@ -65,6 +65,7 @@ GENERATED = re.compile(r"code generated|do not edit|@generated|auto-?generated",
 HEAD_LINES = 5
 
 MARKER = re.compile(r"spelling-ok:(.*)$")
+COMMENT_CLOSINGS = ("-->", "*/", "}}")
 JSON_KEY = re.compile(r'\s*"[^"]*"\s*:')
 # The key in a call such as t('catalogue.title'): an i18n key is an interface.
 I18N_KEY = re.compile(r"""\$?\b(?:t|te|tm|rt)\(\s*(['"`])[\w.\-]*\1""")
@@ -331,7 +332,11 @@ def reason_of(line: str) -> str | None:
     marker = MARKER.search(line)
     if marker is None:
         return None
-    return re.sub(r"(-->|\*/|}})\s*$", "", marker.group(1)).strip()
+    reason = marker.group(1).strip()
+    for closing in COMMENT_CLOSINGS:
+        if reason.endswith(closing):
+            reason = reason[: -len(closing)].strip()
+    return reason
 
 
 def find_in_line(line: str) -> list[tuple[int, str, str]]:
