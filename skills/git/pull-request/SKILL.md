@@ -14,6 +14,8 @@ license: Apache-2.0
 - The title is the squash commit subject and follows the skill `commit`.
 - Description: what, why, how it was tested.
 - Run `task check` before every push.
+- Update a branch by rebasing it onto the base and pushing with `git push --force-with-lease`. Use `gh pr update-branch` only with `--rebase`.
+- After a rebase every commit is still signed and signed off.
 
 ## Review
 
@@ -30,7 +32,8 @@ license: Apache-2.0
 ## Never
 
 - Push to the default branch.
-- Force push without `--force-with-lease`.
+- Merge the base into a branch ("Merge branch 'main' into ...").
+- Force push with plain `--force`, or force push the default branch.
 - Merge your own pull request without the fresh review.
 - Merge with a red, pending or skipped required check.
 - A pull request that mixes a feature with unrelated clean-up.
