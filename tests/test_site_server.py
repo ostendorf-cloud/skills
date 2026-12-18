@@ -114,16 +114,11 @@ class Prepare(unittest.TestCase):
             with self.assertRaises(ValueError):
                 site_server.prepare(Path(temp), "http://example.test", {}, "")
 
-    def test_resolve_never_leaves_the_folder(self) -> None:
-        with tempfile.TemporaryDirectory() as temp:
-            root = Path(temp) / "public"
-            (root / "sub").mkdir(parents=True)
-            (root / "sub" / "index.html").write_text("x", encoding="utf-8")
-            (Path(temp) / "secret.txt").write_text("s", encoding="utf-8")
-            self.assertEqual(
-                site_server.resolve(root, "/sub"), root.resolve() / "sub" / "index.html"
-            )
-            self.assertIsNone(site_server.resolve(root, "/../secret.txt"))
+    def test_resolve_finds_only_files_of_the_site(self) -> None:
+        site = {"/sub/index.html": ("text/html", b"x"), "/a.html": ("text/html", b"y")}
+        self.assertEqual(site_server.resolve(site, "/sub"), "/sub/index.html")
+        self.assertEqual(site_server.resolve(site, "/a"), "/a.html")
+        self.assertIsNone(site_server.resolve(site, "/../secret.txt"))
 
 
 class Serve(unittest.TestCase):
@@ -132,8 +127,8 @@ class Serve(unittest.TestCase):
             root = Path(temp)
             (root / "index.html").write_text("<p>/__ss_base__</p>", encoding="utf-8")
             (root / "404.html").write_text("<p>missing</p>", encoding="utf-8")
-            files = site_server.prepare(root, "http://127.0.0.1/app", {}, "")
-            server = ThreadingHTTPServer(("127.0.0.1", 0), site_server.handler(root, "/app", files))
+            site = site_server.load_site(root, "http://127.0.0.1/app", {}, "")
+            server = ThreadingHTTPServer(("127.0.0.1", 0), site_server.handler(site, "/app"))
             threading.Thread(target=server.serve_forever, daemon=True).start()
             self.addCleanup(server.shutdown)
             url = f"http://127.0.0.1:{server.server_address[1]}"

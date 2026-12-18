@@ -188,14 +188,27 @@ def prepare(
     return files
 
 
-def resolve(directory: Path, path: str) -> Path | None:
-    """The file that answers a path, or None. A path never leaves the folder."""
-    relative = unquote(path).lstrip("/")
-    target = (directory / relative).resolve()
-    if directory.resolve() not in (target, *target.parents):
-        return None
-    for candidate in (target, target / "index.html", target.with_name(target.name + ".html")):
-        if candidate.is_file():
+Site = dict[str, tuple[str, bytes]]
+
+
+def load_site(
+    directory: Path, public_url: str, variables: Mapping[str, str], manifest: str
+) -> Site:
+    """Every file of the site in memory, with its content type and the values written in."""
+    written = prepare(directory, public_url, variables, manifest)
+    site: Site = {}
+    for path in sorted(directory.rglob("*")):
+        if path.is_file():
+            key = "/" + path.relative_to(directory).as_posix()
+            site[key] = (content_type(path), written.get(key) or path.read_bytes())
+    return site
+
+
+def resolve(site: Site, path: str) -> str | None:
+    """The key of the file that answers a path, or None. Only files of the site have a key."""
+    clean = unquote(path).rstrip("/")
+    for candidate in (clean, clean + "/index.html", clean + ".html"):
+        if candidate in site:
             return candidate
     return None
 
@@ -207,11 +220,7 @@ def environment_variables(env: Mapping[str, str]) -> dict[str, str]:
     }
 
 
-def handler(
-    directory: Path, base: str, overrides: Mapping[str, bytes]
-) -> type[BaseHTTPRequestHandler]:
-    directory = directory.resolve()
-
+def handler(site: Site, base: str) -> type[BaseHTTPRequestHandler]:
     class Handler(BaseHTTPRequestHandler):
         def respond(self, send_body: bool) -> None:
             path = urlsplit(self.path).path
@@ -219,21 +228,17 @@ def handler(
                 return self.send_answer(200, "text/plain", b"ok", send_body)
             if base and path != base and not path.startswith(base + "/"):
                 return self.not_found(send_body)
-            path = path[len(base) :] or "/"
-            found = resolve(directory, path)
-            if found is None:
+            key = resolve(site, path[len(base) :] or "/index.html")
+            if key is None:
                 return self.not_found(send_body)
-            key = "/" + found.relative_to(directory).as_posix()
-            body = overrides.get(key)
-            if body is None:
-                body = found.read_bytes()
-            self.send_answer(200, content_type(found), body, send_body)
+            kind, body = site[key]
+            self.send_answer(200, kind, body, send_body)
 
         def not_found(self, send_body: bool) -> None:
-            page = directory / "404.html"
-            if page.is_file():
-                body = overrides.get("/404.html") or page.read_bytes()
-                return self.send_answer(404, "text/html", body, send_body)
+            if "/404.html" in site:
+                return self.send_answer(
+                    404, "text/html; charset=utf-8", site["/404.html"][1], send_body
+                )
             self.send_answer(404, "text/plain", b"not found", send_body)
 
         def send_answer(self, status: int, kind: str, body: bytes, send_body: bool) -> None:
@@ -279,13 +284,13 @@ def main(argv: Sequence[str]) -> int:
         print(f"site server: {directory} is no folder", file=sys.stderr)
         return 1
     try:
-        files = prepare(directory, public_url, environment_variables(env), manifest)
+        site = load_site(directory, public_url, environment_variables(env), manifest)
     except ValueError as error:
         print(f"site server: {error}", file=sys.stderr)
         return 1
     host, _, port = listen.rpartition(":")
     base = urlsplit(public_url).path.rstrip("/")
-    server = ThreadingHTTPServer((host, int(port)), handler(directory, base, files))
+    server = ThreadingHTTPServer((host, int(port)), handler(site, base))
     with contextlib.suppress(KeyboardInterrupt):
         server.serve_forever()
     return 0
