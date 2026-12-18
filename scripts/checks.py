@@ -32,17 +32,6 @@ DESCRIPTION_LIMIT = 240
 # Parts of the repository owner's name shorter than this are too common to forbid.
 MIN_TERM_LENGTH = 6
 LICENCE_LINE = "license: Apache-2.0"
-SPDX_LINE = "SPDX-License-Identifier: Apache-2.0"
-
-# Files that must carry the SPDX line in their first five lines.
-SPDX_GLOBS = (
-    "hooks/*.py",
-    "hooks/git/*",
-    "scripts/*.py",
-    "tests/*.py",
-    ".github/workflows/*.yaml",
-    "Taskfile.yaml",
-)
 
 
 def frontmatter(text: str) -> dict[str, str]:
@@ -109,7 +98,11 @@ def check_layout(root: Path) -> list[str]:
 
 
 def check_licences(root: Path) -> list[str]:
-    """The licence file exists and every file carries its licence mark."""
+    """The licence file exists and every skill names its licence.
+
+    The SPDX lines of the source files are the job of check_licence_headers.py and
+    check_licence_spdx.py.
+    """
     problems = []
     if not (root / "LICENSE").is_file():
         problems.append("LICENSE is missing")
@@ -119,15 +112,6 @@ def check_licences(root: Path) -> list[str]:
         if keys.get("license") != "Apache-2.0":
             relative = file.relative_to(root).as_posix()
             problems.append(f"{relative}: the line '{LICENCE_LINE}' is missing in the frontmatter")
-
-    for pattern in SPDX_GLOBS:
-        for file in sorted(root.glob(pattern)):
-            if not file.is_file():
-                continue
-            head = file.read_text(encoding="utf-8", errors="replace").splitlines()[:5]
-            if not any(SPDX_LINE in line for line in head):
-                relative = file.relative_to(root).as_posix()
-                problems.append(f"{relative}: the SPDX line is missing in the first five lines")
     return problems
 
 

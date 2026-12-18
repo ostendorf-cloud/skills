@@ -105,15 +105,6 @@ class Licences(unittest.TestCase):
             problems = checks.check_licences(root)
             self.assertTrue(any("frontmatter" in problem for problem in problems))
 
-    def test_a_script_without_the_spdx_line(self):
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            tree(root)
-            write(root, "scripts/bare.py", "print('no header')\n")
-            problems = checks.check_licences(root)
-            self.assertEqual(len(problems), 1)
-            self.assertIn("scripts/bare.py", problems[0])
-
     def test_a_missing_licence_file(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

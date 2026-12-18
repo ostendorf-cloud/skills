@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: Apache-2.0 -->
 <script setup lang="ts">
 // The mark of the product: three stacked bars, one for each skill of a list. The same drawing as
 // the icon of the site.
