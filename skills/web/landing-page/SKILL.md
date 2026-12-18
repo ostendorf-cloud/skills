@@ -24,7 +24,7 @@ license: Apache-2.0
 1. Hero: headline, one sentence, two buttons, a real screenshot in a window frame, light and dark.
 2. Features: icon cards in a grid.
 3. How it works: numbered steps.
-4. Self hosting and licence, with the security model in two honest sentences.
+4. Self hosting and license, with the security model in two honest sentences.
 5. Closing call to action.
 6. Footer with imprint and privacy links.
 

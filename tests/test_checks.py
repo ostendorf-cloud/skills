@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Tests of the layout and licence checks, on small trees in a temporary directory."""
+"""Tests of the layout and license checks, on small trees in a temporary directory."""
 
 import json
 import sys
@@ -15,7 +15,7 @@ import checks  # noqa: E402
 SKILL = """---
 name: {name}
 description: "Does one thing."
-{licence}---
+{license}---
 
 # {name}
 """
@@ -27,12 +27,12 @@ def write(root: Path, relative: str, text: str) -> None:
     file.write_text(text, encoding="utf-8")
 
 
-def tree(root: Path, *, listed=("./skills/git/commit",), name="commit", licence=True) -> None:
+def tree(root: Path, *, listed=("./skills/git/commit",), name="commit", license=True) -> None:
     """Writes a minimal valid repository, with the given deviations."""
     write(root, "LICENSE", "Apache License\n")
     write(root, ".claude-plugin/plugin.json", json.dumps({"skills": list(listed)}))
-    licence_line = "license: Apache-2.0\n" if licence else ""
-    write(root, "skills/git/commit/SKILL.md", SKILL.format(name=name, licence=licence_line))
+    license_line = "license: Apache-2.0\n" if license else ""
+    write(root, "skills/git/commit/SKILL.md", SKILL.format(name=name, license=license_line))
     write(root, "scripts/tool.py", "# SPDX-License-Identifier: Apache-2.0\n")
 
 
@@ -60,7 +60,7 @@ class Layout(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             tree(root)
-            write(root, "skills/commit/SKILL.md", SKILL.format(name="commit", licence=""))
+            write(root, "skills/commit/SKILL.md", SKILL.format(name="commit", license=""))
             problems = checks.check_layout(root)
         self.assertTrue(any("is not at skills/" in problem for problem in problems))
 
@@ -68,7 +68,7 @@ class Layout(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             tree(root, listed=("./skills/git/commit", "./skills/repo/commit"))
-            write(root, "skills/repo/commit/SKILL.md", SKILL.format(name="commit", licence=""))
+            write(root, "skills/repo/commit/SKILL.md", SKILL.format(name="commit", license=""))
             problems = checks.check_layout(root)
         self.assertTrue(any("the same name" in problem for problem in problems))
 
@@ -91,26 +91,26 @@ class Commits(unittest.TestCase):
         self.assertIn("cannot read the range", problems[0])
 
 
-class Licences(unittest.TestCase):
+class Licenses(unittest.TestCase):
     def test_a_valid_tree_has_no_problem(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             tree(root)
-            self.assertEqual(checks.check_licences(root), [])
+            self.assertEqual(checks.check_licenses(root), [])
 
-    def test_a_skill_without_the_licence_line(self):
+    def test_a_skill_without_the_license_line(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            tree(root, licence=False)
-            problems = checks.check_licences(root)
+            tree(root, license=False)
+            problems = checks.check_licenses(root)
             self.assertTrue(any("frontmatter" in problem for problem in problems))
 
-    def test_a_missing_licence_file(self):
+    def test_a_missing_license_file(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             tree(root)
             (root / "LICENSE").unlink()
-            self.assertIn("LICENSE is missing", checks.check_licences(root))
+            self.assertIn("LICENSE is missing", checks.check_licenses(root))
 
 
 class Size(unittest.TestCase):
@@ -146,7 +146,7 @@ class Neutral(unittest.TestCase):
             root = Path(directory)
             manifest = {"repository": "https://example.com/acme-widgets/skills"}
             write(root, ".claude-plugin/plugin.json", json.dumps(manifest))
-            write(root, "skills/git/commit/SKILL.md", SKILL.format(name="commit", licence=line))
+            write(root, "skills/git/commit/SKILL.md", SKILL.format(name="commit", license=line))
             return checks.check_neutral(root)
 
     def test_a_neutral_skill_passes(self):

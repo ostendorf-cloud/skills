@@ -9,7 +9,7 @@
 
 **Convention skills for coding agents, one short skill per topic, packaged as one Claude Code plugin**
 
-[![Licence](https://img.shields.io/badge/licence-Apache--2.0-00656e?style=flat-square&labelColor=24292f)](LICENSE)
+[![License](https://img.shields.io/badge/license-Apache--2.0-00656e?style=flat-square&labelColor=24292f)](LICENSE)
 [![CI](https://img.shields.io/github/actions/workflow/status/ostendorf-cloud/skills/check.yaml?label=CI&style=flat-square&labelColor=24292f)](https://github.com/ostendorf-cloud/skills/actions/workflows/check.yaml)
 [![Scorecard](https://img.shields.io/ossf-scorecard/github.com/ostendorf-cloud/skills?label=scorecard&style=flat-square&labelColor=24292f&color=00656e)](https://scorecard.dev/viewer/?uri=github.com/ostendorf-cloud/skills)
 
@@ -36,6 +36,6 @@ Other ways to install, such as the `skills` CLI, a copy or a link: see the [docu
 
 To change a skill, see [CONTRIBUTING.md](CONTRIBUTING.md). `task dev:docs` starts the documentation site on port 3100. `task wordmark -- <name>` writes the README wordmark of a repository.
 
-## 📄 Licence
+## 📄 License
 
 [Apache-2.0](LICENSE).

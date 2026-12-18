@@ -12,7 +12,7 @@ license: Apache-2.0
 - Patch and minor updates are grouped. A major update is its own pull request.
 - A release is taken only after it is some days old.
 - Renovate does not merge by itself.
-- A licence check compares every dependency with an allow list.
+- A license check compares every dependency with an allow list.
 
 ## Handling an update pull request
 
@@ -28,7 +28,7 @@ license: Apache-2.0
 - Merge without reading the changelog.
 - Merge a major update that the tests do not exercise, without saying so.
 - Pin a version back without a linked reason.
-- Ignore a new licence or a new maintainer of a package. Report it.
+- Ignore a new license or a new maintainer of a package. Report it.
 - Silence a failing check to get an update in.
 
 ## Check
