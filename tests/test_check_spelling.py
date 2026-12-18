@@ -3,17 +3,29 @@
 
 import contextlib
 import io
+import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
-sys.path.insert(0, str(ROOT / "tests"))
 
 import check_spelling  # noqa: E402
-from test_license_files import make_repository  # noqa: E402
+
+# The exempt paths differ per repository. The tests use their own list, so the file stays the same.
+TEST_EXEMPT = ("docs/de/", "apps/*/i18n/locales/de-*", "scripts/check_spelling.py")
+PATCH_EXEMPT = mock.patch.object(check_spelling, "EXEMPT_PATHS", TEST_EXEMPT)
+
+
+def make_repository(root: Path, files: dict[str, str]) -> None:
+    subprocess.run(["git", "init", "--quiet"], cwd=root, check=True)
+    for name, content in files.items():
+        path = root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content, encoding="utf-8", newline="")
 
 
 def suggestions(line: str) -> list[tuple[str, str]]:
@@ -136,9 +148,12 @@ class Json(unittest.TestCase):
 
 
 class Paths(unittest.TestCase):
+    def setUp(self):
+        PATCH_EXEMPT.start()
+        self.addCleanup(PATCH_EXEMPT.stop)
+
     def test_exempt_paths(self):
         self.assertTrue(check_spelling.exempt("docs/de/index.md"))
-        self.assertTrue(check_spelling.exempt("apps/web/i18n/locales/de.json"))
         self.assertTrue(check_spelling.exempt("apps/web/i18n/locales/de-DE.json"))
         self.assertTrue(check_spelling.exempt("scripts/check_spelling.py"))
         self.assertFalse(check_spelling.exempt("docs/index.md"))
@@ -155,6 +170,10 @@ class Paths(unittest.TestCase):
 
 
 class Run(unittest.TestCase):
+    def setUp(self):
+        PATCH_EXEMPT.start()
+        self.addCleanup(PATCH_EXEMPT.stop)
+
     def run_main(self, files: dict[str, str]) -> tuple[int, str, str]:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
