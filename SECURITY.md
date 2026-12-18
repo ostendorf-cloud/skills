@@ -1,5 +1,5 @@
 # Security
 
-Report a vulnerability in private: open the Security tab of this repository and choose "Report a vulnerability".
+Report a vulnerability in private by email to [security@ostendorf.cloud](mailto:security@ostendorf.cloud).
 
 Do not open a public issue for it.
