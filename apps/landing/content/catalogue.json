@@ -1,0 +1,117 @@
+{
+  "skills": 39,
+  "groups": [
+    {
+      "name": "api",
+      "count": 1,
+      "skills": [
+        "http-api"
+      ]
+    },
+    {
+      "name": "build",
+      "count": 1,
+      "skills": [
+        "container-images"
+      ]
+    },
+    {
+      "name": "data",
+      "count": 1,
+      "skills": [
+        "postgres"
+      ]
+    },
+    {
+      "name": "deploy",
+      "count": 1,
+      "skills": [
+        "helm-chart"
+      ]
+    },
+    {
+      "name": "git",
+      "count": 2,
+      "skills": [
+        "commit",
+        "pull-request"
+      ]
+    },
+    {
+      "name": "go",
+      "count": 2,
+      "skills": [
+        "go",
+        "go-testing"
+      ]
+    },
+    {
+      "name": "infra",
+      "count": 3,
+      "skills": [
+        "ansible",
+        "openbao",
+        "opentofu"
+      ]
+    },
+    {
+      "name": "meta",
+      "count": 1,
+      "skills": [
+        "write-skill"
+      ]
+    },
+    {
+      "name": "ops",
+      "count": 2,
+      "skills": [
+        "releases",
+        "service-operations"
+      ]
+    },
+    {
+      "name": "repo",
+      "count": 13,
+      "skills": [
+        "checks",
+        "code-scanning",
+        "dependency-updates",
+        "docs",
+        "duxt",
+        "github-actions",
+        "gitignore",
+        "local-dev",
+        "readme",
+        "repo-files",
+        "scripts",
+        "tasks",
+        "tooling"
+      ]
+    },
+    {
+      "name": "web",
+      "count": 11,
+      "skills": [
+        "i18n",
+        "landing-page",
+        "nuxt",
+        "seo",
+        "theming",
+        "ui-components",
+        "ui-library",
+        "ui-text",
+        "web-app",
+        "web-design",
+        "web-security"
+      ]
+    },
+    {
+      "name": "work",
+      "count": 1,
+      "skills": [
+        "grill-me"
+      ]
+    }
+  ],
+  "example": "skills/git/commit/SKILL.md"
+}

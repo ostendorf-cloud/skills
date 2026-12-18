@@ -1,8 +1,10 @@
 # SPDX-License-Identifier: Apache-2.0
-"""The catalogue pages of the documentation, generated from the front matter of the skills.
+"""The catalogue of the documentation and the data of the landing page, from the skills.
 
 One page per group lists every skill with its description. The pages exist in English and in
-German, and they are generated so that they cannot drift from the skills.
+German, and they are generated so that they cannot drift from the skills. The landing page reads
+two files from `apps/landing/content/`: the groups with their skills and counts, and the text of
+one skill, shown as it is. They are generated for the same reason.
 
 Usage:
     python scripts/catalogue.py write
@@ -14,6 +16,7 @@ would write, or when a file of the catalogue folders is not one of them.
 
 from __future__ import annotations
 
+import json
 import sys
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
@@ -29,9 +32,14 @@ ROOT = Path(__file__).resolve().parent.parent
 FOLDER = "03.catalogue"
 LANGUAGES = ("en", "de")
 
+# The data of the landing page. The example is a short skill, shown on the page as it is.
+LANDING_FOLDER = Path("apps/landing/content")
+EXAMPLE_SKILL = "git/commit"
+
 TEXTS: Mapping[str, Mapping[str, str]] = {
     "en": {
         "folder": "Catalogue",
+        "title": "Group {group}",
         "page": "The skills of the group {group}, with the description each one loads with.",
         "note": "",
         "paths": "Loads for files that match {paths}.",
@@ -41,6 +49,7 @@ TEXTS: Mapping[str, Mapping[str, str]] = {
     },
     "de": {
         "folder": "Katalog",
+        "title": "Gruppe {group}",
         "page": "Die Skills der Gruppe {group}, mit der Beschreibung, mit der jeder geladen wird.",
         "note": "Die Beschreibungen sind der englische Text der Skills.",
         "paths": "Wird für Dateien geladen, die zu {paths} passen.",
@@ -92,7 +101,7 @@ def render_page(language: str, group: str, skills: Sequence[Skill]) -> str:
     texts = TEXTS[language]
     lines = [
         "---",
-        f"title: {group}",
+        f"title: {texts['title'].format(group=group)}",
         f"description: {texts['page'].format(group=group)}",
         "icon: lucide:folder",
         "---",
@@ -112,10 +121,28 @@ def render_navigation(language: str) -> str:
     return f"title: {TEXTS[language]['folder']}\nicon: lucide:library\n"
 
 
+def render_landing_data(by_group: Mapping[str, Sequence[Skill]]) -> str:
+    """The groups with their skills and the counts, for the landing page."""
+    data = {
+        "skills": sum(len(skills) for skills in by_group.values()),
+        "groups": [
+            {"name": group, "count": len(skills), "skills": [skill.name for skill in skills]}
+            for group, skills in by_group.items()
+        ],
+        "example": f"skills/{EXAMPLE_SKILL}/SKILL.md",
+    }
+    return json.dumps(data, indent=2, ensure_ascii=False) + "\n"
+
+
 def render(root: Path) -> dict[Path, str]:
     """Every generated file below the repository root, with its text."""
     by_group = groups(read_skills(root))
-    files: dict[Path, str] = {}
+    files: dict[Path, str] = {
+        LANDING_FOLDER / "catalogue.json": render_landing_data(by_group),
+        LANDING_FOLDER / "example-skill.md": (
+            root / "skills" / EXAMPLE_SKILL / "SKILL.md"
+        ).read_text(encoding="utf-8"),
+    }
     for language in LANGUAGES:
         folder = Path("docs") / FOLDER if language == "en" else Path("docs/de") / FOLDER
         files[folder / ".navigation.yml"] = render_navigation(language)

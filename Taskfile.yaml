@@ -20,9 +20,58 @@ tasks:
       - check:docs-links
       - check:docs-test
       - check:docs-typecheck
+      - check:landing-build
+      - check:landing-e2e
+      - check:landing-i18n
+      - check:landing-lint
+      - check:landing-test
+      - check:landing-typecheck
+      - check:seo
+
+  check:landing-build:
+    desc: The landing page builds as a static site with the placeholders of its image, and the build holds the files a host needs
+    deps: [build:landing]
+    cmds:
+      - python scripts/site_build.py verify landing
+
+  check:landing-e2e:
+    desc: Browser tests of the landing page against the build, in both languages, with an accessibility scan and a test that no code block is clipped at 360 and 1440 pixels
+    deps: [build:landing, install:web-browsers]
+    cmds:
+      - pnpm --filter @skills/landing exec playwright test
+
+  check:landing-i18n:
+    desc: Both languages of the landing page have the same keys, no key is unused and no template holds fixed text
+    deps: [install:web]
+    cmds:
+      - pnpm --filter @skills/landing exec node scripts/check-i18n.ts
+
+  check:landing-lint:
+    desc: ESLint of the landing page
+    deps: [prepare:landing]
+    cmds:
+      - pnpm --filter @skills/landing exec eslint .
+
+  check:landing-test:
+    desc: Vitest tests of the settings, the head and the content of the landing page
+    deps: [install:web]
+    cmds:
+      - pnpm --filter @skills/landing exec vitest run
+
+  check:landing-typecheck:
+    desc: Type check of the landing page
+    deps: [prepare:landing]
+    cmds:
+      - pnpm --filter @skills/landing exec vue-tsc --noEmit
+
+  check:seo:
+    desc: Search engine data of both sites, built as the images build them and served in two layouts (one origin with paths, and every site at its own origin). Every listed page answers 200 and has one h1, a unique title, a description, a canonical link, alternate links for every language and x-default, Open Graph data and no placeholder
+    deps: [build:docs, build:landing]
+    cmds:
+      - python scripts/seo_check.py
 
   check:catalogue:
-    desc: The catalogue pages of the documentation are what the script writes from the skills
+    desc: The catalogue pages of the documentation and the data of the landing page are what the script writes from the skills
     cmds:
       - python scripts/catalogue.py check
 
@@ -123,7 +172,7 @@ tasks:
       - ruff check --fix .
 
   catalogue:
-    desc: Write the catalogue pages of the documentation from the skills
+    desc: Write the catalogue pages of the documentation and the data of the landing page from the skills
     cmds:
       - python scripts/catalogue.py write
 
@@ -132,6 +181,49 @@ tasks:
     run: once
     cmds:
       - pnpm install --frozen-lockfile
+
+  install:web-browsers:
+    desc: Install the browser of the end to end tests, with its system packages in CI
+    run: once
+    deps: [install:web]
+    cmds:
+      - pnpm --filter @skills/landing exec playwright install {{if .CI}}--with-deps {{end}}chromium
+
+  prepare:landing:
+    desc: Generate the types and the ESLint config of the landing page
+    run: once
+    deps: [install:web]
+    cmds:
+      - pnpm --filter @skills/landing exec nuxt prepare
+
+  build:landing:
+    desc: Build the landing page as static files in apps/landing/.output/public, with the placeholders of its image
+    run: once
+    deps: [install:web]
+    cmds:
+      - python scripts/site_build.py build landing
+
+  dev:landing:
+    desc: Start the landing page with reload on 127.0.0.1
+    deps: [install:web]
+    vars:
+      LANDING_PORT: '{{.LANDING_PORT | default "3200"}}'
+    cmds:
+      - pnpm --filter @skills/landing exec nuxt dev --host 127.0.0.1 --port {{.LANDING_PORT}}
+
+  landing:og-images:
+    desc: Draw the pictures for link previews (1200 by 630 pixels, one for each language) into apps/landing/public/og
+    deps: [install:web]
+    cmds:
+      - pnpm --filter @skills/landing exec node scripts/og-image.ts
+
+  landing:screenshots:
+    desc: Take screenshots of the landing page for review, in both languages and themes at 1440 and 360 pixels, into OUT. Serves the build
+    deps: [build:landing, install:web-browsers]
+    vars:
+      OUT: '{{.OUT | default ".tmp/screenshots"}}'
+    cmds:
+      - python scripts/landing_screenshots.py "{{.OUT}}"
 
   prepare:docs:
     desc: Generate the types and the ESLint config of the documentation site

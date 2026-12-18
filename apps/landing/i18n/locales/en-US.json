@@ -1,0 +1,92 @@
+{
+  "app": {
+    "name": "skills"
+  },
+  "a11y": {
+    "skip": "Skip to the content"
+  },
+  "preferences": {
+    "languageCurrent": "Language: {name}",
+    "theme": "Theme",
+    "themeCurrent": "Theme: {name}"
+  },
+  "theme": {
+    "system": "System",
+    "light": "Light",
+    "dark": "Dark"
+  },
+  "meta": {
+    "title": "skills: convention skills for coding agents",
+    "description": "A public collection of short agent skills, one per topic, from commits to Helm charts. Install it as a Claude Code plugin or with the skills CLI. Apache-2.0.",
+    "imageAlt": "The name skills, the headline of the page and the two commands that install the skills as a Claude Code plugin"
+  },
+  "nav": {
+    "label": "Main",
+    "home": "skills, to the top of the page",
+    "docs": "Documentation",
+    "repository": "Source repository on GitHub"
+  },
+  "hero": {
+    "title": "Convention skills for coding agents",
+    "lead": "A public collection of short skills. Each one tells a coding agent how to work on one topic, such as commits, Go code or a Helm chart.",
+    "start": "Read the documentation",
+    "source": "View the source",
+    "note": "{count} skill in the collection. Apache-2.0. | {count} skills in the collection. Apache-2.0."
+  },
+  "example": {
+    "eyebrow": "A real skill",
+    "title": "One short file per topic",
+    "intro": "This is the skill for commits, as it is in the repository. It is short on purpose, because a skill takes room in the context of the model every time it loads.",
+    "windowTitle": "The skill commit, in the repository",
+    "installTitle": "Install it as a Claude Code plugin",
+    "link": "How a skill is written"
+  },
+  "catalogue": {
+    "eyebrow": "The catalogue",
+    "title": "Grouped by topic",
+    "intro": "The skills of {count} group. Each group has a page in the documentation with the description of every skill. | The skills of {count} groups. Each group has a page in the documentation with the description of every skill.",
+    "count": "{count} skill | {count} skills",
+    "groupLink": "The group {name} in the documentation"
+  },
+  "how": {
+    "eyebrow": "How it works",
+    "title": "Install once, loaded when needed",
+    "intro": "A skill does nothing until a task asks for it.",
+    "step1": {
+      "title": "Install",
+      "text": "Add the collection as a Claude Code plugin, or install skills with the skills CLI. You can also copy or link single skills."
+    },
+    "step2": {
+      "title": "The agent matches a task",
+      "text": "The agent knows the name and the description of each installed skill. When a task fits a description, or a file fits the paths of a skill, it loads that skill."
+    },
+    "step3": {
+      "title": "The agent follows the rules",
+      "text": "The short rules of the skill steer the work on the task. They load only then, so they cost no context before."
+    },
+    "link": "Install the skills"
+  },
+  "licence": {
+    "eyebrow": "Licence",
+    "title": "Open source under Apache-2.0",
+    "text": "Use the skills, change them and share them. The skills, the checks and the sources of this site are in the repository.",
+    "sourceLink": "View the source",
+    "licenceLink": "Read the licence"
+  },
+  "footer": {
+    "label": "Footer",
+    "licence": "Open source under the Apache License 2.0.",
+    "docs": "Documentation",
+    "github": "GitHub",
+    "licenceLink": "Licence",
+    "legalLabel": "Legal",
+    "imprint": "Imprint",
+    "privacy": "Privacy",
+    "newTab": "(opens in a new tab)"
+  },
+  "error": {
+    "title": "This page does not exist",
+    "text": "The address is wrong or the page has moved.",
+    "home": "Go to the start page"
+  }
+}
