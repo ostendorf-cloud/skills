@@ -1,6 +1,6 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <script setup lang="ts">
-import { ArrowRight, Code } from '@lucide/vue'
+import { ArrowRight } from '@lucide/vue'
 import catalog from '../../content/catalog.json'
 import { installMethods } from '../../shared/install'
 
@@ -43,7 +43,7 @@ const { method, choose } = useInstallMethod()
         <a :href="links.install">{{ t('hero.start') }}<ArrowRight aria-hidden="true" /></a>
       </UiButton>
       <UiButton v-if="links.repository" as-child size="lg" variant="outline">
-        <a :href="links.repository"><Code aria-hidden="true" />{{ t('hero.source') }}</a>
+        <a :href="links.repository"><GithubMark />{{ t('hero.source') }}</a>
       </UiButton>
     </div>
   </section>
