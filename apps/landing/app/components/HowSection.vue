@@ -1,10 +1,9 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <script setup lang="ts">
-import { ArrowRight, Route } from '@lucide/vue'
+import { Route } from '@lucide/vue'
 
 // Three steps, short on purpose.
 const { t } = useI18n()
-const links = useSiteLinks()
 const steps = [
   { title: 'how.step1.title', text: 'how.step1.text' },
   { title: 'how.step2.title', text: 'how.step2.text' },
@@ -13,14 +12,8 @@ const steps = [
 </script>
 
 <template>
-  <section aria-labelledby="how" class="border-t bg-muted/40 px-4 py-20 sm:px-6 sm:py-28">
-    <SectionHeading
-      id="how"
-      :eyebrow="t('how.eyebrow')"
-      :icon="Route"
-      :title="t('how.title')"
-      :intro="t('how.intro')"
-    />
+  <section aria-labelledby="how" class="band px-4 py-20 sm:px-6 sm:py-28">
+    <SectionHeading id="how" :eyebrow="t('how.eyebrow')" :icon="Route" :title="t('how.title')" />
     <ol class="mx-auto mt-14 grid max-w-6xl gap-10 sm:grid-cols-3 lg:gap-8">
       <li v-for="(step, index) in steps" :key="step.title" class="flex flex-col gap-3">
         <span
@@ -33,10 +26,5 @@ const steps = [
         <p class="text-muted-foreground">{{ t(step.text) }}</p>
       </li>
     </ol>
-    <div v-if="links.install" :data-ss-any="links.install" class="mt-12 text-center">
-      <UiButton as-child variant="outline">
-        <a :href="links.install">{{ t('how.link') }}<ArrowRight aria-hidden="true" /></a>
-      </UiButton>
-    </div>
   </section>
 </template>

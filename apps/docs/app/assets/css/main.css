@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /*
  * The brand of the sites of this repository, the same tokens as the landing page (apps/landing/app/assets/css/landing.css):
- * calm neutral grays and one restrained accent in a cool green-blue. They override the tokens
+ * calm neutral grays and one accent in red-rose. They override the tokens
  * of the duxt layer. Keep the two files in step.
  */
 :root {
@@ -14,7 +14,7 @@
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.21 0.005 250);
 
-  --primary: oklch(0.46 0.085 205);
+  --primary: oklch(0.5 0.19 18);
   --primary-foreground: oklch(0.985 0 0);
   --secondary: oklch(0.968 0.003 250);
   --secondary-foreground: oklch(0.27 0.005 250);
@@ -26,16 +26,16 @@
 
   --border: oklch(0.92 0.003 250);
   --input: oklch(0.62 0.01 250);
-  --ring: oklch(0.46 0.085 205);
+  --ring: oklch(0.5 0.19 18);
 
   --sidebar: oklch(0.985 0.002 250);
   --sidebar-foreground: oklch(0.27 0.005 250);
-  --sidebar-primary: oklch(0.46 0.085 205);
+  --sidebar-primary: oklch(0.5 0.19 18);
   --sidebar-primary-foreground: oklch(0.985 0 0);
   --sidebar-accent: oklch(0.955 0.004 250);
   --sidebar-accent-foreground: oklch(0.21 0.005 250);
   --sidebar-border: oklch(0.92 0.003 250);
-  --sidebar-ring: oklch(0.46 0.085 205);
+  --sidebar-ring: oklch(0.5 0.19 18);
 }
 
 .dark {
@@ -46,7 +46,7 @@
   --popover: oklch(0.22 0.005 250);
   --popover-foreground: oklch(0.96 0.003 250);
 
-  --primary: oklch(0.78 0.1 195);
+  --primary: oklch(0.76 0.13 15);
   --primary-foreground: oklch(0.17 0.01 250);
   --secondary: oklch(0.26 0.005 250);
   --secondary-foreground: oklch(0.96 0.003 250);
@@ -58,14 +58,47 @@
 
   --border: oklch(0.3 0.005 250);
   --input: oklch(0.56 0.01 250);
-  --ring: oklch(0.78 0.1 195);
+  --ring: oklch(0.76 0.13 15);
 
   --sidebar: oklch(0.2 0.005 250);
   --sidebar-foreground: oklch(0.96 0.003 250);
-  --sidebar-primary: oklch(0.78 0.1 195);
+  --sidebar-primary: oklch(0.76 0.13 15);
   --sidebar-primary-foreground: oklch(0.17 0.01 250);
   --sidebar-accent: oklch(0.3 0.006 250);
   --sidebar-accent-foreground: oklch(0.96 0.003 250);
   --sidebar-border: oklch(0.3 0.005 250);
-  --sidebar-ring: oklch(0.78 0.1 195);
+  --sidebar-ring: oklch(0.76 0.13 15);
+}
+
+/*
+ * A table of five columns or more is a feature matrix (the page "Comparison"). It is wider than
+ * the text column, so it scrolls sideways with the feature names pinned on the left. A row whose
+ * first cell is only bold text is a group header. The mark of a cell is the bold word at its start.
+ */
+.typeset-scroll:has(th:nth-child(5)) table {
+  min-width: 60rem;
+  table-layout: fixed;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+.typeset-scroll:has(th:nth-child(5)) th:first-child,
+.typeset-scroll:has(th:nth-child(5)) td:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 3;
+  width: 9.5rem;
+  background-color: var(--background);
+}
+
+.typeset-scroll:has(th:nth-child(5)) tr:has(td:first-child > strong:only-child) td {
+  background-color: var(--muted);
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.typeset-scroll:has(th:nth-child(5)) td strong:first-child {
+  color: var(--foreground);
 }

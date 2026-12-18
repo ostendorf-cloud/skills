@@ -10,8 +10,22 @@ const catalog = JSON.parse(
 ) as { skills: number; groups: { name: string; count: number }[] }
 
 const locales = [
-  { code: 'en-US', heading: /Convention skills for coding agents/, docs: 'Documentation', language: /^Language/ },
-  { code: 'de-DE', heading: /Konventions-Skills für Coding-Agenten/, docs: 'Dokumentation', language: /^Sprache/ },
+  {
+    code: 'en-US',
+    heading: /Conventions for coding agents/,
+    docs: 'Documentation',
+    language: /^Language/,
+    cli: 'skills CLI',
+    compare: 'Next to what you might use instead',
+  },
+  {
+    code: 'de-DE',
+    heading: /Konventionen für Coding-Agenten/,
+    docs: 'Dokumentation',
+    language: /^Sprache/,
+    cli: 'skills CLI',
+    compare: 'Neben dem, was du stattdessen nehmen könntest',
+  },
 ]
 
 for (const locale of locales) {
@@ -20,9 +34,35 @@ for (const locale of locales) {
       await page.goto(`/${locale.code}`)
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(locale.heading)
       await expect(page.getByText('name: commit')).toBeVisible()
-      await expect(page.getByText('claude plugin install ostendorf-cloud-skills@ostendorf-cloud-skills')).toBeVisible()
+      await expect(
+        page.getByText('claude plugin install ostendorf-cloud-skills@ostendorf-cloud-skills').first(),
+      ).toBeVisible()
       const result = await new AxeBuilder({ page }).analyze()
       expect(result.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([])
+    })
+
+    test('switches the way to install and keeps the choice', async ({ page }) => {
+      await page.goto(`/${locale.code}`)
+      await expect(async () => {
+        await page.getByRole('tab', { name: locale.cli }).click()
+        await expect(page.getByRole('tab', { name: locale.cli })).toHaveAttribute('aria-selected', 'true', {
+          timeout: 1000,
+        })
+      }).toPass({ timeout: 15_000 })
+      await expect(page.getByText('npx skills add ostendorf-cloud/skills')).toHaveCount(1)
+      await page.reload()
+      await expect(page.getByRole('tab', { name: locale.cli })).toHaveAttribute('aria-selected', 'true')
+      await expect(page.getByText('npx skills add ostendorf-cloud/skills')).toHaveCount(1)
+    })
+
+    test('links to the comparison page of the documentation in the language of the page', async ({ page }) => {
+      await page.goto(`/${locale.code}`)
+      await expect(page.getByRole('heading', { level: 2, name: locale.compare })).toBeVisible()
+      const prefix = locale.code === 'en-US' ? '' : `/${locale.code}`
+      await expect(page.locator('a[href$="/getting-started/compare"]')).toHaveAttribute(
+        'href',
+        `https://docs.example.com${prefix}/getting-started/compare`,
+      )
     })
 
     test('lists every group of the repository with its count', async ({ page }) => {
@@ -34,7 +74,7 @@ for (const locale of locales) {
       for (const group of catalog.groups) {
         await expect(cards.filter({ hasText: group.name }).first()).toContainText(String(group.count))
       }
-      await expect(page.getByText(new RegExp(`^${catalog.skills} skills? in`, 'i'))).toBeVisible()
+      await expect(page.locator('p', { hasText: new RegExp(`^\\s*${catalog.skills} skills? · Apache`, 'i') })).toBeVisible()
     })
 
     test('has the header in the order of the skill', async ({ page }) => {

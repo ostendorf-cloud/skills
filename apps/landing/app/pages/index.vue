@@ -27,9 +27,10 @@ useHead(() =>
 <template>
   <div>
     <HeroSection />
+    <HowSection />
     <ExampleSection />
     <CatalogSection />
-    <HowSection />
+    <CompareSection />
     <LicenseSection />
   </div>
 </template>

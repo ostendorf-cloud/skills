@@ -11,7 +11,7 @@ const links = useSiteLinks()
 </script>
 
 <template>
-  <section aria-labelledby="catalog" class="border-t px-4 py-20 sm:px-6 sm:py-28">
+  <section aria-labelledby="catalog" class="band px-4 py-20 sm:px-6 sm:py-28">
     <SectionHeading
       id="catalog"
       :eyebrow="t('catalog.eyebrow')"

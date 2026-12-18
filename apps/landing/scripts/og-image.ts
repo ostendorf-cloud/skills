@@ -19,7 +19,7 @@ const localeDir = fileURLToPath(new URL('../i18n/locales', import.meta.url))
 // The colors of the light theme of the page. This script is the only place besides the token file.
 const background = '#ffffff'
 const foreground = '#1d2024'
-const accent = '#00656e'
+const accent = '#b61537'
 const muted = '#5c6670'
 const panel = '#f1f3f5'
 
@@ -54,8 +54,12 @@ function svg(title: string): string {
     .map((text, i) => `<text x="104" y="${450 + i * 38}" font-family="Menlo, Consolas, monospace" font-size="24" fill="${foreground}">${escape(text)}</text>`)
     .join('')
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${ogWidth}" height="${ogHeight}" viewBox="0 0 ${ogWidth} ${ogHeight}" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+<defs>
+<radialGradient id="glow" cx="0.15" cy="0" r="0.8"><stop offset="0" stop-color="${accent}" stop-opacity="0.2"/><stop offset="1" stop-color="${accent}" stop-opacity="0"/></radialGradient>
+</defs>
 <rect width="${ogWidth}" height="${ogHeight}" fill="${background}"/>
-<rect x="72" y="64" width="36" height="36" rx="8" fill="none" stroke="${accent}" stroke-width="4"/>
+<rect width="${ogWidth}" height="${ogHeight}" fill="url(#glow)"/>
+<g transform="translate(68 56) scale(1.5)" fill="none" stroke="${accent}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h10l6 6v16a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><path d="M19 4v6h6"/><path d="M11.5 19l3 3 6-6.5"/></g>
 <text x="124" y="92" font-size="32" font-weight="700" fill="${accent}">skills</text>
 ${titleLines}
 <rect x="72" y="396" width="1056" height="136" rx="16" fill="${panel}"/>
