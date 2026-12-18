@@ -11,10 +11,20 @@ license: Apache-2.0
 
 - User documentation lives in `docs/`, built as a site (skill `duxt`).
 - Sections: Getting started, Guides, Concepts, Reference, Operations.
-- A guide is one task, named by the task.
-- Concepts explain how it works. Reference lists settings, errors, commands and the API.
+- Reference lists settings, errors, commands and the API.
 - Every setting has name, type, default and an example.
 - Every command and example was run.
+
+## Guide
+
+- One task, named by the task.
+- Form, in this order: one sentence on what runs at the end, what you need, numbered steps, how you see it worked, what comes next.
+- A step starts with a verb and has one command.
+
+## Concept page
+
+- First a concrete case with real values, then the rule behind it, then the limits.
+- A diagram only when a flow has more than three participants.
 
 ## README
 
@@ -31,17 +41,13 @@ license: Apache-2.0
 
 ## Wording
 
-- Short full sentences. Active voice. Present tense.
-- American English spelling in English pages: color, organize, license.
-- One term per thing, the same one as in the interface.
-- A step starts with a verb. One action per step.
-- Address the reader as "you".
+- Text follows skill `writing`.
+- A thing has the name it has in the interface.
 
 ## Never
 
 - Documentation of a feature that does not exist yet.
 - A screenshot where text does it.
-- "simply", "just", "easy", hype words, exclamation marks.
 - A second page that explains the same thing. Link instead.
 - A real host, name, token or address in an example. Use `example.com`.
 

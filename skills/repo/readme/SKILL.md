@@ -27,12 +27,12 @@ license: Apache-2.0
 
 ## Headings
 
-- Every `##` starts with one emoji: ✨ What it is or features, 🚧 Status, 📦 Install, 🚀 Quick start, 📚 Documentation, 🛠️ Development, 🤝 Contributing, 🔒 Security, 📄 License.
+- Every `##` starts with one emoji: ✨ What it is or features, 🚧 Status, 📦 Install, 🚀 Quick start, 📚 Documentation, 🛠️ Development, 🤝 Contributing, 🔒 Security, 📄 License. <!-- wording-ok: heading emojis -->
 - Another section: one fitting emoji, the same everywhere.
 
 ## Body
 
-- The README speaks to the user of the product.
+- The README speaks to the user of the product. Text follows skill `writing`.
 - What it is and why to use it, also against known alternatives, and where they win.
 - What the user needs.
 - A quick start of at most ten lines to a first result with the released artifact.
@@ -43,7 +43,7 @@ license: Apache-2.0
 ## Never
 
 - A badge without a target, or an image that does not load.
-- An emoji anywhere in repository text but a `##` heading of a README.
+- An emoji outside head and `##` headings.
 - HTML beyond the head.
 - A hand-drawn wordmark.
 

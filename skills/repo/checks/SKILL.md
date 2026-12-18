@@ -16,6 +16,7 @@ license: Apache-2.0
 - A check prints what is wrong and where, then exits non-zero.
 - Every repository has the checks `commit-subjects` (Conventional Commit subject), `commit-signoff` (a `Signed-off-by` line) and `commit-signatures` (GitHub reports the commit as verified), each for every commit of a pull request, plus `license-headers` (every source file carries an SPDX line, skill `repo-files`) and `license-spdx` (that identifier is the license in `LICENSE`).
 - Every repository has the check `spelling`: English text uses American spelling. The script `scripts/check_spelling.py` is the same everywhere, only its exempt paths differ. It has no fix mode.
+- Every repository has the check `wording`: prose has none of the patterns of skill `writing` that a script finds. `scripts/check_wording.py`, kept like the spelling script.
 - A private repository without `LICENSE` has no license checks.
 - The fixing task `fix:license-headers` adds the missing headers.
 

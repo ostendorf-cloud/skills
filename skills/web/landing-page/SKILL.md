@@ -1,6 +1,6 @@
 ---
 name: landing-page
-description: "Rules for the public landing page of a product: header, sections, run-time links and legal addresses, truthful content. Use when building or changing a landing page."
+description: "Rules for the public landing page of a product: own mark and accent, header, sections, install switch, run-time links and legal addresses, truthful content. Use when building or changing a landing page."
 paths: "**/landing/**"
 license: Apache-2.0
 ---
@@ -9,45 +9,46 @@ license: Apache-2.0
 
 ## Build
 
-- Own app, prerendered to HTML. The shared UI library and the tokens of the product. No second UI library.
-- Locale, light, dark and system: skills `i18n` and `theming`, controls included.
-- Aim for a calm accent, tight headlines, eyebrow labels and a window around the product picture.
-- Every statement is true according to the documentation.
+- Own app, prerendered to HTML, on the shared UI library only.
+- Locale and color mode: skills `i18n` and `theming`, controls included.
+- Own mark and own accent color per product, never borrowed from another.
+- A background with depth (grid, glow or pattern) in pure CSS or SVG, with checked contrast and `prefers-reduced-motion` respected.
+- Tight headlines and eyebrow labels.
+- Text follows skill `writing`.
 
 ## Header
 
-- Product name on the left.
-- Top right in this order: documentation link, language control, color mode control, repository as an icon link.
+- Left: the product name.
+- Right, in order: documentation link, language control, color mode control, repository link as the mark of its forge, not a code symbol.
 
 ## Sections, in order
 
-1. Hero: headline, one sentence, two buttons, a real screenshot in a window frame, light and dark.
-2. Features: icon cards in a grid.
+1. Hero: headline, one sentence, install or run switch, two buttons (documentation, then repository), a real screenshot in a window frame.
+2. Features: icon cards.
 3. How it works: numbered steps.
-4. Self hosting and license, with the security model in two honest sentences.
-5. Closing call to action.
-6. Footer with imprint and privacy links.
+4. Comparison: a link only. The table is a docs page with sources and a checked-on date.
+5. Self hosting and license, with the security model in two sentences.
+6. Closing call to action.
+7. Footer with the legal links.
 
-- The main button goes to the documentation, the second to the repository.
-- A planned hosted service is a modest note, no date, price or form.
+- A switch lists only ways that exist. An example with variants gets a switch too.
+- A planned hosted service: a note without date, price or form.
 
 ## Settings
 
-- Links and legal addresses are run-time settings. Build values are the defaults.
-- A legal link is absent when its address is empty.
+- Links and legal addresses are run-time settings. An empty legal address shows no link.
 - Canonical links, sitemap and `robots.txt` stay build-time.
 
 ## Never
 
 - Invented numbers, customers, testimonials or prices.
-- Tracking, an external font, a CDN, a request to another origin.
-- A script or style injected at run time that needs `unsafe-inline`.
+- A request to another origin.
+- A script or style that needs `unsafe-inline`.
 - A hand-drawn mock-up in place of a screenshot.
 - Layout shift from images or late settings.
 
 ## Check
 
-- Both locales, both modes, 1440px and 360px: render and look.
-- The accessibility scan has no finding.
-- The page loads without a policy violation.
-- Links point where the settings say, with and without legal addresses.
+- Render both locales and modes at 1440px and 360px, and look.
+- No accessibility finding, no policy violation.
+- Links follow the settings, with and without legal addresses.
