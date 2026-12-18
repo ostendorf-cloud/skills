@@ -13,6 +13,7 @@ tasks:
       - check:size
       - check:neutral
       - check:spelling
+      - check:wording
       - check:lint
       - check:test
       - check:commit-signatures
@@ -155,6 +156,11 @@ tasks:
     desc: English text uses American spelling. A line with spelling-ok and a reason is exempt, the paths in scripts/check_spelling.py are not read
     cmds:
       - python scripts/check_spelling.py
+
+  check:wording:
+    desc: Markdown and locale files have none of the patterns of generated prose that a script finds, in English and German. A line with wording-ok and a reason is exempt, the paths in scripts/check_wording.py are not read
+    cmds:
+      - python scripts/check_wording.py
 
   check:lint:
     desc: Lint and format check of the Python code
