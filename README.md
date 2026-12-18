@@ -9,6 +9,7 @@
 
 **Convention skills for coding agents, one short skill per topic, packaged as one Claude Code plugin**
 
+[![Release](https://img.shields.io/github/v/release/ostendorf-cloud/skills?style=flat-square&labelColor=24292f&color=00656e)](https://github.com/ostendorf-cloud/skills/releases/latest)
 [![License](https://img.shields.io/badge/license-Apache--2.0-00656e?style=flat-square&labelColor=24292f)](LICENSE)
 [![CI](https://img.shields.io/github/actions/workflow/status/ostendorf-cloud/skills/check.yaml?label=CI&style=flat-square&labelColor=24292f)](https://github.com/ostendorf-cloud/skills/actions/workflows/check.yaml)
 [![Scorecard](https://img.shields.io/ossf-scorecard/github.com/ostendorf-cloud/skills?label=scorecard&style=flat-square&labelColor=24292f&color=00656e)](https://scorecard.dev/viewer/?uri=github.com/ostendorf-cloud/skills)

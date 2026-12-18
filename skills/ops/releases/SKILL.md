@@ -13,8 +13,8 @@ license: Apache-2.0
 - `release-me` opens and updates a release pull request with version and changelog.
 - The user merges the release pull request. That merge is the approval. The next workflow run tags and releases it.
 - The workflow runs on `push` to the default branch and on `pull_request` with `labeled` and `unlabeled`. A label run handles only release pull requests of the repository itself.
-- The job mints a GitHub App token and checks out with it, with `fetch-depth: 0`. A label run checks out the base branch.
-- The job has `contents: write`, `pull-requests: write` and `issues: write`.
+- The job mints a GitHub App token and checks out with it, with `fetch-depth: 0` and `persist-credentials: false`. A label run checks out the base branch.
+- The App token has `contents: write`, `pull-requests: write` and `issues: write`. The job keeps `contents: read`.
 - A step that builds or publishes runs only when the action output `tags` is not empty.
 - The tag builds one image per component, tagged with the full version without `v`.
 - Every image is signed and has an SBOM attached.
