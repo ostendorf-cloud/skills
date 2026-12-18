@@ -1,0 +1,173 @@
+{
+  "checked": "2026-12-18",
+  "tools": [
+    {
+      "id": "skills",
+      "name": { "en-US": "skills (this collection)", "de-DE": "skills (diese Sammlung)" },
+      "sources": [
+        "https://github.com/ostendorf-cloud/skills",
+        "https://github.com/ostendorf-cloud/skills/blob/main/docs/01.getting-started/1.what-are-skills.md"
+      ]
+    },
+    {
+      "id": "claudemd",
+      "name": { "en-US": "CLAUDE.md or AGENTS.md", "de-DE": "CLAUDE.md oder AGENTS.md" },
+      "sources": ["https://code.claude.com/docs/en/memory", "https://agents.md"]
+    },
+    {
+      "id": "anthropic",
+      "name": { "en-US": "anthropics/skills", "de-DE": "anthropics/skills" },
+      "sources": ["https://github.com/anthropics/skills", "https://code.claude.com/docs/en/skills"]
+    },
+    {
+      "id": "superpowers",
+      "name": { "en-US": "obra/superpowers", "de-DE": "obra/superpowers" },
+      "sources": ["https://github.com/obra/superpowers", "https://code.claude.com/docs/en/skills"]
+    }
+  ],
+  "rows": [
+    {
+      "id": "purpose",
+      "landing": true,
+      "label": { "en-US": "What it holds", "de-DE": "Was drinsteht" },
+      "cells": {
+        "skills": {
+          "en-US": "Conventions per topic: commits, pull requests, Go, Helm, Postgres and more",
+          "de-DE": "Konventionen pro Thema: Commits, Pull Requests, Go, Helm, Postgres und mehr"
+        },
+        "claudemd": {
+          "en-US": "Whatever you write: the commands, layout and rules of your project",
+          "de-DE": "Was du hineinschreibst: Befehle, Aufbau und Regeln deines Projekts"
+        },
+        "anthropic": {
+          "en-US": "Example skills and document skills for docx, pdf, pptx and xlsx",
+          "de-DE": "Beispiel-Skills und Dokument-Skills für docx, pdf, pptx und xlsx"
+        },
+        "superpowers": {
+          "en-US": "A development workflow: test-driven development, debugging, plans, code review",
+          "de-DE": "Ein Entwicklungs-Workflow: testgetriebene Entwicklung, Debugging, Pläne, Code-Review"
+        }
+      }
+    },
+    {
+      "id": "loading",
+      "landing": true,
+      "label": { "en-US": "When it enters the context", "de-DE": "Wann es in den Kontext kommt" },
+      "cells": {
+        "skills": {
+          "en-US": "The description is always there, the body loads when a task or a file path matches",
+          "de-DE": "Die Beschreibung ist immer da, der Rumpf lädt, wenn eine Aufgabe oder ein Dateipfad passt"
+        },
+        "claudemd": {
+          "en-US": "Read at the start of every session. A rule with `paths` loads when matching files open",
+          "de-DE": "Wird zu Beginn jeder Sitzung gelesen. Eine Regel mit `paths` lädt, wenn passende Dateien geöffnet werden"
+        },
+        "anthropic": {
+          "en-US": "As for any skill: the description is in context, the body loads when used",
+          "de-DE": "Wie bei jedem Skill: die Beschreibung ist im Kontext, der Rumpf lädt bei Gebrauch"
+        },
+        "superpowers": {
+          "en-US": "As for any skill: the description is in context, the body loads when used",
+          "de-DE": "Wie bei jedem Skill: die Beschreibung ist im Kontext, der Rumpf lädt bei Gebrauch"
+        }
+      }
+    },
+    {
+      "id": "size",
+      "landing": true,
+      "label": { "en-US": "Size limit", "de-DE": "Größenlimit" },
+      "cells": {
+        "skills": {
+          "en-US": "Body of at most 300 words and description of at most 240 characters, checked in CI",
+          "de-DE": "Rumpf höchstens 300 Wörter und Beschreibung höchstens 240 Zeichen, in der CI geprüft"
+        },
+        "claudemd": {
+          "en-US": "Target under 200 lines per file, a recommendation of the documentation",
+          "de-DE": "Ziel unter 200 Zeilen pro Datei, eine Empfehlung der Dokumentation"
+        },
+        "anthropic": { "en-US": "Not documented", "de-DE": "Nicht dokumentiert" },
+        "superpowers": { "en-US": "Not documented", "de-DE": "Nicht dokumentiert" }
+      }
+    },
+    {
+      "id": "install",
+      "landing": false,
+      "label": { "en-US": "Install in Claude Code", "de-DE": "Installation in Claude Code" },
+      "cells": {
+        "skills": {
+          "en-US": "`claude plugin marketplace add ostendorf-cloud/skills`, then `claude plugin install ostendorf-cloud-skills@ostendorf-cloud-skills`",
+          "de-DE": "`claude plugin marketplace add ostendorf-cloud/skills`, dann `claude plugin install ostendorf-cloud-skills@ostendorf-cloud-skills`"
+        },
+        "claudemd": {
+          "en-US": "No install: create the file in your repository",
+          "de-DE": "Keine Installation: Lege die Datei in deinem Repository an"
+        },
+        "anthropic": {
+          "en-US": "`/plugin marketplace add anthropics/skills`, then `/plugin install document-skills@anthropic-agent-skills`",
+          "de-DE": "`/plugin marketplace add anthropics/skills`, dann `/plugin install document-skills@anthropic-agent-skills`"
+        },
+        "superpowers": {
+          "en-US": "`/plugin install superpowers@claude-plugins-official`",
+          "de-DE": "`/plugin install superpowers@claude-plugins-official`"
+        }
+      }
+    },
+    {
+      "id": "agents",
+      "landing": false,
+      "label": { "en-US": "Other agents", "de-DE": "Andere Agenten" },
+      "cells": {
+        "skills": {
+          "en-US": "Not documented. The skills CLI and a copy into `.claude/skills` are documented for Claude Code",
+          "de-DE": "Nicht dokumentiert. Die skills CLI und eine Kopie nach `.claude/skills` sind für Claude Code dokumentiert"
+        },
+        "claudemd": {
+          "en-US": "AGENTS.md is read by Codex, Cursor, Gemini CLI, Aider, Zed and others. Claude Code can read it in place of CLAUDE.md",
+          "de-DE": "AGENTS.md lesen Codex, Cursor, Gemini CLI, Aider, Zed und weitere. Claude Code kann es anstelle von CLAUDE.md lesen"
+        },
+        "anthropic": {
+          "en-US": "Also available on Claude.ai paid plans and through the Claude API",
+          "de-DE": "Auch in den bezahlten Tarifen von Claude.ai und über die Claude API verfügbar"
+        },
+        "superpowers": { "en-US": "Not checked", "de-DE": "Nicht geprüft" }
+      }
+    },
+    {
+      "id": "license",
+      "landing": true,
+      "label": { "en-US": "License", "de-DE": "Lizenz" },
+      "cells": {
+        "skills": { "en-US": "Apache-2.0", "de-DE": "Apache-2.0" },
+        "claudemd": { "en-US": "Your own file", "de-DE": "Deine eigene Datei" },
+        "anthropic": {
+          "en-US": "Apache-2.0 for many skills, no single license named for the repository",
+          "de-DE": "Apache-2.0 bei vielen Skills, keine einzelne Lizenz für das Repository genannt"
+        },
+        "superpowers": { "en-US": "MIT", "de-DE": "MIT" }
+      }
+    },
+    {
+      "id": "choose",
+      "landing": true,
+      "label": { "en-US": "Choose it when", "de-DE": "Nimm es, wenn" },
+      "cells": {
+        "skills": {
+          "en-US": "You want the same conventions in many repositories, loaded only when a topic comes up",
+          "de-DE": "du in vielen Repositories dieselben Konventionen willst, geladen erst, wenn ein Thema ansteht"
+        },
+        "claudemd": {
+          "en-US": "The rules belong to one project, or you use several agents",
+          "de-DE": "die Regeln zu einem Projekt gehören oder du mehrere Agenten nutzt"
+        },
+        "anthropic": {
+          "en-US": "You work with Word, PDF, slide or sheet files, or want examples of how a skill is built",
+          "de-DE": "du mit Word-, PDF-, Folien- oder Tabellendateien arbeitest oder Beispiele für den Aufbau eines Skills suchst"
+        },
+        "superpowers": {
+          "en-US": "You want one workflow from idea to code review and not conventions per topic",
+          "de-DE": "du einen Workflow von der Idee bis zum Code-Review willst und keine Konventionen pro Thema"
+        }
+      }
+    }
+  ]
+}

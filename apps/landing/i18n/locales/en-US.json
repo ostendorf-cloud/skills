@@ -16,8 +16,8 @@
     "dark": "Dark"
   },
   "meta": {
-    "title": "skills: convention skills for coding agents",
-    "description": "A public collection of short agent skills, one per topic, from commits to Helm charts. Install it as a Claude Code plugin or with the skills CLI. Apache-2.0.",
+    "title": "skills: conventions for coding agents",
+    "description": "Short convention skills for coding agents, one per topic, from commits to Helm charts. Install them as a Claude Code plugin or with the skills CLI. Apache-2.0.",
     "imageAlt": "The name skills, the headline of the page and the two commands that install the skills as a Claude Code plugin"
   },
   "nav": {
@@ -27,49 +27,91 @@
     "repository": "Source repository on GitHub"
   },
   "hero": {
-    "title": "Convention skills for coding agents",
-    "lead": "A public collection of short skills. Each one tells a coding agent how to work on one topic, such as commits, Go code or a Helm chart.",
-    "start": "Read the documentation",
-    "source": "View the source",
-    "note": "{count} skill in the collection. Apache-2.0. | {count} skills in the collection. Apache-2.0."
+    "badge": "{count} skill · Apache-2.0 | {count} skills · Apache-2.0",
+    "title": "Conventions for coding agents, one skill per topic",
+    "lead": "{count} skills for commits, pull requests, Go, Helm, Postgres and more. A skill loads when the task matches it, so the others cost no context.",
+    "start": "All ways to install",
+    "source": "View the source"
+  },
+  "install": {
+    "label": "Way to install",
+    "plugin": {
+      "tab": "Plugin",
+      "title": "Claude Code plugin",
+      "note": "For you, in every project. Updates run by themselves when you turn them on."
+    },
+    "repository": {
+      "tab": "Repository",
+      "title": "Plugin for a repository",
+      "note": "Writes .claude/settings.json. Commit it, and each collaborator runs the install command once per clone."
+    },
+    "cli": {
+      "tab": "skills CLI",
+      "title": "skills CLI",
+      "note": "Needs Node.js 22.20 or newer. Add -g to install into your user directory. Update with npx skills update."
+    },
+    "copy": {
+      "tab": "Copy",
+      "title": "Copy one skill",
+      "note": "Claude Code reads a skill from .claude/skills. Repeat the copy after every change in the repository."
+    },
+    "link": {
+      "tab": "Link",
+      "title": "Link one skill",
+      "note": "A symbolic link stays current with git pull in your clone."
+    }
+  },
+  "copy": {
+    "label": "Copy the commands: {name}",
+    "done": "Copied"
+  },
+  "how": {
+    "eyebrow": "How it works",
+    "title": "What happens after the install",
+    "step1": {
+      "title": "Only the names load",
+      "text": "The agent holds the name and the description of each skill. The text of a skill stays out of the context."
+    },
+    "step2": {
+      "title": "A task matches",
+      "text": "The task fits a description, or a file fits the paths of a skill. The agent loads the body of that skill."
+    },
+    "step3": {
+      "title": "The agent follows it",
+      "text": "A body has at most 300 words. It stays in the conversation once loaded."
+    }
   },
   "example": {
     "eyebrow": "A real skill",
-    "title": "One short file per topic",
-    "intro": "This is the skill for commits, as it is in the repository. It is short on purpose, because a skill takes room in the context of the model every time it loads.",
+    "title": "The commit skill, as it is in the repository",
+    "intro": "It is short because a skill takes room in the context each time it loads.",
     "windowTitle": "The skill commit, in the repository",
-    "installTitle": "Install it as a Claude Code plugin",
     "link": "How a skill is written"
   },
   "catalog": {
     "eyebrow": "The catalog",
     "title": "Grouped by topic",
-    "intro": "The skills of {count} group. Each group has a page in the documentation with the description of every skill. | The skills of {count} groups. Each group has a page in the documentation with the description of every skill.",
+    "intro": "{count} group. It has a page in the documentation with the description of every skill. | {count} groups. Each has a page in the documentation with the description of every skill.",
     "count": "{count} skill | {count} skills",
     "groupLink": "The group {name} in the documentation"
   },
-  "how": {
-    "eyebrow": "How it works",
-    "title": "Install once, loaded when needed",
-    "intro": "A skill does nothing until a task asks for it.",
-    "step1": {
-      "title": "Install",
-      "text": "Add the collection as a Claude Code plugin, or install skills with the skills CLI. You can also copy or link single skills."
-    },
-    "step2": {
-      "title": "The agent matches a task",
-      "text": "The agent knows the name and the description of each installed skill. When a task fits a description, or a file fits the paths of a skill, it loads that skill."
-    },
-    "step3": {
-      "title": "The agent follows the rules",
-      "text": "The short rules of the skill steer the work on the task. They load only then, so they cost no context before."
-    },
-    "link": "Install the skills"
+  "compare": {
+    "eyebrow": "Comparison",
+    "title": "Next to what you might use instead",
+    "intro": "A hand-written file, the skills of Anthropic, another collection. A cell says only what the documentation of that tool says.",
+    "caption": "This collection next to three alternatives",
+    "aspect": "Aspect",
+    "checked": "Checked on {date}.",
+    "link": "Full table with sources",
+    "notTitle": "When this is not for you",
+    "not1": "Your agent does not read SKILL.md files. The ways to install documented here are for Claude Code.",
+    "not2": "The rules belong to one project. Its commands, layout and names go into its CLAUDE.md or AGENTS.md.",
+    "not3": "You disagree with the conventions. They are opinionated, for example signed commits with a sign-off. Copy the skills you want and change them."
   },
   "license": {
     "eyebrow": "License",
-    "title": "Open source under Apache-2.0",
-    "text": "Use the skills, change them and share them. The skills, the checks and the sources of this site are in the repository.",
+    "title": "Apache-2.0",
+    "text": "Use, change and share the skills. The checks and the source of this site are in the repository too.",
     "sourceLink": "View the source",
     "licenseLink": "Read the license"
   },

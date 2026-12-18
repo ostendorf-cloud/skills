@@ -20,6 +20,7 @@ export function useSiteLinks() {
       docs: docsLink(settings, locale.value),
       start: docsLink(settings, locale.value, '/getting-started/what-are-skills'),
       install: docsLink(settings, locale.value, '/getting-started/install'),
+      compare: docsLink(settings, locale.value, '/getting-started/compare'),
       write: docsLink(settings, locale.value, '/guides/write-a-skill'),
       group: (name: string) => docsLink(settings, locale.value, `/catalog/${name}`),
       repository,

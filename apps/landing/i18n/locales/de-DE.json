@@ -16,8 +16,8 @@
     "dark": "Dunkel"
   },
   "meta": {
-    "title": "skills: Konventions-Skills für Coding-Agenten",
-    "description": "Eine öffentliche Sammlung kurzer Agent-Skills, einer pro Thema, von Commits bis Helm-Charts. Installiere sie als Claude-Code-Plugin oder mit der skills CLI. Apache-2.0.",
+    "title": "skills: Konventionen für Coding-Agenten",
+    "description": "Kurze Konventions-Skills für Coding-Agenten, einer pro Thema, von Commits bis Helm-Charts. Installiere sie als Claude-Code-Plugin oder mit der skills CLI. Apache-2.0.",
     "imageAlt": "Der Name skills, die Überschrift der Seite und die zwei Befehle, die die Skills als Claude-Code-Plugin installieren"
   },
   "nav": {
@@ -27,49 +27,91 @@
     "repository": "Quellcode auf GitHub"
   },
   "hero": {
-    "title": "Konventions-Skills für Coding-Agenten",
-    "lead": "Eine öffentliche Sammlung kurzer Skills. Jeder sagt einem Coding-Agenten, wie er bei einem Thema arbeitet, zum Beispiel bei Commits, Go-Code oder einem Helm-Chart.",
-    "start": "Dokumentation lesen",
-    "source": "Quellcode ansehen",
-    "note": "{count} Skill in der Sammlung. Apache-2.0. | {count} Skills in der Sammlung. Apache-2.0."
+    "badge": "{count} Skill · Apache-2.0 | {count} Skills · Apache-2.0",
+    "title": "Konventionen für Coding-Agenten, ein Skill pro Thema",
+    "lead": "{count} Skills für Commits, Pull Requests, Go, Helm, Postgres und mehr. Ein Skill lädt, wenn die Aufgabe zu ihm passt. Die anderen kosten keinen Kontext.",
+    "start": "Alle Installationswege",
+    "source": "Quellcode ansehen"
+  },
+  "install": {
+    "label": "Installationsweg",
+    "plugin": {
+      "tab": "Plugin",
+      "title": "Claude-Code-Plugin",
+      "note": "Für dich, in jedem Projekt. Updates laufen von selbst, wenn du sie einschaltest."
+    },
+    "repository": {
+      "tab": "Repository",
+      "title": "Plugin für ein Repository",
+      "note": "Schreibt .claude/settings.json. Committe die Datei, dann führt jede Person im Team den Installationsbefehl einmal pro Klon aus."
+    },
+    "cli": {
+      "tab": "skills CLI",
+      "title": "skills CLI",
+      "note": "Braucht Node.js 22.20 oder neuer. Mit -g installierst du in dein Benutzerverzeichnis. Aktualisiere mit npx skills update."
+    },
+    "copy": {
+      "tab": "Kopie",
+      "title": "Einen Skill kopieren",
+      "note": "Claude Code liest einen Skill aus .claude/skills. Wiederhole die Kopie nach jeder Änderung im Repository."
+    },
+    "link": {
+      "tab": "Link",
+      "title": "Einen Skill verlinken",
+      "note": "Ein symbolischer Link bleibt mit git pull in deinem Klon aktuell."
+    }
+  },
+  "copy": {
+    "label": "Befehle kopieren: {name}",
+    "done": "Kopiert"
+  },
+  "how": {
+    "eyebrow": "So funktioniert es",
+    "title": "Was nach der Installation passiert",
+    "step1": {
+      "title": "Nur die Namen laden",
+      "text": "Der Agent kennt Name und Beschreibung jedes Skills. Der Text eines Skills bleibt aus dem Kontext."
+    },
+    "step2": {
+      "title": "Eine Aufgabe passt",
+      "text": "Die Aufgabe passt zu einer Beschreibung oder eine Datei zu den Pfaden eines Skills. Der Agent lädt den Rumpf dieses Skills."
+    },
+    "step3": {
+      "title": "Der Agent befolgt ihn",
+      "text": "Ein Rumpf hat höchstens 300 Wörter. Einmal geladen, bleibt er in der Unterhaltung."
+    }
   },
   "example": {
     "eyebrow": "Ein echter Skill",
-    "title": "Eine kurze Datei pro Thema",
-    "intro": "Das ist der Skill für Commits, so wie er im Repository steht. Er ist mit Absicht kurz, weil ein Skill bei jedem Laden Platz im Kontext des Modells braucht.",
+    "title": "Der Skill commit, wie er im Repository steht",
+    "intro": "Er ist kurz, weil ein Skill bei jedem Laden Platz im Kontext braucht.",
     "windowTitle": "Der Skill commit im Repository",
-    "installTitle": "Als Claude-Code-Plugin installieren",
     "link": "So schreibst du einen Skill"
   },
   "catalog": {
     "eyebrow": "Der Katalog",
     "title": "Nach Thema gruppiert",
-    "intro": "Die Skills aus {count} Gruppe. Jede Gruppe hat in der Dokumentation eine Seite mit der Beschreibung jedes Skills. | Die Skills aus {count} Gruppen. Jede Gruppe hat in der Dokumentation eine Seite mit der Beschreibung jedes Skills.",
+    "intro": "{count} Gruppe. Sie hat in der Dokumentation eine Seite mit der Beschreibung jedes Skills. | {count} Gruppen. Jede hat in der Dokumentation eine Seite mit der Beschreibung jedes Skills.",
     "count": "{count} Skill | {count} Skills",
     "groupLink": "Die Gruppe {name} in der Dokumentation"
   },
-  "how": {
-    "eyebrow": "So funktioniert es",
-    "title": "Einmal installiert, bei Bedarf geladen",
-    "intro": "Ein Skill tut nichts, bis eine Aufgabe ihn braucht.",
-    "step1": {
-      "title": "Installieren",
-      "text": "Füge die Sammlung als Claude-Code-Plugin hinzu oder installiere Skills mit der skills CLI. Einzelne Skills kannst du auch kopieren oder verlinken."
-    },
-    "step2": {
-      "title": "Der Agent gleicht die Aufgabe ab",
-      "text": "Der Agent kennt Name und Beschreibung jedes installierten Skills. Passt eine Aufgabe zu einer Beschreibung oder eine Datei zu den Pfaden eines Skills, lädt er diesen Skill."
-    },
-    "step3": {
-      "title": "Der Agent folgt den Regeln",
-      "text": "Die kurzen Regeln des Skills steuern die Arbeit an der Aufgabe. Sie werden erst dann geladen und kosten vorher keinen Kontext."
-    },
-    "link": "Die Skills installieren"
+  "compare": {
+    "eyebrow": "Vergleich",
+    "title": "Neben dem, was du stattdessen nehmen könntest",
+    "intro": "Eine selbst geschriebene Datei, die Skills von Anthropic, eine andere Sammlung. Eine Zelle sagt nur, was die Dokumentation des jeweiligen Werkzeugs sagt.",
+    "caption": "Diese Sammlung neben drei Alternativen",
+    "aspect": "Merkmal",
+    "checked": "Geprüft am {date}.",
+    "link": "Ganze Tabelle mit Quellen",
+    "notTitle": "Wann das nichts für dich ist",
+    "not1": "Dein Agent liest keine SKILL.md-Dateien. Die hier dokumentierten Installationswege gelten für Claude Code.",
+    "not2": "Die Regeln gehören zu einem einzigen Projekt. Befehle, Aufbau und Namen eines Projekts stehen in dessen CLAUDE.md oder AGENTS.md.",
+    "not3": "Du bist mit den Konventionen nicht einverstanden. Sie sind eigenwillig, zum Beispiel signierte Commits mit Sign-off. Kopiere die Skills, die du willst, und ändere sie."
   },
   "license": {
     "eyebrow": "Lizenz",
-    "title": "Open Source unter Apache-2.0",
-    "text": "Nutze die Skills, ändere sie und gib sie weiter. Die Skills, die Checks und der Quellcode dieser Seite liegen im Repository.",
+    "title": "Apache-2.0",
+    "text": "Nutze, ändere und teile die Skills. Auch die Checks und der Quellcode dieser Seite liegen im Repository.",
     "sourceLink": "Quellcode ansehen",
     "licenseLink": "Lizenz lesen"
   },
