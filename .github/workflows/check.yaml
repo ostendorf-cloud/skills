@@ -84,7 +84,7 @@ jobs:
   # This job only reports the result of licenses. Remove it with the ruleset change.
   licences: # spelling-ok: name of a required status check in the ruleset
     needs: [licenses]
-    if: ${{ !cancelled() }} # spelling-ok: function of GitHub Actions
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}

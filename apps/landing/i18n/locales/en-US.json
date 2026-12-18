@@ -41,7 +41,7 @@
     "installTitle": "Install it as a Claude Code plugin",
     "link": "How a skill is written"
   },
-  "catalogue": {
+  "catalog": {
     "eyebrow": "The catalog",
     "title": "Grouped by topic",
     "intro": "The skills of {count} group. Each group has a page in the documentation with the description of every skill. | The skills of {count} groups. Each group has a page in the documentation with the description of every skill.",
@@ -66,19 +66,19 @@
     },
     "link": "Install the skills"
   },
-  "licence": {
+  "license": {
     "eyebrow": "License",
     "title": "Open source under Apache-2.0",
     "text": "Use the skills, change them and share them. The skills, the checks and the sources of this site are in the repository.",
     "sourceLink": "View the source",
-    "licenceLink": "Read the license"
+    "licenseLink": "Read the license"
   },
   "footer": {
     "label": "Footer",
-    "licence": "Open source under the Apache License 2.0.",
+    "license": "Open source under the Apache License 2.0.",
     "docs": "Documentation",
     "github": "GitHub",
-    "licenceLink": "License",
+    "licenseLink": "License",
     "legalLabel": "Legal",
     "imprint": "Imprint",
     "privacy": "Privacy",

@@ -60,8 +60,14 @@ SKIPPED_NAMES = frozenset(
     }
 )
 SKIPPED_DIRECTORIES = frozenset({"node_modules", "vendor", ".output", ".nuxt"})
-LICENSE_NAMES = re.compile(r"^(licen[cs]e|copying|notice|unlicense)(\.[a-z]+)?$", re.IGNORECASE)
-GENERATED = re.compile(r"code generated|do not edit|@generated|auto-?generated", re.IGNORECASE)
+LICENSE_NAMES = re.compile(
+    r"^(licen[cs]e|copying|notice|unlicense)(\.[a-z]+)?$",
+    re.IGNORECASE,
+)
+GENERATED = re.compile(
+    r"code generated|do not edit|@generated|auto-?generated",
+    re.IGNORECASE,
+)
 HEAD_LINES = 5
 
 MARKER = re.compile(r"spelling-ok:(.*)$")
@@ -69,6 +75,8 @@ COMMENT_CLOSINGS = ("-->", "*/", "}}")
 JSON_KEY = re.compile(r'\s*"[^"]*"\s*:')
 # The key in a call such as t('catalogue.title'): an i18n key is an interface.
 I18N_KEY = re.compile(r"""\$?\b(?:t|te|tm|rt)\(\s*(['"`])[\w.\-]*\1""")
+# A function of the expressions of GitHub Actions: a third party name.
+ACTIONS_FUNCTION = re.compile(r"\bcancelled\(\)")
 WORD = re.compile(r"[A-Z]+(?![a-z])|[A-Z]?[a-z]+")
 
 # Suffix pairs (British, American) that follow a stem.
@@ -81,12 +89,13 @@ OUR = tuple(
         *("ite", "ites", "al", "ally", "ist", "ists", "y", "hood", "hoods", "ary"),
     )
 )
-ISE = tuple(
-    (s, s) for s in ("e", "es", "ed", "ing", "ation", "ations", "er", "ers", "able", "ability")
-)
+ISE_ENDINGS = ("e", "es", "ed", "ing", "ation", "ations")
+ISE_ENDINGS += ("er", "ers", "able", "ability")
+ISE = tuple((s, s) for s in ISE_ENDINGS)
 YSE = tuple((s, s) for s in ("e", "ed", "ing", "er", "ers"))
 LL = tuple((s, s) for s in ("ed", "ing", "er", "ers"))
 VERB = tuple((s, s) for s in ("", "s", "ed", "ing"))
+COUNSEL = tuple((s, s) for s in ("or", "ors", "ed", "ing"))
 
 OUR_STEMS = (
     ("colour", "color"),
@@ -241,7 +250,7 @@ STEMS: tuple[tuple[str, str, tuple[tuple[str, str], ...]], ...] = (
     ("totall", "total", LL),
     ("quarrell", "quarrel", LL),
     ("pencill", "pencil", LL),
-    ("counsell", "counsel", (("or", "or"), ("ors", "ors"), ("ed", "ed"), ("ing", "ing"))),
+    ("counsell", "counsel", COUNSEL),
     ("fulfil", "fulfill", (("", ""), ("s", "s"), ("ment", "ment"))),
     ("enrol", "enroll", (("", ""), ("s", "s"), ("ment", "ment"))),
     ("instalment", "installment", PLURAL),
@@ -344,6 +353,7 @@ def find_in_line(line: str) -> list[tuple[int, str, str]]:
     if MARKER.search(line) and not marker_without_reason(line):
         return []
     line = I18N_KEY.sub(lambda match: " " * len(match.group(0)), line)
+    line = ACTIONS_FUNCTION.sub(lambda match: " " * len(match.group(0)), line)
     found = []
     for match in WORD.finditer(line):
         word = match.group(0)

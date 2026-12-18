@@ -29,8 +29,7 @@ from checks import frontmatter, skill_files  # noqa: E402
 ROOT = Path(__file__).resolve().parent.parent
 
 # The folder of the catalog below `docs/` and below `docs/de/`.
-# spelling-ok: the folder name is the URL path /catalogue, linked from outside
-FOLDER = "03.catalogue"  # spelling-ok: the folder name is the URL path of the pages
+FOLDER = "03.catalog"
 LANGUAGES = ("en", "de")
 
 # The data of the landing page. The example is a short skill, shown on the page as it is.
