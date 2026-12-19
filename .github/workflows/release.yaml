@@ -1,12 +1,23 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 # release-me opens and updates the release pull request. The merge of that pull request is the
-# approval: this workflow then tags the commit and creates the GitHub release. Nothing is built
-# or published beyond that.
+# approval: this workflow then tags the commit and creates the release as a draft. It builds,
+# signs and publishes the docs image and the landing image with their SBOM and provenance, and
+# the chart. Only when all of them are there does it make the release public. Nobody runs a
+# release by hand.
+#
+# A manual run with a tag repeats the publish for that existing tag, for example after a failure.
+# It works only on the default branch, and the tag must be on the default branch and have a
+# release. A repeat completes what is missing: an image that is in the registry is only signed if
+# it has no signature. A version in the registry is never overwritten.
 #
 # Needs the variable GH_APP_RELEASE_CLIENT_ID and the secret GH_APP_RELEASE_PRIVATE_KEY of a
 # GitHub App that is installed on this repository with write access to contents, pull requests
 # and issues.
+#
+# After the first release the packages skills-docs, skills-landing and charts/skills must be made
+# public in the settings of GitHub, so that the images and the chart can be pulled without a pull
+# secret.
 name: release
 
 on:
@@ -14,12 +25,19 @@ on:
     branches: [main]
   pull_request:
     types: [labeled, unlabeled]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The existing release tag to publish, for example v1.2.3
+        required: true
+        type: string
 
 permissions:
   contents: read
 
+# A label event has a group of its own, so it never cancels or displaces a publishing run.
 concurrency:
-  group: ${{ github.workflow }}
+  group: ${{ github.event_name == 'pull_request' && 'release-label' || 'release' }}
   cancel-in-progress: false
 
 jobs:
@@ -29,6 +47,7 @@ jobs:
     # The job mints the App token. Without the variable it is skipped, not failed.
     # A label event only counts on a release pull request of this repository. The list is the
     # default of release-me.yaml, spelled out: a condition cannot read the configuration.
+    # A manual run skips this job.
     if: >-
       vars.GH_APP_RELEASE_CLIENT_ID != '' &&
       (github.event_name == 'push' ||
@@ -39,6 +58,9 @@ jobs:
         fromJSON('["release: pending", "release: tagged", "release: alpha", "release: beta", "release: rc"]'),
         github.event.label.name
       )))
+    outputs:
+      released: ${{ steps.release-me.outputs.released }}
+      tag: ${{ fromJSON(steps.release-me.outputs.components).main.tag }}
     steps:
       - name: Mint an app token
         id: app-token
@@ -61,6 +83,159 @@ jobs:
           fetch-depth: 0
 
       - name: Open the release pull request, tag and release
+        id: release-me
         uses: ostendorf-cloud/release-me/action@57ee03933d0564f6c094448ccff32ef97ff69f5d # v0.7.0
         with:
           token: ${{ steps.app-token.outputs.token }}
+
+  # Before anything is built: the tag is on main. On the path of a push the tag and the fact that
+  # a release was created come from the release step. A pull request event never reaches the
+  # publish jobs. A manual run publishes only when it was started on the default branch. The
+  # release job is skipped on a manual run, so the condition does not wait for it.
+  preflight:
+    needs: release
+    if: >-
+      !cancelled() &&
+      github.event_name != 'pull_request' &&
+      ((github.event_name == 'push' && needs.release.outputs.released == 'true') ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      RELEASE_TAG: ${{ inputs.tag || needs.release.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The whole history and every tag, to tell whether the tag is on main.
+          fetch-depth: 0
+          fetch-tags: true
+          persist-credentials: false
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          install_args: python task
+      - run: task release:verify
+
+  site-landing:
+    needs: [release, preflight]
+    if: >-
+      !cancelled() && github.event_name != 'pull_request' &&
+      needs.preflight.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    env:
+      RELEASE_TAG: ${{ inputs.tag || needs.release.outputs.tag }}
+      REPO_OWNER: ${{ github.repository_owner }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ env.RELEASE_TAG }}
+          persist-credentials: false
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          install_args: python task cosign
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      # The token asks the GitHub API whether the package exists, for a registry answer of denied.
+      - run: task release:image NAME=landing PUBLISH=true
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  site-docs:
+    needs: [release, preflight]
+    if: >-
+      !cancelled() && github.event_name != 'pull_request' &&
+      needs.preflight.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    env:
+      RELEASE_TAG: ${{ inputs.tag || needs.release.outputs.tag }}
+      REPO_OWNER: ${{ github.repository_owner }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ env.RELEASE_TAG }}
+          persist-credentials: false
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          install_args: python task cosign
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - run: task release:image NAME=docs PUBLISH=true
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  # The chart comes after the images it points at.
+  chart:
+    needs: [release, site-landing, site-docs]
+    if: >-
+      !cancelled() && github.event_name != 'pull_request' &&
+      needs.site-landing.result == 'success' && needs.site-docs.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    env:
+      RELEASE_TAG: ${{ inputs.tag || needs.release.outputs.tag }}
+      REPO_OWNER: ${{ github.repository_owner }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ env.RELEASE_TAG }}
+          persist-credentials: false
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          install_args: python task helm cosign
+      # Helm and cosign read the login this step writes.
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - run: task release:chart PUBLISH=true
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  # The release becomes public only when the images and the chart are there.
+  publish:
+    needs: [release, chart]
+    if: >-
+      !cancelled() && github.event_name != 'pull_request' && needs.chart.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      RELEASE_TAG: ${{ inputs.tag || needs.release.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ env.RELEASE_TAG }}
+          persist-credentials: false
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          install_args: python task
+      - run: task release:publish
+        env:
+          GH_TOKEN: ${{ github.token }}
