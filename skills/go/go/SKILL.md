@@ -29,6 +29,10 @@ license: Apache-2.0
 - A secret is also readable from the file named in `<NAME>_FILE`.
 - CLI: flags, an optional config file, environment as fallback.
 
+## Version
+
+- Every program has the flag `--version` and the subcommand `version`, both with the output and exit code in `references/version.md`.
+
 ## Dependencies
 
 - Standard library when it does the job. A widespread library when it saves real code.
