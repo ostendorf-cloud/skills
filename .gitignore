@@ -73,3 +73,5 @@ mise.*.local.lock
 *.pem
 *.key
 .tmp/
+# Work area of the tasks, with the helm-unittest plugin.
+.task/
