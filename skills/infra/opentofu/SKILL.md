@@ -13,8 +13,8 @@ license: Apache-2.0
 - Every root module has `providers.tf`, `variables.tf` and `outputs.tf`, also when one is empty.
 - `providers.tf` holds the `terraform` block (`required_version`, `required_providers`, backend) and the provider blocks.
 - Resources live in files named by topic: `repository.tf`, `ruleset.tf`, `dns_record.tf`.
-- `.terraform.lock.hcl` is committed.
-- An `import` block that only adopts a resource lives in `IMPORT.tf` of its module. Delete the file once applied.
+- Commit `.terraform.lock.hcl`.
+- An `import` block that only adopts a resource lives in `IMPORT.tf` of its module. Delete it once applied.
 
 ## Code
 
@@ -22,7 +22,7 @@ license: Apache-2.0
 - Names in snake_case. A resource name never repeats its type.
 - Every variable and output has a `description` and a `type`.
 - Many alike resources come from one `for_each` over a map, never from `count`.
-- Root modules exchange values through the secret store.
+- Tools and states share values only through the secret store: `references/values.md`.
 - A secret is a variable with `sensitive = true`, fed from the environment or the secret store.
 
 ## Who does what
