@@ -29,6 +29,7 @@ license: Apache-2.0
 - On `SIGTERM`: stop accepting, finish running requests within a deadline, close connections, exit 0.
 - The process is stateless. State lives in the database or a declared volume.
 - Every outgoing call has a timeout.
+- At start the process waits for its dependencies, such as the database, with a bounded retry and a pause between tries. It does not exit on the first failed connection. It exits with an error when the deadline passes.
 - Everything stateful has a documented backup and restore.
 
 ## Never

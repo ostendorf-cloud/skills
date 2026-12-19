@@ -25,7 +25,7 @@ license: Apache-2.0
 - One resource per file, dashed file names. Helper names start with the chart name.
 - Every resource has `app.kubernetes.io` labels and `helm.sh/chart`.
 - Selectors use `name`, `instance` and `component` only.
-- Hardening is on by default: non-root, read-only root file system, no capabilities, no privilege escalation, seccomp `RuntimeDefault`. The value `hardeningEnabled` (default `true`, per component if several) switches it off. Then the operator sets `securityContext` and `podSecurityContext` freely.
+- Hardening is on by default: non-root, read-only root file system, no capabilities, no privilege escalation, seccomp `RuntimeDefault`. `hardeningEnabled` switches it off: `references/hardening.md`.
 - Every container has both probes.
 - `resources` is empty, with examples in the comment.
 - Offer an Ingress and a Gateway API HTTPRoute, both off by default. Never a Gateway.
@@ -49,4 +49,5 @@ license: Apache-2.0
 ## Check
 
 - Each its own `check:<name>`: `ct lint` without version increment check, `helm unittest`, `kubeconform` on rendered output, `helm-docs` changing no file.
-- `ct install` on a throwaway cluster with the branch images loaded.
+- A CI job installs the chart into a cluster enforcing NetworkPolicy, dependencies behind a policy: `references/install-test.md`.
+- Install into a real cluster before the first release.
