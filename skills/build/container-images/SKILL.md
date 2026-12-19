@@ -23,7 +23,7 @@ license: Apache-2.0
 
 - `FROM scratch` when the program is static. Go: `CGO_ENABLED=0`, copy CA certificates and time zone data in.
 - The program needs other programs at runtime: the smallest base that has them, with the reason in a comment.
-- Static frontend: an own small Go file server on `scratch`. It falls back to `index.html`, caches hashed files long, sets the security headers and serves the runtime settings as a generated file.
+- Static frontend: `FROM` the `static-server` base image, pinned by version and digest. Copy the built files and `static-server.yaml`, run `/static-server check` in the build. The manifest sets `mode: spa` for an app, the `immutable` cache prefixes and `runtime_config` for runtime settings. No own file server.
 - `USER 65532:65532`. Port above 1024.
 - Runs with a read-only root file system. Writable paths are declared volumes.
 - `ENTRYPOINT` in exec form.
