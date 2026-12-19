@@ -43,6 +43,7 @@ metadata:
 
 - The patterns of `references/patterns.md`. Read it before writing more than a paragraph.
 - A number, quote or source nobody can look up.
+- Prose checklists (`references/checks-for-the-reader.md`).
 
 ## Check
 
