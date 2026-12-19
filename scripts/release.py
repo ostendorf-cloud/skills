@@ -31,6 +31,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 from collections.abc import Callable, Mapping, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
@@ -60,6 +61,11 @@ NOT_FOUND = re.compile(r"not found|manifest unknown|name unknown|no such manifes
 # ghcr answers like this for a package that does not exist yet, and for one it refuses.
 DENIED = re.compile(r"\bdenied\b|\bunauthorized\b|\b40[13]\b", re.I)
 NO_SIGNATURE = re.compile(r"no signatures found|no matching signatures", re.I)
+# The first push of a chart creates its package, and the registry can answer "not found" for the
+# manifest it has just received. The next try finds the package. Every try starts with a lookup,
+# so a chart that arrived is never pushed again.
+CHART_PUSH_ATTEMPTS = 3
+CHART_PUSH_WAIT_SECONDS = 15
 
 Runner = Callable[[Sequence[str], Mapping[str, str] | None, str | None], str]
 
@@ -261,6 +267,7 @@ def release_chart(
     publish: bool,
     dist: Path | None = None,
     chart_file: Path = CHART_FILE,
+    sleep: Callable[[float], None] = time.sleep,
 ) -> None:
     """Packages the chart and with publish pushes it as OCI and signs its digest."""
     version = version_from_tag(tag)
@@ -272,17 +279,34 @@ def release_chart(
         return
     reference = registry_path(owner, "charts", CHART_NAME)
     env = {"HELM_REGISTRY_CONFIG": str(Path.home() / ".docker" / "config.json")}
-    with tempfile.TemporaryDirectory() as tmp:
-        pull = ["helm", "pull", f"oci://{reference}", "--version", version, "--destination", tmp]
+    package = str(dist / f"{CHART_NAME}-{version}.tgz")
+    for attempt in range(1, CHART_PUSH_ATTEMPTS + 1):
+        with tempfile.TemporaryDirectory() as tmp:
+            pull = [
+                "helm",
+                "pull",
+                f"oci://{reference}",
+                "--version",
+                version,
+                "--destination",
+                tmp,
+            ]
+            try:
+                output = lookup(
+                    run, pull, lambda: package_exists(run, owner, f"charts/{CHART_NAME}"), env
+                )
+                break
+            except Missing:
+                pass
         try:
-            output = lookup(
-                run, pull, lambda: package_exists(run, owner, f"charts/{CHART_NAME}"), env
-            )
-        except Missing:
-            package = str(dist / f"{CHART_NAME}-{version}.tgz")
             output = run(
                 ["helm", "push", package, f"oci://{registry_path(owner, 'charts')}"], env, None
             )
+            break
+        except subprocess.CalledProcessError:
+            if attempt == CHART_PUSH_ATTEMPTS:
+                raise
+            sleep(CHART_PUSH_WAIT_SECONDS)
     found = DIGEST_PATTERN.findall(output)
     if not found:
         raise ValueError("the command printed no digest")
