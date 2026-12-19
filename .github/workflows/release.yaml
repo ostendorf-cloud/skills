@@ -147,6 +147,14 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       # The token asks the GitHub API whether the package exists, for a registry answer of denied.
+      # The content is that of the tag, the build recipe is that of the workflow. A push to main
+      # resumes an unfinished release, and a repair can be in the recipe. HEAD stays on the tag,
+      # so the revision label is unchanged. The repository is public, so the fetch needs no
+      # credential.
+      - name: Take the build recipe from the commit of the run
+        run: |
+          git fetch --depth=1 origin "$GITHUB_SHA"
+          git checkout "$GITHUB_SHA" -- build/docs/Containerfile build/landing/Containerfile
       - run: task release:image NAME=landing PUBLISH=true
         env:
           GH_TOKEN: ${{ github.token }}
@@ -180,6 +188,12 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+      # The content is that of the tag, the build recipe is that of the workflow. See the job
+      # site-landing.
+      - name: Take the build recipe from the commit of the run
+        run: |
+          git fetch --depth=1 origin "$GITHUB_SHA"
+          git checkout "$GITHUB_SHA" -- build/docs/Containerfile build/landing/Containerfile
       - run: task release:image NAME=docs PUBLISH=true
         env:
           GH_TOKEN: ${{ github.token }}
