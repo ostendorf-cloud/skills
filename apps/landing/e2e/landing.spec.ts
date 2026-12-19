@@ -15,6 +15,7 @@ const locales = [
     heading: /Conventions for coding agents/,
     docs: 'Documentation',
     language: /^Language/,
+    flagMark: '#3c3b6e',
     cli: 'skills CLI',
     compare: 'Next to what you might use instead',
   },
@@ -23,6 +24,7 @@ const locales = [
     heading: /Konventionen für Coding-Agenten/,
     docs: 'Dokumentation',
     language: /^Sprache/,
+    flagMark: '#dd0000',
     cli: 'skills CLI',
     compare: 'Neben dem, was du stattdessen nehmen könntest',
   },
@@ -84,6 +86,8 @@ for (const locale of locales) {
       expect(names.length).toBeGreaterThanOrEqual(3)
       const buttons = header.getByRole('button')
       await expect(buttons.nth(0)).toHaveAccessibleName(locale.language)
+      await expect(buttons.nth(0).locator('svg[aria-hidden="true"]')).toHaveCount(1)
+      await expect(buttons.nth(0).locator(`svg rect[fill="${locale.flagMark}"]`)).toHaveCount(1)
       await expect(header.getByRole('link', { name: locale.docs })).toHaveAttribute('href', /docs\.example\.com/)
       await expect(header.getByRole('link', { name: /GitHub|Repository/ })).toHaveAttribute(
         'href',
