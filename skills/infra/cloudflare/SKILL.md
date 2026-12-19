@@ -10,6 +10,7 @@ license: Apache-2.0
 
 - Every public web host runs through the Cloudflare proxy.
 - A host name has exactly one label below the zone: `docs.example.com`. Deeper structure goes into paths.
+- A product has its landing page on the product domain and its documentation on `docs.<domain>`. Never the documentation under a path of the landing host.
 - A public certificate through ACME is only for hosts that cannot run through the proxy: SSH, the Kubernetes API, mail, machine host names. Their records are DNS only.
 
 ## Origin
