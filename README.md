@@ -22,20 +22,41 @@
 
 ## ✨ What it is
 
-Each skill is short on purpose: it loads into the context of a model. One skill per topic lives under `skills/<group>/<name>/SKILL.md`. A skill that belongs to file types names them in `paths`.
+skills is a collection of 41 skills in 12 groups. A skill is a Markdown file with the rules for one topic, such as commits, Go tests, Helm charts or Postgres. A coding agent reads the name and description of every installed skill and loads the body of a skill when a task or a file matches it.
+
+## 💡 Why use it
+
+- You write the conventions once and every repository gets them. A `CLAUDE.md` holds the facts of one project and is read at the start of each session.
+- A skill costs context only when it applies. Every body has at most 300 words and every description at most 240 characters. `task check:size` enforces both in CI.
+- The skills hold no names of a person, host or organization, so you can use them as they are or copy a skill and change it.
+- The rules are opinionated, for example signed commits with a sign-off. Each rule lives in one skill.
+
+The [comparison](docs/01.getting-started/3.compare.md) sets the skills next to a hand-written `CLAUDE.md` or `AGENTS.md`, the skills of Anthropic and obra/superpowers. It cites its sources, was checked on 2026-12-18 and says when another choice is better. Examples: `AGENTS.md` is read by most coding agents and these skills are documented for Claude Code only, and anthropics/skills has the document skills for docx, pdf, pptx and xlsx.
+
+## 📋 What you need
+
+- Claude Code, for the plugin install below.
+- Git and network access to GitHub.
+- For the `skills` CLI instead: Node.js 22.20 or newer.
 
 ## 🚀 Quick start
+
+Install the plugin for yourself, in every project:
 
 ```sh
 claude plugin marketplace add ostendorf-cloud/skills
 claude plugin install ostendorf-cloud-skills@ostendorf-cloud-skills
 ```
 
-Other ways to install, such as the `skills` CLI, a copy or a link: see the [documentation](docs/01.getting-started/2.install.md).
+To install it for one repository, add `--scope project` to both commands and commit the `.claude/settings.json` it writes. The skills appear as `/ostendorf-cloud-skills:<skill>`. The [installation guide](docs/01.getting-started/2.install.md) covers the `skills` CLI, a copy and a link.
 
-## 🛠️ Development
+## 📚 Documentation
 
-To change a skill, see [CONTRIBUTING.md](CONTRIBUTING.md). `task dev:docs` starts the documentation site on port 3100. `task wordmark -- <name>` writes the README wordmark of a repository.
+The [documentation](docs) lists every skill with the description that decides when it loads.
+
+## 🤝 Contributing
+
+To change a skill or run the checks, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## 📄 License
 
