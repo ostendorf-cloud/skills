@@ -13,6 +13,7 @@ license: Apache-2.0
 - Sections: Getting started, Guides, Concepts, Reference, Operations.
 - Reference lists settings, errors, commands and the API.
 - Every setting has name, type, default and an example.
+- Every flag of a command has name, short form if any, type, default and an example, in a table on the Reference page of the command.
 - Every command and example was run.
 
 ## Guide

@@ -18,6 +18,8 @@ license: Apache-2.0
 - A first job computes the affected checks. A check job has an `if` on its result.
 - Every check job is a required status of the default branch, set in infrastructure code. A new check comes with that change.
 - A value from an event, such as a title or a branch name, reaches a script through `env`, never through `${{ }}` inside `run`.
+- A value several repositories share is an organization variable or secret. Other values are set on the repository.
+- Every variable and secret a workflow reads is listed in a comment at the top and in the Reference: name, kind, content, where set.
 
 ## Never
 
@@ -29,6 +31,7 @@ license: Apache-2.0
 - `permissions: write-all`.
 - Logic in a workflow that a task could hold.
 - `continue-on-error` on a check.
+- A secret stored as a variable.
 
 ## Check
 

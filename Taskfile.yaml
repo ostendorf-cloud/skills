@@ -60,7 +60,7 @@ tasks:
       - git diff --no-index --exit-code -- charts/skills/README.md "{{.TMP}}/README.md"
 
   check:chart-install:
-    desc: Installs the chart into a throwaway kind cluster with the images built from this tree, in both layouts, runs helm test and requests the pages of both sites. Needs a container engine and starts its own cluster
+    desc: Installs the chart into a throwaway k3s cluster in a container, with the NetworkPolicy controller on, with the images built from this tree, in both layouts with the network policy on. Runs helm test, requests the pages of both sites from a pod, proves a pod of another namespace is refused, upgrades and tests again. Needs a container engine that can run privileged containers
     cmds:
       - python scripts/chart_install.py --engine {{.ENGINE}}
 
