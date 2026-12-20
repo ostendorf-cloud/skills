@@ -58,11 +58,11 @@ LAYOUTS: dict[str, tuple[str, list[Expectation]]] = {
     "hosts": (
         "hosts-values.yaml",
         [
-            Expectation("landing", "/en-US", "https://example.com/en-US"),
+            Expectation("landing", "/en-US/", "https://example.com/en-US"),
             Expectation("landing", "/robots.txt", "Sitemap: https://example.com/sitemap.xml"),
             Expectation(
                 "docs",
-                "/getting-started/what-are-skills",
+                "/getting-started/what-are-skills/",
                 "https://docs.example.com/getting-started",
             ),
             Expectation(
@@ -73,13 +73,13 @@ LAYOUTS: dict[str, tuple[str, list[Expectation]]] = {
     "one-host": (
         "one-host-values.yaml",
         [
-            Expectation("landing", "/en-US", "https://example.com/en-US"),
+            Expectation("landing", "/en-US/", "https://example.com/en-US"),
             Expectation(
                 "landing", "/robots.txt", "Sitemap: https://example.com/docs/sitemap_index.xml"
             ),
             Expectation(
                 "docs",
-                "/docs/getting-started/what-are-skills",
+                "/docs/getting-started/what-are-skills/",
                 "https://example.com/docs/getting-started",
             ),
             Expectation(
