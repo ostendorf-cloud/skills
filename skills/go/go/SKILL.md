@@ -27,6 +27,7 @@ license: Apache-2.0
 
 - Server: environment variables with one prefix, read once at start into a struct, validated. Exit on error.
 - A secret is also readable from the file named in `<NAME>_FILE`.
+- A secret has a type that never prints its value.
 - CLI: flags, an optional config file, environment as fallback.
 
 ## Version
@@ -37,7 +38,8 @@ license: Apache-2.0
 
 - Standard library when it does the job. A widespread library when it saves real code.
 - One library per job. Read `go.mod` before adding a second.
-- Examples: `net/http` or `chi` for routing, `cobra` for a CLI, `caarlos0/env` for configuration, `pgx` and `sqlc` for the database, `goose` for migrations, `oapi-codegen` for the API, `go-cmp` in tests.
+- A server follows `references/service-layout.md`.
+- Libraries: `net/http`, `cobra`, `pgx`, `sqlc`, `goose`, `oapi-codegen`, `go-cmp`.
 
 ## Never
 
