@@ -92,7 +92,11 @@ class Cluster(unittest.TestCase):
 
     def test_the_client_pods_use_the_test_image(self) -> None:
         commands = chart_install.client_pod_commands("ns")
-        self.assertIn(chart_install.test_image(), commands[1])
+        self.assertTrue(any(chart_install.test_image() in c for c in commands))
+        joined = [" ".join(c) for c in commands]
+        account = next(i for i, c in enumerate(joined) if "serviceaccount/default" in c)
+        run_pod = next(i for i, c in enumerate(joined) if " run client " in c)
+        self.assertLess(account, run_pod)
         self.assertTrue(all("ns" in c for c in commands))
 
 
