@@ -21,6 +21,16 @@
         "repository: (?<depName>[^\\s]+)\\n(?:\\s*#[^\\n]*\\n)*\\s*tag: \"(?<currentValue>[^\"]+)\"\\n(?:\\s*#[^\\n]*\\n)*\\s*digest: \"(?<currentDigest>sha256:[a-f0-9]{64})\""
       ],
       "datasourceTemplate": "docker"
+    },
+    {
+      "description": "The k3s image of the install test: tag and digest in K3S_IMAGE.",
+      "customType": "regex",
+      "managerFilePatterns": ["/^scripts/chart_install\\.py$/"],
+      "matchStrings": [
+        "K3S_IMAGE = \"(?<depName>[^:@\"]+):(?<currentValue>[^@\"]+)@(?<currentDigest>sha256:[a-f0-9]{64})\""
+      ],
+      "datasourceTemplate": "docker",
+      "versioningTemplate": "regex:^v(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)-k3s(?<build>\\d+)$"
     }
   ],
   "packageRules": [
