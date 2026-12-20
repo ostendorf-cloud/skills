@@ -178,7 +178,7 @@ def candidate(
         run(test_command(namespace), None)
         findings += pages(namespace)
         failed = False
-    except (RuntimeError, OSError):
+    except RuntimeError, OSError:
         diagnose(namespace, RELEASE)
         raise
     finally:
