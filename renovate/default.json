@@ -1,0 +1,26 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "Shared defaults: small updates merge by themselves after the required checks, major updates wait in the dependency dashboard.",
+  "extends": ["config:recommended", "helpers:pinGitHubActionDigests"],
+  "dependencyDashboard": { "enabled": true },
+  "minimumReleaseAge": "5 days",
+  "automergeType": "pr",
+  "platformAutomerge": true,
+  "packageRules": [
+    {
+      "description": "Patch and minor updates come in one pull request.",
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "minor and patch updates"
+    },
+    {
+      "description": "Patch, minor, digest and pin updates merge by themselves once the required checks pass.",
+      "matchUpdateTypes": ["minor", "patch", "digest", "pin", "pinDigest"],
+      "automerge": true
+    },
+    {
+      "description": "Major updates stay open for a person or an agent.",
+      "matchUpdateTypes": ["major"],
+      "automerge": false
+    }
+  ]
+}
