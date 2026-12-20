@@ -1,0 +1,212 @@
+# SPDX-License-Identifier: Apache-2.0
+"""Installs the chart with the candidate images into the test namespace of the real cluster.
+
+The workflow `release-candidate` calls this through the task `release:candidate`, after it pushed
+the images of the head of main with the candidate tag. The script installs the chart from the
+working tree with that tag, requests the pages of both sites through a port forward, runs
+`helm test` and removes the release again. It does that also after a failure. Then it checks that
+no resource of the release is left in the namespace.
+
+The namespace exists beforehand, and the script neither creates nor deletes it. The access to the
+cluster is the kubeconfig that KUBECONFIG names.
+
+The packages are private until the first release is public. With REGISTRY_TOKEN the script creates
+a pull secret in the namespace and deletes it at the end. The token goes to kubectl through stdin.
+
+Needs RELEASE_TAG (the candidate tag), REPO_OWNER and CANDIDATE_NAMESPACE.
+
+Usage:
+    python scripts/release_candidate.py
+"""
+
+from __future__ import annotations
+
+import base64
+import json
+import os
+import re
+import subprocess
+import sys
+from collections.abc import Callable, Mapping, Sequence
+
+import chart_install
+from release import CANDIDATE_PATTERN, IMAGES, registry_path
+
+CHART = chart_install.CHART
+RELEASE = "candidate"
+PULL_SECRET = "candidate-registry"
+REGISTRY_HOST = "ghcr.io"
+INSTALL_TIMEOUT = "300s"
+TEST_TIMEOUT = "180s"
+# The components of the chart and the image of each.
+COMPONENTS = {"landing": IMAGES["landing"][1], "docs": IMAGES["docs"][1]}
+NAMESPACE_PATTERN = re.compile(r"[a-z0-9]([-a-z0-9]*[a-z0-9])?")
+
+# Runs a command with an optional text for its stdin and returns its output.
+Runner = Callable[[Sequence[str], str | None], str]
+
+
+def settings(env: Mapping[str, str]) -> tuple[str, str, str]:
+    """The candidate tag, the registry owner and the namespace. Empty or wrong values raise."""
+    tag = env.get("RELEASE_TAG", "")
+    owner = env.get("REPO_OWNER", "")
+    namespace = env.get("CANDIDATE_NAMESPACE", "")
+    if not CANDIDATE_PATTERN.fullmatch(tag):
+        raise ValueError(f"RELEASE_TAG {tag!r} is not a candidate tag like candidate-0123456789ab")
+    if not owner:
+        raise ValueError("REPO_OWNER is empty")
+    if not NAMESPACE_PATTERN.fullmatch(namespace):
+        raise ValueError(f"CANDIDATE_NAMESPACE {namespace!r} is not a namespace name")
+    if not env.get("KUBECONFIG"):
+        raise ValueError("KUBECONFIG is empty")
+    return tag, owner, namespace
+
+
+def install_command(namespace: str, tag: str, owner: str, pull_secret: bool) -> list[str]:
+    """The install of the chart from the working tree. It never creates the namespace. A failed
+    install is rolled back."""
+    command = [
+        "helm", "upgrade", "--install", RELEASE, str(CHART),
+        "--namespace", namespace,
+        "--values", str(CHART / "ci" / chart_install.LAYOUTS["hosts"][0]),
+        "--wait", "--wait-for-jobs", "--rollback-on-failure",
+        "--timeout", INSTALL_TIMEOUT,
+    ]  # fmt: skip
+    for component, image in COMPONENTS.items():
+        command += [
+            "--set", f"{component}.imageRepository={registry_path(owner, image)}",
+            "--set", f"{component}.imageTag={tag}",
+        ]  # fmt: skip
+    if pull_secret:
+        command += ["--set", f"imagePullSecrets[0].name={PULL_SECRET}"]
+    return command
+
+
+def test_command(namespace: str) -> list[str]:
+    return ["helm", "test", RELEASE, "--namespace", namespace, "--timeout", TEST_TIMEOUT, "--logs"]
+
+
+def uninstall_command(namespace: str) -> list[str]:
+    return ["helm", "uninstall", RELEASE, "--namespace", namespace, "--wait", "--ignore-not-found"]
+
+
+def pull_secret_manifest(owner: str, token: str) -> str:
+    """The pull secret as a manifest for `kubectl apply -f -`, so the token is never an argument."""
+    auth = base64.b64encode(f"{owner}:{token}".encode()).decode()
+    config = {"auths": {REGISTRY_HOST: {"username": owner, "password": token, "auth": auth}}}
+    return json.dumps(
+        {
+            "apiVersion": "v1",
+            "kind": "Secret",
+            "metadata": {"name": PULL_SECRET},
+            "type": "kubernetes.io/dockerconfigjson",
+            "data": {".dockerconfigjson": base64.b64encode(json.dumps(config).encode()).decode()},
+        }
+    )
+
+
+def pull_secret_commands(namespace: str) -> tuple[list[str], list[str]]:
+    """Create (reads the manifest from stdin) and delete."""
+    base = ["kubectl", "--namespace", namespace]
+    return (
+        [*base, "apply", "-f", "-"],
+        [*base, "delete", "secret", PULL_SECRET, "--ignore-not-found"],
+    )
+
+
+def leftover_command(namespace: str) -> list[str]:
+    """Lists every kind that the chart can create with the label of the release."""
+    kinds = "all,ingress,httproute,configmap,secret,serviceaccount,networkpolicy,pdb"
+    return [
+        "kubectl", "--namespace", namespace, "get", kinds,
+        "--selector", f"app.kubernetes.io/instance={RELEASE}",
+        "--output", "name", "--ignore-not-found",
+    ]  # fmt: skip
+
+
+def check_pages(namespace: str) -> list[str]:
+    """Requests the pages of the layout `hosts` through a port forward and lists what is wrong."""
+    _, expectations = chart_install.LAYOUTS["hosts"]
+    answers: dict[chart_install.Expectation, str] = {}
+    for component in COMPONENTS:
+        with chart_install.port_forward(component, namespace, RELEASE) as port:
+            for expectation in expectations:
+                if expectation.component == component:
+                    answers[expectation] = chart_install.get(port, expectation.path)
+    return chart_install.missing(expectations, answers)
+
+
+def candidate(
+    run: Runner,
+    namespace: str,
+    tag: str,
+    owner: str,
+    token: str = "",
+    pages: Callable[[str], list[str]] = check_pages,
+    diagnose: Callable[[str, str], None] = chart_install.diagnose,
+) -> list[str]:
+    """Installs, tests and removes the release. The removal runs after a failure too. Returns the
+    findings. A failed command raises, after the cleanup."""
+    findings: list[str] = []
+    create, delete = pull_secret_commands(namespace)
+    try:
+        if token:
+            run(create, pull_secret_manifest(owner, token))
+        run(install_command(namespace, tag, owner, bool(token)), None)
+        run(test_command(namespace), None)
+        findings += pages(namespace)
+    except (RuntimeError, OSError):
+        diagnose(namespace, RELEASE)
+        raise
+    finally:
+        cleanup_errors: list[str] = []
+        for command in (uninstall_command(namespace), delete):
+            try:
+                run(command, None)
+            except RuntimeError as error:
+                cleanup_errors.append(str(error))
+        try:
+            left = run(leftover_command(namespace), None).split()
+        except RuntimeError as error:
+            cleanup_errors.append(str(error))
+        else:
+            if left:
+                cleanup_errors.append(f"left in the namespace: {' '.join(left)}")
+        if cleanup_errors:
+            findings += [f"cleanup: {error}" for error in cleanup_errors]
+    return findings
+
+
+def command_runner(command: Sequence[str], stdin: str | None) -> str:
+    """Runs a command in the repository, with a stdin that `chart_install.run` has no place for.
+    A failure raises with the output of the command."""
+    print("+", " ".join(command), flush=True)
+    result = subprocess.run(  # noqa: S603
+        list(command),
+        cwd=chart_install.ROOT,
+        check=False,
+        input=stdin,
+        text=True,
+        capture_output=True,
+    )
+    if result.returncode != 0:
+        raise RuntimeError(f"{command[0]} failed: {result.stdout}{result.stderr}")
+    return result.stdout
+
+
+def main(env: Mapping[str, str] | None = None, run: Runner = command_runner) -> int:
+    env = os.environ if env is None else env
+    try:
+        tag, owner, namespace = settings(env)
+        findings = candidate(run, namespace, tag, owner, env.get("REGISTRY_TOKEN", ""))
+    except (ValueError, RuntimeError, OSError) as error:
+        print(f"release candidate: {error}", file=sys.stderr)
+        return 1
+    for finding in findings:
+        print(f"release candidate: {finding}", file=sys.stderr)
+    print("release candidate:", "failed" if findings else "ok")
+    return 1 if findings else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
