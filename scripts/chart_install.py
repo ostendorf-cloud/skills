@@ -1,12 +1,15 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Installs the chart into a throwaway kind cluster with the images built from this tree.
+"""Installs the chart into a throwaway k3s cluster with the images built from this tree.
 
-It builds the docs image and the landing image, creates a cluster, loads the images, and installs
-the chart once for each layout of its values (every site at its own host, and one host with
-paths). It waits until the pods are ready, runs `helm test`, and requests the pages of both sites
-through their Services. The cluster has no ingress controller, so a request
-goes to the Service with the path that the host would send. The pages must carry the public
-address of the layout. The cluster is deleted at the end, also after a failure.
+It builds the docs image and the landing image, starts k3s in a privileged container with its
+NetworkPolicy controller on, imports the images, and installs the chart once for each layout of
+its values (every site at its own host, and one host with paths), with the NetworkPolicy of the
+chart on. It waits until the pods and jobs are ready, runs `helm test`, and requests the pages of
+both sites through their Services from a pod of an allowed namespace. The cluster has no ingress
+controller, so a request goes to the Service with the path that the host would send. The pages
+must carry the public address of the layout. A pod of another namespace must be refused. The
+release is then upgraded and tested again. The cluster is deleted at the end, also after a
+failure.
 
 Usage:
     python scripts/chart_install.py [--engine podman]
@@ -15,17 +18,15 @@ Usage:
 from __future__ import annotations
 
 import argparse
-import contextlib
 import json
 import os
+import re
 import socket
 import subprocess
 import sys
 import tempfile
 import time
-import urllib.error
-import urllib.request
-from collections.abc import Iterator, Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -36,6 +37,10 @@ NAMESPACE = "skills"
 RELEASE = "site"
 DOCS = "localhost/skills-docs:local"
 LANDING = "localhost/skills-landing:local"
+K3S_IMAGE = "docker.io/rancher/k3s:v1.37.3-k3s1@sha256:80bfd663457d6bab8f12c97a6023bd681ceca2a3e9de8279e995665a33a2b956"  # noqa: E501
+# The namespace of the allowed client, and the namespace of a pod that the policy must refuse.
+CLIENT_NAMESPACE = "skills-client"
+OTHER_NAMESPACE = "skills-other"
 
 
 @dataclass(frozen=True)
@@ -98,12 +103,20 @@ def install_command(values_file: str) -> list[str]:
     """The helm install of one layout, with the local images and no pull."""
     command = [
         "helm", "upgrade", "--install", RELEASE, str(CHART), "--namespace", NAMESPACE,
-        "--create-namespace", "--wait", "--timeout", "180s",
+        "--create-namespace", "--wait", "--wait-for-jobs", "--rollback-on-failure",
+        "--timeout", "180s",
         "--values", str(CHART / "ci" / values_file),
     ]  # fmt: skip
     # The cluster has no Gateway API CRDs. The HTTPRoutes are checked by the unit tests and by
     # kubeconform with the schemas of the CRDs.
     command += ["--set", "httpRouteEnabled=false"]
+    # The policy is on in every layout, and only the client namespace may reach the Services.
+    labels = {"kubernetes.io/metadata.name": CLIENT_NAMESPACE}
+    source = {"namespaceSelector": {"matchLabels": labels}}
+    command += [
+        "--set", "networkPolicyEnabled=true",
+        "--set-json", f"networkPolicyIngressFrom={json.dumps([source], separators=(',', ':'))}",
+    ]  # fmt: skip
     for component, image in (("landing", LANDING), ("docs", DOCS)):
         repository, _, tag = image.rpartition(":")
         command += [
@@ -147,7 +160,7 @@ def missing(expectations: Sequence[Expectation], answers: dict[Expectation, str]
     ]
 
 
-def run(command: Sequence[str], check: bool = True, env: dict[str, str] | None = None) -> str:
+def run(command: Sequence[str], check: bool = True) -> str:
     print("+", " ".join(command), flush=True)
     result = subprocess.run(  # noqa: S603
         list(command),
@@ -155,7 +168,6 @@ def run(command: Sequence[str], check: bool = True, env: dict[str, str] | None =
         check=False,
         text=True,
         capture_output=True,
-        env={**os.environ, **(env or {})},
     )
     if check and result.returncode != 0:
         raise RuntimeError(f"{command[0]} failed: {result.stdout}{result.stderr}")
@@ -168,64 +180,182 @@ def free_port() -> int:
         return int(sock.getsockname()[1])
 
 
-@contextlib.contextmanager
-def port_forward(component: str) -> Iterator[int]:
-    port = free_port()
-    process = subprocess.Popen(  # noqa: S603
-        [
-            "kubectl",
-            "--namespace",
-            NAMESPACE,
-            "port-forward",
-            f"service/{service_name(component)}",
-            f"{port}:3000",
-        ],
-        stdout=subprocess.DEVNULL,
-    )
-    try:
-        deadline = time.monotonic() + 30
-        while time.monotonic() < deadline:
-            with (
-                contextlib.suppress(OSError),
-                socket.create_connection(("127.0.0.1", port), timeout=1),
-            ):
-                break
-            time.sleep(0.3)
-        yield port
-    finally:
-        process.terminate()
-        process.wait(timeout=10)
-
-
-def get(port: int, path: str) -> str:
-    """The body of an answer. A failing answer names the path."""
-    deadline = time.monotonic() + 30
+def retry(command: Sequence[str], timeout: float = 120, until: Callable[[str], bool] = bool) -> str:
+    """Runs a command until it succeeds and its output satisfies `until`. After the timeout it
+    raises the last error, or says that the output never satisfied `until`."""
+    deadline = time.monotonic() + timeout
     while True:
         try:
-            with urllib.request.urlopen(f"http://127.0.0.1:{port}{path}", timeout=5) as response:  # noqa: S310
-                return response.read().decode("utf-8", "replace")
-        except urllib.error.URLError, OSError:
-            if time.monotonic() > deadline:
+            output = run(command)
+            if until(output.strip()):
+                return output
+            error = RuntimeError(f"{command[0]} gave no usable output: {output!r}")
+        except RuntimeError as caught:
+            error = caught
+        if time.monotonic() > deadline:
+            raise error
+        time.sleep(2)
+
+
+def cluster_command(engine: str, port: int) -> list[str]:
+    """The container of k3s. It keeps the NetworkPolicy controller, and leaves out what the test
+    does not need. The API answers on the loopback address only."""
+    return [
+        engine, "run", "--detach", "--name", CLUSTER, "--privileged",
+        "--tmpfs", "/run", "--tmpfs", "/var/run",
+        "--publish", f"127.0.0.1:{port}:6443", K3S_IMAGE,
+        "server", "--disable", "traefik", "--disable", "servicelb",
+        "--disable", "metrics-server", "--tls-san", "127.0.0.1",
+    ]  # fmt: skip
+
+
+def test_image() -> str:
+    """The image of the client pods: the image of `helm test`, pinned in values.yaml."""
+    values = (CHART / "values.yaml").read_text()
+    block = re.search(r"^testImage:\n((?:[ \t]+.*\n|\n)+)", values, re.M)
+    if block is None:
+        raise RuntimeError("values.yaml has no testImage")
+
+    def field(name: str) -> str:
+        found = re.search(rf'^\s+{name}: "?([^"\s]+)"?\s*$', block.group(1), re.M)
+        if found is None:
+            raise RuntimeError(f"testImage.{name} is missing in values.yaml")
+        return found.group(1)
+
+    return f"{field('repository')}:{field('tag')}@{field('digest')}"
+
+
+def start_cluster(engine: str, kubeconfig: Path) -> None:
+    """Starts k3s and writes a kubeconfig that points at the published port."""
+    port = free_port()
+    run([engine, "rm", "--force", CLUSTER], check=False)
+    run(cluster_command(engine, port))
+    config = retry([engine, "exec", CLUSTER, "cat", "/etc/rancher/k3s/k3s.yaml"])
+    kubeconfig.write_text(config.replace("https://127.0.0.1:6443", f"https://127.0.0.1:{port}"))
+    kubeconfig.chmod(0o600)
+    os.environ["KUBECONFIG"] = str(kubeconfig)
+    # k3s writes the kubeconfig before the node registers and before CoreDNS exists, and a wait
+    # on a missing object fails at once. So wait until they exist, then wait until they are ready.
+    # `kubectl get node` exits 0 with no output while no node exists, so look at the output.
+    retry(["kubectl", "get", "node", "--no-headers"])
+    retry(["kubectl", "--namespace", "kube-system", "get", "deployment/coredns"])
+    run(["kubectl", "wait", "--for=condition=Ready", "node", "--all", "--timeout", "120s"])
+    run([
+        "kubectl", "--namespace", "kube-system", "rollout", "status", "deployment/coredns",
+        "--timeout", "120s",
+    ])  # fmt: skip
+
+
+def load_image(engine: str, image: str) -> None:
+    """Imports an image into the containerd of k3s, through a pipe from `<engine> save`."""
+    save = [engine, "save", image]
+    load = [engine, "exec", "--interactive", CLUSTER, "ctr", "--namespace", "k8s.io",
+            "images", "import", "-"]  # fmt: skip
+    print("+", " ".join(save), "|", " ".join(load), flush=True)
+    with subprocess.Popen(save, cwd=ROOT, stdout=subprocess.PIPE) as saver:  # noqa: S603
+        loaded = subprocess.run(  # noqa: S603
+            load, cwd=ROOT, check=False, stdin=saver.stdout, capture_output=True, text=True
+        )
+        if saver.stdout is not None:
+            saver.stdout.close()
+    if saver.returncode != 0 or loaded.returncode != 0:
+        raise RuntimeError(f"importing {image} failed: {loaded.stdout}{loaded.stderr}")
+
+
+def load_images(engine: str) -> None:
+    for image in (DOCS, LANDING):
+        load_image(engine, image)
+    listed = run([engine, "exec", CLUSTER, "ctr", "--namespace", "k8s.io", "images", "list",
+                  "--quiet"])  # fmt: skip
+    for image in (DOCS, LANDING):
+        if image not in listed.split():
+            raise RuntimeError(f"the cluster does not list {image} after the import:\n{listed}")
+
+
+def client_pod_commands(namespace: str) -> list[list[str]]:
+    """Creates a namespace with a pod that holds `curl` and waits."""
+    return [
+        ["kubectl", "create", "namespace", namespace],
+        # The service account is created a moment after the namespace, and a pod needs it.
+        ["kubectl", "--namespace", namespace, "wait", "--for=create", "serviceaccount/default",
+         "--timeout", "60s"],
+        ["kubectl", "--namespace", namespace, "run", "client", "--image", test_image(),
+         "--restart=Never", "--command", "--", "sleep", "3600"],
+        ["kubectl", "--namespace", namespace, "wait", "--for=condition=Ready", "pod/client",
+         "--timeout", "120s"],
+    ]  # fmt: skip
+
+
+def create_clients() -> None:
+    for namespace in (CLIENT_NAMESPACE, OTHER_NAMESPACE):
+        for command in client_pod_commands(namespace):
+            run(command)
+
+
+def service_url(component: str, path: str) -> str:
+    return f"http://{service_name(component)}.{NAMESPACE}.svc:3000{path}"
+
+
+def fetch(namespace: str, component: str, path: str) -> str:
+    """The body of an answer to a request from the client pod of a namespace. Unlike a
+    port-forward, which goes through the kubelet, a request from a pod meets the NetworkPolicy."""
+    return run([
+        "kubectl", "--namespace", namespace, "exec", "client", "--", "curl", "--silent",
+        "--show-error", "--fail", "--max-time", "5", "--retry", "10", "--retry-delay", "2",
+        "--retry-all-errors", service_url(component, path),
+    ])  # fmt: skip
+
+
+def check_policy(name: str) -> list[str]:
+    """A pod of another namespace must not reach the Services."""
+    findings: list[str] = []
+    for component in ("landing", "docs"):
+        try:
+            run([
+                "kubectl", "--namespace", OTHER_NAMESPACE, "exec", "client", "--", "curl",
+                "--silent", "--max-time", "5", service_url(component, "/healthz"),
+            ])  # fmt: skip
+        except RuntimeError as error:
+            # curl exits with 7 when the connection is refused and with 28 on a timeout, which
+            # is how a policy drops packets. Any other failure is a broken test, not a refusal.
+            if not re.search(r"exit code (7|28)\b", str(error)):
                 raise
-            time.sleep(0.5)
+            print(f"{name} policy: {OTHER_NAMESPACE} is refused by {component}, as it must")
+            continue
+        findings.append(f"{name} policy: a pod of {OTHER_NAMESPACE} reached {component}")
+    return findings
+
+
+def install(values: str) -> None:
+    """Installs or upgrades a layout. A failure prints the state of the cluster."""
+    try:
+        run(install_command(values))
+    except RuntimeError:
+        diagnose()
+        raise
+
+
+def helm_test(timeout: str = "120s") -> None:
+    try:
+        run(["helm", "test", RELEASE, "--namespace", NAMESPACE, "--timeout", timeout, "--logs"])
+    except RuntimeError:
+        diagnose()
+        raise
 
 
 def check_layout(name: str) -> list[str]:
     values, expectations = LAYOUTS[name]
-    run(install_command(values))
-    try:
-        run(["helm", "test", RELEASE, "--namespace", NAMESPACE, "--timeout", "120s", "--logs"])
-    except RuntimeError:
-        diagnose()
-        raise
+    install(values)
+    helm_test()
     answers: dict[Expectation, str] = {}
-    for component in ("landing", "docs"):
-        with port_forward(component) as port:
-            for expectation in expectations:
-                if expectation.component == component:
-                    answers[expectation] = get(port, expectation.path)
+    for expectation in expectations:
+        answers[expectation] = fetch(CLIENT_NAMESPACE, expectation.component, expectation.path)
+    findings = [f"{name}: {finding}" for finding in missing(expectations, answers)]
+    findings += check_policy(name)
+    install(values)  # the upgrade
+    helm_test()
     run(["helm", "uninstall", RELEASE, "--namespace", NAMESPACE, "--wait"])
-    return [f"{name}: {finding}" for finding in missing(expectations, answers)]
+    return findings
 
 
 WRONG_PORT = 3999
@@ -244,7 +374,7 @@ def break_service_command(component: str) -> list[str]:
 def check_negative() -> list[str]:
     """The test must fail when a Service points nowhere, or it proves nothing."""
     values, _ = LAYOUTS["one-host"]
-    run(install_command(values))
+    install(values)
     run(break_service_command("landing"))
     findings: list[str] = []
     try:
@@ -262,23 +392,19 @@ def main(argv: Sequence[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--engine", default="podman")
     args = parser.parse_args(argv)
-    env = {"KIND_EXPERIMENTAL_PROVIDER": args.engine} if args.engine == "podman" else {}
     for command in build_commands(args.engine):
         run(command)
-    run(["kind", "delete", "cluster", "--name", CLUSTER], check=False, env=env)
     findings: list[str] = []
     try:
-        run(["kind", "create", "cluster", "--name", CLUSTER, "--wait", "120s"], env=env)
         with tempfile.TemporaryDirectory() as tmp:
-            for image in (DOCS, LANDING):
-                archive = str(Path(tmp) / (image.split("/")[-1].replace(":", "_") + ".tar"))
-                run([args.engine, "save", "-o", archive, image])
-                run(["kind", "load", "image-archive", archive, "--name", CLUSTER], env=env)
-        for layout in LAYOUTS:
-            findings += check_layout(layout)
-        findings += check_negative()
+            start_cluster(args.engine, Path(tmp) / "kubeconfig")
+            load_images(args.engine)
+            create_clients()
+            for layout in LAYOUTS:
+                findings += check_layout(layout)
+            findings += check_negative()
     finally:
-        run(["kind", "delete", "cluster", "--name", CLUSTER], check=False, env=env)
+        run([args.engine, "rm", "--force", CLUSTER], check=False)
     for finding in findings:
         print(f"chart install: {finding}", file=sys.stderr)
     print("chart install:", "failed" if findings else "ok")
