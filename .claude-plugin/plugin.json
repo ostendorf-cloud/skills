@@ -51,6 +51,7 @@
     "./skills/repo/writing",
     "./skills/repo/decisions",
     "./skills/web/landing-page",
-    "./skills/web/seo"
+    "./skills/web/seo",
+    "./skills/web/website"
   ]
 }

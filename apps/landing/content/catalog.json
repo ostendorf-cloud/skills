@@ -1,5 +1,5 @@
 {
-  "skills": 45,
+  "skills": 46,
   "groups": [
     {
       "name": "api",
@@ -94,7 +94,7 @@
     },
     {
       "name": "web",
-      "count": 11,
+      "count": 12,
       "skills": [
         "i18n",
         "landing-page",
@@ -106,7 +106,8 @@
         "ui-text",
         "web-app",
         "web-design",
-        "web-security"
+        "web-security",
+        "website"
       ]
     },
     {
