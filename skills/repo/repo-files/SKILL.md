@@ -14,7 +14,7 @@ license: Apache-2.0
 - `CONTRIBUTING.md`: set-up, checks, commit rules.
 - `.editorconfig`, `.gitignore` (skill `gitignore`).
 - `mise.toml`, `Taskfile.yaml`.
-- `renovate.json`: extends the shared preset, for example `github>owner/presets//renovate/default`, and holds only its own additions.
+- `renovate.json`: extends the shared preset (skill `dependency-updates`) and holds only its own additions.
 - `.github/workflows/`. Public: with `codeql.yaml`.
 
 ## Source files
