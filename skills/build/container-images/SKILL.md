@@ -13,6 +13,7 @@ license: Apache-2.0
 - The ignore file is `.dockerignore` at the context root, because every engine reads it.
 - A registry token reaches a build as a secret mount.
 - One image per component: `build/<image>/Containerfile`. One process per image.
+- API and every frontend are separate images: `build/api`, `build/app`, `build/site`, `build/landing`, `build/docs`. A frontend never ships inside the API image.
 
 ## Build
 
