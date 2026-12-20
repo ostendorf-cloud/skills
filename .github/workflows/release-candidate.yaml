@@ -1,0 +1,185 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# Before a release, the images of the head of main are installed with the chart into a test
+# namespace of the real cluster, tested and removed again. Run it by hand on main, before the
+# release pull request is merged: Actions, release-candidate, Run workflow. It never runs on a
+# push or on a schedule.
+#
+# The images get the tag candidate-<first 12 characters of the commit hash>, under the names of
+# the release images, for both platforms on runners of that platform, without QEMU. A candidate is
+# not signed, and the chart is not published. A tag that is in the registry is not built again.
+# The install reads the cluster access from the secret store with the GitHub OIDC token of the
+# run, writes it to a file that only the owner can read, and deletes the file at the end. The task
+# `release:candidate` installs, requests the pages, runs `helm test` and uninstalls the release,
+# also after a failure.
+#
+# Without the variable CANDIDATE_NAMESPACE the workflow is skipped, not failed. It runs only on
+# the default branch.
+#
+# Needs the repository variables CANDIDATE_NAMESPACE (the test namespace), OPENBAO_ADDR (the
+# address of the secret store), OPENBAO_ROLE (the JWT role of this workflow) and
+# CANDIDATE_KUBECONFIG_SECRET (the path and the key of the kubeconfig, like `<path> <key>`).
+#
+# Needs, outside this repository: the namespace, a service account with rights only in that
+# namespace, its kubeconfig in the secret store, and in the secret store a JWT role and a policy
+# for this workflow that allow reading that secret.
+#
+# While the packages are private, the pull secret in the namespace is made from the token of the
+# run and deleted at the end.
+name: release-candidate
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-candidate
+  cancel-in-progress: false
+
+jobs:
+  # The tag names the commit at the head of main. The job refuses a checkout that is not that head.
+  tag:
+    if: vars.CANDIDATE_NAMESPACE != '' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          install_args: python task
+      - id: tag
+        run: task release:candidate-tag
+
+  image-platform:
+    needs: tag
+    name: image (${{ matrix.name }}, ${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        name: [docs, landing]
+        include:
+          - { platform: linux/amd64, arch: amd64, runner: ubuntu-latest }
+          - { platform: linux/arm64, arch: arm64, runner: ubuntu-24.04-arm }
+    permissions:
+      contents: read
+      packages: write
+    env:
+      RELEASE_TAG: ${{ needs.tag.outputs.tag }}
+      REPO_OWNER: ${{ github.repository_owner }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          install_args: python task
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - run: task release:image-platform NAME=${{ matrix.name }} PLATFORM=${{ matrix.platform }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: digest-${{ matrix.name }}-${{ matrix.arch }}
+          path: dist/digests/${{ matrix.name }}-${{ matrix.arch }}
+          if-no-files-found: error
+          retention-days: 1
+
+  # One job per image joins the digests of its platforms into the index and tags it. It signs
+  # nothing, so it has no id-token.
+  image-manifest:
+    needs: [tag, image-platform]
+    name: image-manifest (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        name: [docs, landing]
+    permissions:
+      contents: read
+      packages: write
+    env:
+      RELEASE_TAG: ${{ needs.tag.outputs.tag }}
+      REPO_OWNER: ${{ github.repository_owner }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          install_args: python task
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: digest-${{ matrix.name }}-*
+          merge-multiple: true
+          path: dist/digests
+      - run: task release:image-manifest NAME=${{ matrix.name }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  # Installs the chart from this commit with the candidate images, tests it and removes it.
+  install:
+    needs: [tag, image-manifest]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: read
+      id-token: write
+    env:
+      RELEASE_TAG: ${{ needs.tag.outputs.tag }}
+      REPO_OWNER: ${{ github.repository_owner }}
+      CANDIDATE_NAMESPACE: ${{ vars.CANDIDATE_NAMESPACE }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          install_args: python task helm kubectl
+      # The login uses the OIDC token of the run. The action masks the secret in the log. The
+      # kubeconfig stays an output of the step and is not exported into the environment.
+      - name: Read the cluster access
+        id: access
+        uses: hashicorp/vault-action@892a26828f195e65540a40b4768ae4571f51ebfc # v4.0.0
+        with:
+          url: ${{ vars.OPENBAO_ADDR }}
+          method: jwt
+          role: ${{ vars.OPENBAO_ROLE }}
+          exportEnv: false
+          secrets: ${{ vars.CANDIDATE_KUBECONFIG_SECRET }} | KUBECONFIG_CONTENT
+      - name: Write the kubeconfig
+        env:
+          KUBECONFIG_CONTENT: ${{ steps.access.outputs.KUBECONFIG_CONTENT }}
+        run: |
+          umask 077
+          printf '%s\n' "$KUBECONFIG_CONTENT" > "$RUNNER_TEMP/candidate-kubeconfig"
+          echo "KUBECONFIG=$RUNNER_TEMP/candidate-kubeconfig" >> "$GITHUB_ENV"
+      - run: task release:candidate
+        env:
+          REGISTRY_TOKEN: ${{ github.token }}
+      - name: Delete the kubeconfig
+        if: always()
+        run: rm -f "$RUNNER_TEMP/candidate-kubeconfig"
