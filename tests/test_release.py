@@ -356,7 +356,6 @@ class Publish(unittest.TestCase):
         with self.assertRaises(ValueError):
             release.digest_from_metadata("{}")
 
-
     def release_both(self, run: release.Runner, name: str = "landing") -> None:
         for platform in release.IMAGE_PLATFORMS:
             self.platform(run, name, platform)
