@@ -5,7 +5,12 @@ The release workflow calls these steps through the tasks `release:verify`,
 `release:image-platform`, `release:image-manifest`, `release:chart` and `release:publish`.
 Without `--publish` the steps `image` and `chart` build what they can without pushing or signing
 anything. With `--publish` the step `chart` refuses to run outside the workflow `release` of
-GitHub Actions. The other steps always refuse it.
+GitHub Actions. The steps `verify` and `publish` always refuse it.
+
+The workflow `release-candidate` runs `candidate-tag`, `image-platform` and `image-manifest`
+only. It names the commit at the head of main with the tag `candidate-<12 characters of the
+hash>` and pushes the images with that tag. A candidate is never signed, and in that workflow
+a release tag is refused, as a candidate tag is refused in the workflow `release`.
 
 An image is published in two steps. `image-platform` builds one platform on a runner of that
 platform and pushes it by digest, without a tag. It writes the digest to `dist/digests`.
@@ -28,6 +33,7 @@ Usage:
     python scripts/release.py image-manifest docs|landing
     python scripts/release.py [--publish] chart
     python scripts/release.py publish
+    python scripts/release.py candidate-tag
 """
 
 from __future__ import annotations
@@ -56,6 +62,7 @@ IMAGES = {
 IMAGE_PLATFORMS = ("linux/amd64", "linux/arm64")
 DIGEST_DIR = Path(__file__).resolve().parent.parent / "dist" / "digests"
 WORKFLOW = "release"
+CANDIDATE_WORKFLOW = "release-candidate"
 # The scanner of the build writes one SBOM attestation per platform into the image index. The
 # signature of the index covers them. The scanner is pinned like every other image.
 SBOM_SCANNER = (
@@ -64,6 +71,7 @@ SBOM_SCANNER = (
 )
 OIDC_ISSUER = "https://token.actions.githubusercontent.com"
 TAG_PATTERN = re.compile(r"v(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)")
+CANDIDATE_PATTERN = re.compile(r"candidate-[0-9a-f]{12}")
 DIGEST_PATTERN = re.compile(r"sha256:[0-9a-f]{64}")
 # What a registry or a tool says about something that is not there. Any other error stops the run.
 NOT_FOUND = re.compile(r"not found|manifest unknown|name unknown|no such manifest|\b404\b", re.I)
@@ -77,7 +85,9 @@ CHART_PUSH_ATTEMPTS = 3
 CHART_PUSH_WAIT_SECONDS = 15
 
 # The steps that run only in the release workflow, with or without --publish.
-WORKFLOW_STEPS = ("verify", "publish", "image-platform", "image-manifest")
+RELEASE_ONLY_STEPS = ("verify", "publish")
+# The steps that run in the release workflow and in the candidate workflow.
+IMAGE_STEPS = ("image-platform", "image-manifest")
 
 Runner = Callable[[Sequence[str], Mapping[str, str] | None, str | None], str]
 
@@ -101,10 +111,22 @@ def registry_path(owner: str, *parts: str) -> str:
     return "/".join([REGISTRY, owner.lower(), *parts]).lower()
 
 
-def require_workflow(env: Mapping[str, str]) -> None:
-    """Publishing happens in the release workflow of GitHub Actions and nowhere else."""
-    if env.get("GITHUB_ACTIONS") != "true" or env.get("GITHUB_WORKFLOW") != WORKFLOW:
-        raise ValueError(f"this step runs only in the workflow {WORKFLOW!r} of GitHub Actions")
+def image_tag(tag: str, workflow: str = WORKFLOW) -> str:
+    """The tag of an image. The release workflow takes the version of a release tag. The
+    candidate workflow takes a candidate tag as it is. Each refuses the tag of the other."""
+    if workflow == CANDIDATE_WORKFLOW:
+        if not CANDIDATE_PATTERN.fullmatch(tag):
+            raise ValueError(f"{tag!r} is not a candidate tag like candidate-0123456789ab")
+        return tag
+    return version_from_tag(tag)
+
+
+def require_workflow(env: Mapping[str, str], allowed: Sequence[str] = (WORKFLOW,)) -> None:
+    """Publishing happens in the workflows of GitHub Actions that the step names and nowhere
+    else."""
+    if env.get("GITHUB_ACTIONS") != "true" or env.get("GITHUB_WORKFLOW") not in allowed:
+        names = " or ".join(repr(name) for name in allowed)
+        raise ValueError(f"this step runs only in the workflow {names} of GitHub Actions")
 
 
 def signer_identity(repository: str) -> str:
@@ -279,10 +301,11 @@ def release_image_platform(
     revision: str,
     now: datetime,
     directory: Path = DIGEST_DIR,
+    workflow: str = WORKFLOW,
 ) -> None:
     """Builds one platform and pushes it by digest. A version that is in the registry is not
     built again, and its digest file stays empty."""
-    version = version_from_tag(tag)
+    version = image_tag(tag, workflow)
     target = digest_file(name, platform, directory)
     target.parent.mkdir(parents=True, exist_ok=True)
     if published_digest(run, owner, IMAGES[name][1], version) is not None:
@@ -304,10 +327,12 @@ def release_image_manifest(
     owner: str,
     repository: str,
     directory: Path = DIGEST_DIR,
+    workflow: str = WORKFLOW,
 ) -> None:
     """Creates the index of an image from the digests of its platforms, tags it and signs it.
-    A version that is in the registry is only signed if it has no signature."""
-    version = version_from_tag(tag)
+    A version that is in the registry is only signed if it has no signature. A candidate is
+    never signed."""
+    version = image_tag(tag, workflow)
     image = IMAGES[name][1]
     reference = registry_path(owner, image)
     digest = published_digest(run, owner, image, version)
@@ -323,6 +348,8 @@ def release_image_manifest(
         digest = published_digest(run, owner, image, version)
         if digest is None:
             raise ValueError(f"the index of {reference}:{version} is not in the registry")
+    if workflow == CANDIDATE_WORKFLOW:
+        return
     sign_if_missing(run, reference, digest, repository)
 
 
@@ -410,6 +437,21 @@ def verify_tag(run: Runner, tag: str) -> None:
     check_chart_versions(shown, version)
 
 
+def candidate_tag(run: Runner, output_file: str | None) -> str:
+    """The tag of the candidate: `candidate-` and 12 characters of the hash of the head of main.
+    It refuses a checkout that is not that head. It writes `tag=<tag>` to the output file."""
+    head = git_revision(run)
+    main = run(["git", "rev-parse", "refs/remotes/origin/main"], None, None).strip()
+    if head != main:
+        raise ValueError("HEAD is not the head of origin/main")
+    tag = f"candidate-{head[:12]}"
+    if output_file:
+        with open(output_file, "a", encoding="utf-8") as handle:
+            handle.write(f"tag={tag}\n")
+    print(tag)
+    return tag
+
+
 def publish_release(run: Runner, tag: str) -> None:
     """Makes the draft release public once the image is there. Does nothing to a public one."""
     version_from_tag(tag)
@@ -455,7 +497,7 @@ def main(argv: list[str]) -> int:
     platform.add_argument("platform", choices=IMAGE_PLATFORMS)
     manifest = sub.add_parser("image-manifest")
     manifest.add_argument("name", choices=sorted(IMAGES))
-    for step in ("chart", "verify", "publish"):
+    for step in ("chart", "verify", "publish", "candidate-tag"):
         sub.add_parser(step)
     args = parser.parse_args(argv[1:])
 
@@ -468,8 +510,13 @@ def main(argv: list[str]) -> int:
                 "image builds locally and pushes nothing: "
                 "the workflow publishes with image-platform and image-manifest"
             )
-        if args.publish or args.step in WORKFLOW_STEPS:
+        if args.step == "candidate-tag":
+            require_workflow(env, (CANDIDATE_WORKFLOW,))
+        elif args.step in IMAGE_STEPS:
+            require_workflow(env, (WORKFLOW, CANDIDATE_WORKFLOW))
+        elif args.publish or args.step in RELEASE_ONLY_STEPS:
             require_workflow(env)
+        workflow = env.get("GITHUB_WORKFLOW", WORKFLOW) if args.step in IMAGE_STEPS else WORKFLOW
         if args.step == "image":
             release_image(
                 run, args.name, tag, env.get("REPO_OWNER", ""), git_revision(run), datetime.now(UTC)
@@ -483,11 +530,19 @@ def main(argv: list[str]) -> int:
                 env.get("REPO_OWNER", ""),
                 git_revision(run),
                 datetime.now(UTC),
+                workflow=workflow,
             )
         elif args.step == "image-manifest":
             release_image_manifest(
-                run, args.name, tag, env.get("REPO_OWNER", ""), env.get("GITHUB_REPOSITORY", "")
+                run,
+                args.name,
+                tag,
+                env.get("REPO_OWNER", ""),
+                env.get("GITHUB_REPOSITORY", ""),
+                workflow=workflow,
             )
+        elif args.step == "candidate-tag":
+            candidate_tag(run, env.get("GITHUB_OUTPUT"))
         elif args.step == "chart":
             release_chart(
                 run, tag, env.get("REPO_OWNER", ""), env.get("GITHUB_REPOSITORY", ""), args.publish
