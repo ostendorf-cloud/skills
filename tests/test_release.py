@@ -424,12 +424,13 @@ class Workflow(unittest.TestCase):
 
 
 class Main(unittest.TestCase):
-    def run_main(self, *args: str, env: dict[str, str] | None = None) -> int:
+    def run_main(self, *args: str, env: dict[str, str] | None = None, output: str = "") -> int:
         with (
             mock.patch.dict(os.environ, env or {}, clear=True),
             mock.patch.object(release, "subprocess_runner") as runner,
             contextlib.redirect_stderr(io.StringIO()),
         ):
+            runner.return_value = output
             result = release.main(["release.py", *args])
             self.runner = runner
         return result
@@ -452,6 +453,176 @@ class Main(unittest.TestCase):
     def test_a_platform_that_is_not_built_is_refused(self) -> None:
         with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
             release.main(["release.py", "image-platform", "landing", "linux/riscv64"])
+
+
+CANDIDATE = "candidate-" + "b" * 12
+CANDIDATE_ENV = {"GITHUB_ACTIONS": "true", "GITHUB_WORKFLOW": "release-candidate"}
+
+
+class CandidateTags(unittest.TestCase):
+    def test_the_candidate_workflow_takes_only_a_candidate_tag(self) -> None:
+        self.assertEqual(release.image_tag(CANDIDATE, "release-candidate"), CANDIDATE)
+        wrong = ("v1.2.3", "latest", "candidate-abc", "candidate-" + "B" * 12, CANDIDATE + "0", "")
+        for tag in wrong:
+            with self.subTest(tag=tag), self.assertRaises(ValueError):
+                release.image_tag(tag, "release-candidate")
+
+    def test_the_release_workflow_takes_only_a_release_tag(self) -> None:
+        self.assertEqual(release.image_tag("v1.2.3", "release"), "1.2.3")
+        with self.assertRaises(ValueError):
+            release.image_tag(CANDIDATE, "release")
+
+    def test_the_image_steps_run_in_both_workflows_and_no_other(self) -> None:
+        allowed = ("release", "release-candidate")
+        release.require_workflow(CANDIDATE_ENV, allowed)
+        release.require_workflow({"GITHUB_ACTIONS": "true", "GITHUB_WORKFLOW": "release"}, allowed)
+        with self.assertRaises(ValueError):
+            release.require_workflow({"GITHUB_ACTIONS": "true", "GITHUB_WORKFLOW": "ci"}, allowed)
+
+    def test_the_default_still_allows_only_the_release_workflow(self) -> None:
+        with self.assertRaises(ValueError):
+            release.require_workflow(CANDIDATE_ENV)
+
+
+class CandidateImages(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.dir = Path(self.tmp.name)
+
+    def test_a_candidate_platform_is_pushed_with_the_candidate_tag_as_version(self) -> None:
+        recorder = Recorder()
+        release.release_image_platform(
+            metadata_writer(recorder),
+            "docs",
+            "linux/amd64",
+            CANDIDATE,
+            "Owner",
+            REVISION,
+            NOW,
+            self.dir,
+            workflow="release-candidate",
+        )
+        build = recorder.started("docker buildx build")[0]
+        self.assertIn(f"VERSION={CANDIDATE}", build)
+        self.assertEqual((self.dir / "docs-amd64").read_text(), DIGEST)
+
+    def test_a_release_tag_is_refused_in_the_candidate_workflow(self) -> None:
+        run = Recorder()
+        with self.assertRaises(ValueError):
+            release.release_image_platform(
+                run, "docs", "linux/amd64", "v1.2.3", "Owner", REVISION, NOW, self.dir,
+                workflow="release-candidate",
+            )  # fmt: skip
+        self.assertEqual(run.commands, [])
+
+    def test_a_candidate_tag_is_refused_in_the_release_workflow(self) -> None:
+        run = Recorder()
+        with self.assertRaises(ValueError):
+            release.release_image_manifest(run, "docs", CANDIDATE, "Owner", REPO, self.dir)
+        self.assertEqual(run.commands, [])
+
+    def test_the_manifest_of_a_candidate_is_tagged_and_not_signed(self) -> None:
+        (self.dir / "landing-amd64").write_text(DIGEST)
+        (self.dir / "landing-arm64").write_text(DIGEST2)
+        recorder = Recorder()
+        created = {"done": False}
+
+        def run(command: Sequence[str], env: Mapping[str, str] | None, stdin: str | None) -> str:
+            recorder.commands.append(list(command))
+            text = " ".join(command)
+            if text.startswith("docker buildx imagetools create"):
+                created["done"] = True
+            if text.startswith("docker buildx imagetools inspect"):
+                if not created["done"]:
+                    raise subprocess.CalledProcessError(1, list(command), output="not found")
+                return DIGEST3
+            return ""
+
+        release.release_image_manifest(
+            run, "landing", CANDIDATE, "Owner", REPO, self.dir, workflow="release-candidate"
+        )
+        image = "ghcr.io/owner/skills-landing"
+        self.assertEqual(
+            recorder.started("docker buildx imagetools create")[0][:6],
+            ["docker", "buildx", "imagetools", "create", "--tag", f"{image}:{CANDIDATE}"],
+        )
+        self.assertEqual(recorder.started("cosign"), [])
+
+    def test_a_published_candidate_is_not_signed_either(self) -> None:
+        run = Recorder(answers={"docker buildx imagetools inspect": DIGEST})
+        release.release_image_manifest(
+            run, "landing", CANDIDATE, "Owner", REPO, self.dir, workflow="release-candidate"
+        )
+        self.assertEqual(run.started("cosign"), [])
+        self.assertEqual(run.started("docker buildx imagetools create"), [])
+
+
+class CandidateTag(unittest.TestCase):
+    def runner(self, head: str, main: str) -> Recorder:
+        return Recorder(
+            answers={"git rev-parse HEAD": head + "\n", "git rev-parse refs/remotes": main + "\n"}
+        )
+
+    def test_the_head_of_main_gives_the_tag_and_the_output(self) -> None:
+        head = "0123456789abcdef" * 2 + "01234567"
+        with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringIO()):
+            output = Path(tmp) / "output"
+            tag = release.candidate_tag(self.runner(head, head), str(output))
+            self.assertEqual(tag, "candidate-0123456789ab")
+            self.assertEqual(output.read_text(), "tag=candidate-0123456789ab\n")
+
+    def test_a_head_that_is_not_the_head_of_main_is_refused(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            output = Path(tmp) / "output"
+            with self.assertRaises(ValueError):
+                release.candidate_tag(self.runner("a" * 40, "b" * 40), str(output))
+            self.assertFalse(output.exists())
+
+
+class CandidateMain(Main):
+    """The steps in the candidate workflow. The inherited tests run again and must still hold."""
+
+    def builds(self) -> list[object]:
+        calls = self.runner.call_args_list
+        return [c for c in calls if c.args[0][:3] == ["docker", "buildx", "build"]]
+
+    def test_verify_publish_and_chart_publish_refuse_the_candidate_workflow(self) -> None:
+        env = {**CANDIDATE_ENV, "RELEASE_TAG": CANDIDATE, "REPO_OWNER": "Owner"}
+        for args in (("verify",), ("publish",), ("--publish", "chart")):
+            with self.subTest(args=args):
+                self.assertEqual(self.run_main(*args, env=env), 1)
+                self.runner.assert_not_called()
+
+    def test_a_release_tag_in_the_candidate_workflow_is_refused_before_a_build(self) -> None:
+        env = {**CANDIDATE_ENV, "RELEASE_TAG": "v1.2.3", "REPO_OWNER": "Owner"}
+        self.assertEqual(
+            self.run_main("image-platform", "docs", "linux/amd64", env=env, output="a" * 40), 1
+        )
+        self.assertEqual(self.builds(), [])
+
+    def test_a_candidate_tag_in_the_release_workflow_is_refused_before_a_build(self) -> None:
+        env = {
+            "GITHUB_ACTIONS": "true",
+            "GITHUB_WORKFLOW": "release",
+            "RELEASE_TAG": CANDIDATE,
+            "REPO_OWNER": "Owner",
+        }
+        self.assertEqual(
+            self.run_main("image-platform", "docs", "linux/amd64", env=env, output="a" * 40), 1
+        )
+        self.assertEqual(self.builds(), [])
+
+    def test_the_candidate_tag_step_runs_only_in_the_candidate_workflow(self) -> None:
+        for env in ({}, {"GITHUB_ACTIONS": "true", "GITHUB_WORKFLOW": "release"}):
+            with self.subTest(env=env):
+                self.assertEqual(self.run_main("candidate-tag", env=env), 1)
+                self.runner.assert_not_called()
+
+    def test_the_candidate_tag_step_stops_on_an_answer_that_is_no_hash(self) -> None:
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(self.run_main("candidate-tag", env=CANDIDATE_ENV, output="a" * 40), 0)
+        self.assertEqual(self.run_main("candidate-tag", env=CANDIDATE_ENV, output="zz"), 1)
 
 
 CHART = 'version: 1.2.3\nappVersion: "1.2.3"\n'

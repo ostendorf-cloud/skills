@@ -127,26 +127,26 @@ def install_command(values_file: str) -> list[str]:
     return command
 
 
-def service_name(component: str) -> str:
-    return f"{RELEASE}-skills-{component}"
+def service_name(component: str, release: str = RELEASE) -> str:
+    return f"{release}-skills-{component}"
 
 
-def diagnostic_commands(namespace: str) -> list[list[str]]:
+def diagnostic_commands(namespace: str, release: str = RELEASE) -> list[list[str]]:
     """What to print when `helm test` fails: the pods, their description with the events, the logs
     of every container and the events of the namespace."""
     base = ["kubectl", "--namespace", namespace]
     return [
         [*base, "get", "pods", "--output", "wide"],
         [*base, "describe", "pods"],
-        [*base, "logs", "--selector", "app.kubernetes.io/instance=" + RELEASE,
+        [*base, "logs", "--selector", "app.kubernetes.io/instance=" + release,
          "--all-containers", "--prefix", "--ignore-errors", "--tail", "100"],
         [*base, "get", "events", "--sort-by", ".lastTimestamp"],
     ]  # fmt: skip
 
 
-def diagnose() -> None:
+def diagnose(namespace: str = NAMESPACE, release: str = RELEASE) -> None:
     """Prints the state of the cluster. A command that fails is skipped."""
-    for command in diagnostic_commands(NAMESPACE):
+    for command in diagnostic_commands(namespace, release):
         print("== diagnosis:", " ".join(command), flush=True)
         print(run(command, check=False), flush=True)
 

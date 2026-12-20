@@ -324,7 +324,7 @@ tasks:
       - python scripts/release.py image {{.NAME}}
 
   release:image-platform:
-    desc: Build one platform (linux/amd64 or linux/arm64) of a release image and push it by digest. Runs only in the release workflow, needs RELEASE_TAG and REPO_OWNER
+    desc: Build one platform (linux/amd64 or linux/arm64) of a release image and push it by digest. Runs only in the workflows release and release-candidate, needs RELEASE_TAG (a release tag or a candidate tag) and REPO_OWNER
     vars:
       NAME: '{{.NAME | default "landing"}}'
       PLATFORM: '{{.PLATFORM | default "linux/amd64"}}'
@@ -332,11 +332,21 @@ tasks:
       - python scripts/release.py image-platform {{.NAME}} {{.PLATFORM}}
 
   release:image-manifest:
-    desc: Create the index of a release image from the digests of its platforms, tag it with the version and sign it. Runs only in the release workflow, needs RELEASE_TAG and REPO_OWNER
+    desc: Create the index of a release image from the digests of its platforms, tag it with the version and sign it. A candidate is tagged and not signed. Runs only in the workflows release and release-candidate, needs RELEASE_TAG and REPO_OWNER
     vars:
       NAME: '{{.NAME | default "landing"}}'
     cmds:
       - python scripts/release.py image-manifest {{.NAME}}
+
+  release:candidate-tag:
+    desc: Print the candidate tag of the head of main, candidate-<12 characters of the hash>, and write it to GITHUB_OUTPUT. Refuses when HEAD is not the head of origin/main. Runs only in the workflow release-candidate
+    cmds:
+      - python scripts/release.py candidate-tag
+
+  release:candidate:
+    desc: Install the chart from this tree with the candidate images into the test namespace, request the pages, run helm test and remove the release again. Needs RELEASE_TAG, REPO_OWNER, CANDIDATE_NAMESPACE and KUBECONFIG
+    cmds:
+      - python scripts/release_candidate.py
 
   release:chart:
     desc: Package the chart into dist/. With PUBLISH=true push it as OCI and sign it. Needs RELEASE_TAG and REPO_OWNER
