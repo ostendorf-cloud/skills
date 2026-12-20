@@ -9,6 +9,8 @@
   "skills": [
     "./skills/meta/write-skill",
     "./skills/work/grill-me",
+    "./skills/work/orchestrator",
+    "./skills/work/windkraft",
     "./skills/repo/tooling",
     "./skills/repo/checks",
     "./skills/repo/scripts",
@@ -47,6 +49,7 @@
     "./skills/repo/gitignore",
     "./skills/repo/readme",
     "./skills/repo/writing",
+    "./skills/repo/decisions",
     "./skills/web/landing-page",
     "./skills/web/seo",
     "./skills/web/website"

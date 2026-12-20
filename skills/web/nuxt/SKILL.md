@@ -14,12 +14,13 @@ license: Apache-2.0
 - TypeScript strict. `<script setup lang="ts">` only.
 - Pages are thin. Logic lives in composables.
 - Components get data through props and report through events.
-- Settings that differ per deployment load at runtime, not at build time.
+- Runtime settings come from `/config.json` (`runtime_config` of `static-server`, skill `container-images`), never `runtimeConfig` or `NUXT_PUBLIC_*`.
+- An app follows `references/app-layout.md`.
 
 ## Data
 
-- API types and client are generated from the OpenAPI file.
-- Server data goes through a query library (example: Pinia Colada).
+- The client is `openapi-fetch` on types from `openapi-typescript`, in `packages/api-client`.
+- Server data goes through Pinia Colada.
 - Pinia holds client state only, such as the session.
 
 ## Lint
@@ -30,7 +31,7 @@ license: Apache-2.0
 
 - Vitest for composables and logic.
 - A component test only when the component has logic (`@nuxt/test-utils`).
-- A few Playwright tests for the main paths, against the real API with test data.
+- A few Playwright tests for the main paths, against a mock API and the built site on `static-server`.
 - Select by role and label.
 
 ## Never

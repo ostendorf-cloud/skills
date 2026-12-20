@@ -1,6 +1,6 @@
 ---
 name: dependency-updates
-description: "How dependencies stay current: Renovate proposes, an agent reads the changelog and merges. Use when configuring Renovate or handling an update pull request."
+description: "How dependencies stay current: one shared Renovate preset, small updates merge by themselves, an agent handles the rest. Use when configuring Renovate or handling an update pull request."
 license: Apache-2.0
 ---
 
@@ -9,12 +9,16 @@ license: Apache-2.0
 ## Configuration
 
 - Renovate covers everything with a version: language manifests, `mise.toml`, base images with digest, actions with hash.
-- Patch and minor updates are grouped. A major update is its own pull request.
+- Every repository extends one shared preset. Only its own managers and rules are added locally.
+- Patch and minor updates are grouped.
+- Patch, minor, digest and pin updates merge by themselves once the required checks pass.
+- Major updates and updates with failing checks stay open in the dependency dashboard.
 - A release is taken only after it is some days old.
-- Renovate does not merge by itself.
 - A license check compares every dependency with an allow list.
 
 ## Handling an update pull request
+
+For a pull request that stays open:
 
 1. Read the changelog and the release notes of every updated version.
 2. Search the repository for each changed or removed API.
