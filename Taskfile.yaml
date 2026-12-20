@@ -317,12 +317,26 @@ tasks:
       - python scripts/release.py verify
 
   release:image:
-    desc: Build one release image (docs or landing) for amd64 and arm64. With PUBLISH=true push it with SBOM and provenance and sign it. Needs RELEASE_TAG and REPO_OWNER
+    desc: Build one release image (docs or landing) locally for amd64 and arm64 with QEMU, without pushing
     vars:
       NAME: '{{.NAME | default "landing"}}'
-      PUBLISH: '{{.PUBLISH | default "false"}}'
     cmds:
-      - python scripts/release.py {{if eq .PUBLISH "true"}}--publish {{end}}image {{.NAME}}
+      - python scripts/release.py image {{.NAME}}
+
+  release:image-platform:
+    desc: Build one platform (linux/amd64 or linux/arm64) of a release image and push it by digest. Runs only in the release workflow, needs RELEASE_TAG and REPO_OWNER
+    vars:
+      NAME: '{{.NAME | default "landing"}}'
+      PLATFORM: '{{.PLATFORM | default "linux/amd64"}}'
+    cmds:
+      - python scripts/release.py image-platform {{.NAME}} {{.PLATFORM}}
+
+  release:image-manifest:
+    desc: Create the index of a release image from the digests of its platforms, tag it with the version and sign it. Runs only in the release workflow, needs RELEASE_TAG and REPO_OWNER
+    vars:
+      NAME: '{{.NAME | default "landing"}}'
+    cmds:
+      - python scripts/release.py image-manifest {{.NAME}}
 
   release:chart:
     desc: Package the chart into dist/. With PUBLISH=true push it as OCI and sign it. Needs RELEASE_TAG and REPO_OWNER
