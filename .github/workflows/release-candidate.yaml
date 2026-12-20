@@ -168,6 +168,8 @@ jobs:
           url: ${{ vars.OPENBAO_ADDR }}
           method: jwt
           role: ${{ vars.OPENBAO_ROLE }}
+          # An audience of its own, so a token of another workflow does not fit the role.
+          jwtGithubAudience: ${{ vars.OPENBAO_ADDR }}
           exportEnv: false
           secrets: ${{ vars.CANDIDATE_KUBECONFIG_SECRET }} | KUBECONFIG_CONTENT
       - name: Write the kubeconfig

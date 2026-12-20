@@ -13,14 +13,14 @@ license: Apache-2.0
 - The candidate tag is `candidate-` and the first 12 characters of the commit hash. It is the only tag of a candidate image.
 - Build images like release images, push under the same name with the candidate tag. An existing tag is not rebuilt.
 - A candidate is not signed.
-- The chart comes from the working tree, with the candidate tag as image tag. It is not published.
+- The chart comes from the working tree, with the candidate tag as image tag, unpublished.
 - Cluster access, namespace and secret store address are configuration. Without them the workflow is skipped, not red.
-- Read the cluster access from the secret store at run time, with its own login. It has rights only in the test namespace.
+- Read the cluster access from the secret store at run time, with a login bound to the workflow on the default branch. It has rights only in the test namespace.
 - The namespace exists beforehand. The run neither creates nor deletes one.
 - Secrets in the test namespace come from the secret store or are generated test values, never production ones.
 - Install with production-like values, `--wait`, `--wait-for-jobs`, rollback on failure. Request every component, run `helm test`.
-- On failure print pods, events and logs.
-- At the end, also after a failure, uninstall the release. Nothing of it stays.
+- On failure print pods, events, logs.
+- Always uninstall the release at the end, also after a failure.
 
 ## Never
 
