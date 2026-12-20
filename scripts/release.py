@@ -231,6 +231,7 @@ def published_digest(run: Runner, owner: str, image: str, version: str) -> str |
             lambda: package_exists(run, owner, image),
         )
     except Missing:
+        print(f"release: {reference}:{version} is not in the registry yet", file=sys.stderr)
         return None
     found = DIGEST_PATTERN.findall(output)
     return found[0] if found else None

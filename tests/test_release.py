@@ -5,6 +5,7 @@ import contextlib
 import io
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -71,6 +72,72 @@ class FailingPushes(Recorder):
             self.commands.append(list(command))
             raise subprocess.CalledProcessError(1, list(command), output="Error: not found")
         return super().__call__(command, env, stdin)
+
+
+class Registry(Recorder):
+    """A fake registry. A tag exists when it is in `tags` or after `imagetools create`. A build
+    answers with a digest of its platform, a signature exists after `cosign sign`."""
+
+    def __init__(self, tags: set[str] | None = None, signed: bool = False) -> None:
+        super().__init__()
+        self.tags = tags or set()
+        self.signed = signed
+        self.index = DIGEST3
+
+    def __call__(
+        self, command: Sequence[str], env: Mapping[str, str] | None, stdin: str | None
+    ) -> str:
+        self.commands.append(list(command))
+        text = " ".join(command)
+        if text.startswith("docker buildx imagetools inspect"):
+            if command[4].split("@")[0] in self.tags:
+                return self.index
+            raise subprocess.CalledProcessError(1, list(command), output="ERROR: not found")
+        if text.startswith("docker buildx imagetools create"):
+            self.tags.add(command[5])
+        if text.startswith("cosign verify") and not self.signed:
+            raise subprocess.CalledProcessError(1, list(command), output="no signatures found")
+        if text.startswith("cosign sign"):
+            self.signed = True
+        if text.startswith("docker buildx build"):
+            digest = DIGEST if "linux/amd64" in command else DIGEST2
+            metadata = json.dumps({"containerimage.digest": digest})
+            Path(command[command.index("--metadata-file") + 1]).write_text(metadata)
+        return ""
+
+
+MATRIX_AXIS = re.compile(r"^\s+(\w+):\s*\[(.*)\]\s*$")
+MATRIX_INCLUDE = re.compile(r"^\s+- \{(.*)\}\s*$")
+
+
+def expand_matrix(text: str, job: str) -> list[dict[str, str]]:
+    """The combinations of the flow style `matrix:` block of a job, by the GitHub rules."""
+    block = re.search(rf"^  {job}:\n(.*?)(?=^  \S|\Z)", text, re.M | re.S)
+    assert block, job
+    matrix = re.search(r"^ +matrix:\n((?:^ {8,}.*\n?)+)", block.group(1), re.M)
+    assert matrix, job
+    axes: dict[str, list[str]] = {}
+    includes: list[dict[str, str]] = []
+    for line in matrix.group(1).splitlines():
+        if found := MATRIX_INCLUDE.match(line):
+            pairs = (item.split(":", 1) for item in found.group(1).split(","))
+            includes.append({k.strip(): v.strip() for k, v in pairs})
+        elif found := MATRIX_AXIS.match(line):
+            axes[found.group(1)] = [v.strip() for v in found.group(2).split(",")]
+    combinations: list[dict[str, str]] = [{}]
+    for key, values in axes.items():
+        combinations = [{**c, key: v} for c in combinations for v in values]
+    for entry in includes:
+        # Only the original axes are compared. An entry may overwrite keys added by an earlier
+        # entry, which is how the second platform replaces the first one.
+        shared = {k: v for k, v in entry.items() if k in axes}
+        matching = [c for c in combinations if all(c[k] == v for k, v in shared.items())]
+        if matching:
+            for combination in matching:
+                combination.update({k: v for k, v in entry.items() if k not in axes})
+        else:
+            combinations.append(dict(entry))
+    return combinations
 
 
 class Tags(unittest.TestCase):
@@ -288,6 +355,88 @@ class Publish(unittest.TestCase):
         )
         with self.assertRaises(ValueError):
             release.digest_from_metadata("{}")
+
+
+    def release_both(self, run: release.Runner, name: str = "landing") -> None:
+        for platform in release.IMAGE_PLATFORMS:
+            self.platform(run, name, platform)
+        self.manifest(run, name)
+
+    def test_the_first_release_builds_both_platforms_and_signs_one_index(self) -> None:
+        registry = Registry()
+        self.release_both(registry)
+        self.assertEqual(len(registry.started("docker buildx build")), 2)
+        self.assertEqual((self.dir / "landing-amd64").read_text(), DIGEST)
+        self.assertEqual((self.dir / "landing-arm64").read_text(), DIGEST2)
+        image = "ghcr.io/owner/skills-landing"
+        expected = ["docker", "buildx", "imagetools", "create", "--tag", f"{image}:1.2.3"]
+        expected += [f"{image}@{DIGEST}", f"{image}@{DIGEST2}"]
+        self.assertEqual(registry.started("docker buildx imagetools create"), [expected])
+        signs = registry.started("cosign sign")
+        self.assertEqual(signs, [["cosign", "sign", "--yes", f"{image}@{DIGEST3}"]])
+
+    def test_a_release_with_pushed_platforms_but_no_index_is_completed(self) -> None:
+        # The platforms pushed by digest in an earlier run, the index was never created.
+        first = Registry()
+        for platform in release.IMAGE_PLATFORMS:
+            self.platform(first, "docs", platform)
+        self.assertEqual(first.tags, set())
+        resumed = Registry()
+        self.release_both(resumed, "docs")
+        self.assertEqual(len(resumed.started("docker buildx build")), 2)
+        creates = resumed.started("docker buildx imagetools create")
+        self.assertEqual(len(creates), 1)
+        image = "ghcr.io/owner/skills-docs"
+        self.assertEqual(creates[0][6:], [f"{image}@{DIGEST}", f"{image}@{DIGEST2}"])
+        self.assertEqual(len(resumed.started("cosign sign")), 1)
+
+    def test_a_second_resume_with_the_tag_builds_nothing_and_signs_only_when_unsigned(self) -> None:
+        tags = {"ghcr.io/owner/skills-docs:1.2.3"}
+        for signed in (False, True):
+            with self.subTest(signed=signed):
+                registry = Registry(tags, signed)
+                self.release_both(registry, "docs")
+                self.assertEqual(registry.started("docker buildx build"), [])
+                self.assertEqual((self.dir / "docs-amd64").read_text(), "")
+                self.assertEqual((self.dir / "docs-arm64").read_text(), "")
+                self.assertEqual(registry.started("docker buildx imagetools create"), [])
+                self.assertEqual(len(registry.started("cosign sign")), 0 if signed else 1)
+
+    def test_a_missing_tag_is_reported_as_handled(self) -> None:
+        stderr = io.StringIO()
+        with contextlib.redirect_stderr(stderr):
+            self.assertIsNone(release.published_digest(Registry(), "Owner", "skills-docs", "1.2.3"))
+        self.assertIn("skills-docs:1.2.3 is not in the registry yet", stderr.getvalue())
+
+
+WORKFLOW = (ROOT / ".github" / "workflows" / "release.yaml").read_text()
+OLD_MATRIX = """\
+  image-platform:
+    strategy:
+      matrix:
+        name: [docs, landing]
+        include:
+          - { platform: linux/amd64, arch: amd64, runner: ubuntu-latest }
+          - { platform: linux/arm64, arch: arm64, runner: ubuntu-24.04-arm }
+    steps: []
+"""
+
+
+class Workflow(unittest.TestCase):
+    def test_the_platform_jobs_are_every_image_on_every_platform(self) -> None:
+        jobs = expand_matrix(WORKFLOW, "image-platform")
+        pairs = sorted((job["name"], job["platform"]) for job in jobs)
+        expected = sorted((name, p) for name in release.IMAGES for p in release.IMAGE_PLATFORMS)
+        self.assertEqual(pairs, expected)
+        for job in jobs:
+            self.assertEqual(job["platform"], f"linux/{job['arch']}")
+            runner = "ubuntu-latest" if job["arch"] == "amd64" else "ubuntu-24.04-arm"
+            self.assertEqual(job["runner"], runner)
+
+    def test_the_old_matrix_gives_arm64_only(self) -> None:
+        jobs = expand_matrix(OLD_MATRIX, "image-platform")
+        self.assertEqual({job["arch"] for job in jobs}, {"arm64"})
+        self.assertEqual(len(jobs), 2)
 
 
 class Main(unittest.TestCase):
