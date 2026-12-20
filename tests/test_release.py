@@ -276,29 +276,14 @@ class Publish(unittest.TestCase):
 
     def test_the_manifest_has_both_digests_and_one_tag_and_is_signed(self) -> None:
         self.write_digests()
-        recorder = Recorder()
-        created = {"done": False}
-
-        def run(command: Sequence[str], env: Mapping[str, str] | None, stdin: str | None) -> str:
-            recorder.commands.append(list(command))
-            text = " ".join(command)
-            if text.startswith("docker buildx imagetools create"):
-                created["done"] = True
-            if text.startswith("docker buildx imagetools inspect"):
-                if not created["done"]:
-                    raise subprocess.CalledProcessError(1, list(command), output="not found")
-                return DIGEST3
-            if text.startswith("cosign verify"):
-                raise subprocess.CalledProcessError(1, list(command), output="no signatures found")
-            return ""
-
-        self.manifest(run)
+        registry = Registry()
+        self.manifest(registry)
         image = "ghcr.io/owner/skills-landing"
         expected = ["docker", "buildx", "imagetools", "create", "--tag", f"{image}:1.2.3"]
         expected += [f"{image}@{DIGEST}", f"{image}@{DIGEST2}"]
-        self.assertEqual(recorder.started("docker buildx imagetools create"), [expected])
+        self.assertEqual(registry.started("docker buildx imagetools create"), [expected])
         self.assertEqual(
-            recorder.started("cosign sign")[0],
+            registry.started("cosign sign")[0],
             ["cosign", "sign", "--yes", f"ghcr.io/owner/skills-landing@{DIGEST3}"],
         )
 
