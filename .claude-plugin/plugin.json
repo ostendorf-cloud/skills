@@ -29,6 +29,7 @@
     "./skills/web/web-app",
     "./skills/web/web-security",
     "./skills/build/container-images",
+    "./skills/build/multi-arch-images",
     "./skills/repo/docs",
     "./skills/repo/duxt",
     "./skills/ops/service-operations",
