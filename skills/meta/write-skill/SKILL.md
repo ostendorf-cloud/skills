@@ -10,7 +10,7 @@ A skill costs context every time it loads. Write the least that changes behavior
 
 ## Content
 
-- Only rules the model would break without the skill. Nothing it does right anyway.
+- Only rules the model would break without the skill.
 - One rule per line. Imperative. No prose paragraphs. A skill that is one procedure may use short paragraphs.
 - No reasons, unless the reason decides an edge case.
 - No examples, unless the rule is unclear without one. Then one, short.
@@ -21,7 +21,9 @@ A skill costs context every time it loads. Write the least that changes behavior
 
 ## Neutral
 
-- No name of a person, organization, domain, host or repository.
+- No name of a person, an organization, a domain or a host.
+- A product, tool or its repository may be named by its own name. Never its owner.
+- A product may be the only example when it is a good one.
 - Say "the user", not a name or "the owner".
 - Examples use `example.com` and invented names.
 - A value that differs per user is described as configuration, not written in.
