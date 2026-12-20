@@ -125,6 +125,7 @@ jobs:
   # Each image is built once per platform, at the same time, on a runner of that platform. A job
   # pushes its platform by digest, without a tag, and hands the digest on in an artifact. A
   # version that is in the registry is not built again and hands on an empty file.
+  # An include entry names the arch it belongs to, otherwise it overwrites the other platform.
   image-platform:
     needs: [release, preflight]
     if: >-
@@ -137,9 +138,10 @@ jobs:
       fail-fast: false
       matrix:
         name: [docs, landing]
+        arch: [amd64, arm64]
         include:
-          - { platform: linux/amd64, arch: amd64, runner: ubuntu-latest }
-          - { platform: linux/arm64, arch: arm64, runner: ubuntu-24.04-arm }
+          - { arch: amd64, platform: linux/amd64, runner: ubuntu-latest }
+          - { arch: arm64, platform: linux/arm64, runner: ubuntu-24.04-arm }
     permissions:
       contents: read
       packages: write
