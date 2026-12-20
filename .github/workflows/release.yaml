@@ -13,7 +13,7 @@
 #
 # Needs the variable GH_APP_RELEASE_CLIENT_ID and the secret GH_APP_RELEASE_PRIVATE_KEY of a
 # GitHub App that is installed on this repository with write access to contents, pull requests
-# and issues.
+# and issues. Set them on the organization, or on this repository to override the organization.
 #
 # After the first release the packages skills-docs, skills-landing and charts/skills must be made
 # public in the settings of GitHub, so that the images and the chart can be pulled without a pull
