@@ -1,5 +1,15 @@
 # Changelog
 
+## [v0.2.0](https://github.com/ostendorf-cloud/skills/compare/v0.1.0...v0.2.0) (2026-12-20)
+
+### Features
+
+- **release:** build images per platform on native runners ([#86](https://github.com/ostendorf-cloud/skills/pull/86))
+
+### Bug Fixes
+
+- **landing:** show the flag of the current language in the switch ([#83](https://github.com/ostendorf-cloud/skills/pull/83))
+
 ## v0.1.0 (2026-12-19)
 
 ### Features
