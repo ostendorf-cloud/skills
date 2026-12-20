@@ -64,8 +64,8 @@ class Diagnoses:
 
 
 class Install(unittest.TestCase):
-    def command(self, pull_secret: bool = False) -> list[str]:
-        return release_candidate.install_command("test-ns", TAG, "Owner", pull_secret)
+    def command(self, registry_access: bool = False) -> list[str]:
+        return release_candidate.install_command("test-ns", TAG, "Owner", registry_access)
 
     def test_the_install_goes_to_the_namespace_and_never_creates_it(self) -> None:
         command = self.command()

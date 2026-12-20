@@ -18,7 +18,10 @@
 #
 # Needs the repository variables CANDIDATE_NAMESPACE (the test namespace), OPENBAO_ADDR (the
 # address of the secret store), OPENBAO_ROLE (the JWT role of this workflow) and
-# CANDIDATE_KUBECONFIG_SECRET (the path and the key of the kubeconfig, like `<path> <key>`).
+# CANDIDATE_KUBECONFIG_SECRET (the path and the key of the kubeconfig, like `<path> <key>`). They
+# are set in the settings of the repository, under variables. OPENBAO_ADDR can be an
+# organization variable. The Reference page "Workflow
+# variables" lists them.
 #
 # Needs, outside this repository: the namespace, a service account with rights only in that
 # namespace, its kubeconfig in the secret store, and in the secret store a JWT role and a policy

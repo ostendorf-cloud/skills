@@ -22,19 +22,24 @@ Usage:
 from __future__ import annotations
 
 import base64
+import contextlib
 import json
 import os
 import re
+import socket
 import subprocess
 import sys
-from collections.abc import Callable, Mapping, Sequence
+import time
+import urllib.error
+import urllib.request
+from collections.abc import Callable, Iterator, Mapping, Sequence
 
 import chart_install
 from release import CANDIDATE_PATTERN, IMAGES, registry_path
 
 CHART = chart_install.CHART
 RELEASE = "candidate"
-PULL_SECRET = "candidate-registry"
+REGISTRY_ACCESS_NAME = "candidate-registry"
 REGISTRY_HOST = "ghcr.io"
 INSTALL_TIMEOUT = "300s"
 TEST_TIMEOUT = "180s"
@@ -62,7 +67,7 @@ def settings(env: Mapping[str, str]) -> tuple[str, str, str]:
     return tag, owner, namespace
 
 
-def install_command(namespace: str, tag: str, owner: str, pull_secret: bool) -> list[str]:
+def install_command(namespace: str, tag: str, owner: str, registry_access: bool) -> list[str]:
     """The install of the chart from the working tree. It never creates the namespace. A failed
     install is rolled back."""
     command = [
@@ -77,8 +82,8 @@ def install_command(namespace: str, tag: str, owner: str, pull_secret: bool) -> 
             "--set", f"{component}.imageRepository={registry_path(owner, image)}",
             "--set", f"{component}.imageTag={tag}",
         ]  # fmt: skip
-    if pull_secret:
-        command += ["--set", f"imagePullSecrets[0].name={PULL_SECRET}"]
+    if registry_access:
+        command += ["--set", f"imagePullSecrets[0].name={REGISTRY_ACCESS_NAME}"]
     return command
 
 
@@ -90,7 +95,7 @@ def uninstall_command(namespace: str) -> list[str]:
     return ["helm", "uninstall", RELEASE, "--namespace", namespace, "--wait", "--ignore-not-found"]
 
 
-def pull_secret_manifest(owner: str, token: str) -> str:
+def registry_access_manifest(owner: str, token: str) -> str:
     """The pull secret as a manifest for `kubectl apply -f -`, so the token is never an argument."""
     auth = base64.b64encode(f"{owner}:{token}".encode()).decode()
     config = {"auths": {REGISTRY_HOST: {"username": owner, "password": token, "auth": auth}}}
@@ -98,19 +103,19 @@ def pull_secret_manifest(owner: str, token: str) -> str:
         {
             "apiVersion": "v1",
             "kind": "Secret",
-            "metadata": {"name": PULL_SECRET},
+            "metadata": {"name": REGISTRY_ACCESS_NAME},
             "type": "kubernetes.io/dockerconfigjson",
             "data": {".dockerconfigjson": base64.b64encode(json.dumps(config).encode()).decode()},
         }
     )
 
 
-def pull_secret_commands(namespace: str) -> tuple[list[str], list[str]]:
+def registry_access_commands(namespace: str) -> tuple[list[str], list[str]]:
     """Create (reads the manifest from stdin) and delete."""
     base = ["kubectl", "--namespace", namespace]
     return (
         [*base, "apply", "-f", "-"],
-        [*base, "delete", "secret", PULL_SECRET, "--ignore-not-found"],
+        [*base, "delete", "secret", REGISTRY_ACCESS_NAME, "--ignore-not-found"],
     )
 
 
@@ -124,22 +129,60 @@ def leftover_command(namespace: str) -> list[str]:
     ]  # fmt: skip
 
 
+@contextlib.contextmanager
+def port_forward(component: str, namespace: str) -> Iterator[int]:
+    """A local port that forwards to the Service of a component. The chart of the candidate has no
+    network policy, so the forward through the kubelet reaches the Service."""
+    port = chart_install.free_port()
+    service = f"service/{chart_install.service_name(component, RELEASE)}"
+    process = subprocess.Popen(  # noqa: S603
+        ["kubectl", "--namespace", namespace, "port-forward", service, f"{port}:3000"],
+        stdout=subprocess.DEVNULL,
+    )
+    try:
+        deadline = time.monotonic() + 30
+        while time.monotonic() < deadline:
+            with (
+                contextlib.suppress(OSError),
+                socket.create_connection(("127.0.0.1", port), timeout=1),
+            ):
+                break
+            time.sleep(0.3)
+        yield port
+    finally:
+        process.terminate()
+        process.wait(timeout=10)
+
+
+def get(port: int, path: str) -> str:
+    """The body of an answer. It tries for 30 seconds."""
+    deadline = time.monotonic() + 30
+    while True:
+        try:
+            with urllib.request.urlopen(f"http://127.0.0.1:{port}{path}", timeout=5) as response:  # noqa: S310
+                return response.read().decode("utf-8", "replace")
+        except urllib.error.URLError, OSError:
+            if time.monotonic() > deadline:
+                raise
+            time.sleep(0.5)
+
+
 def check_pages(namespace: str) -> list[str]:
     """Requests the pages of the layout `hosts` through a port forward and lists what is wrong."""
     _, expectations = chart_install.LAYOUTS["hosts"]
     answers: dict[chart_install.Expectation, str] = {}
     for component in COMPONENTS:
-        with chart_install.port_forward(component, namespace, RELEASE) as port:
+        with port_forward(component, namespace) as port:
             for expectation in expectations:
                 if expectation.component == component:
-                    answers[expectation] = chart_install.get(port, expectation.path)
+                    answers[expectation] = get(port, expectation.path)
     return chart_install.missing(expectations, answers)
 
 
 def cleanup(run: Runner, namespace: str) -> list[str]:
     """Uninstalls the release, deletes the pull secret and lists what is left of the release in the
     namespace. Every step runs, and a failed step becomes a finding."""
-    _, delete = pull_secret_commands(namespace)
+    _, delete = registry_access_commands(namespace)
     problems: list[str] = []
     for command in (uninstall_command(namespace), delete):
         try:
@@ -169,11 +212,11 @@ def candidate(
     findings. A failed command raises, after the cleanup, and the findings of the cleanup are
     printed to stderr then, because the exception is all the caller gets."""
     findings: list[str] = []
-    create, _ = pull_secret_commands(namespace)
+    create, _ = registry_access_commands(namespace)
     failed = True
     try:
         if token:
-            run(create, pull_secret_manifest(owner, token))
+            run(create, registry_access_manifest(owner, token))
         run(install_command(namespace, tag, owner, bool(token)), None)
         run(test_command(namespace), None)
         findings += pages(namespace)
