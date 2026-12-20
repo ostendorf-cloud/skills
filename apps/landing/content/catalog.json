@@ -1,5 +1,5 @@
 {
-  "skills": 46,
+  "skills": 43,
   "groups": [
     {
       "name": "api",
@@ -65,19 +65,19 @@
     },
     {
       "name": "ops",
-      "count": 2,
+      "count": 3,
       "skills": [
+        "release-candidate",
         "releases",
         "service-operations"
       ]
     },
     {
       "name": "repo",
-      "count": 15,
+      "count": 14,
       "skills": [
         "checks",
         "code-scanning",
-        "decisions",
         "dependency-updates",
         "docs",
         "duxt",
@@ -94,7 +94,7 @@
     },
     {
       "name": "web",
-      "count": 12,
+      "count": 11,
       "skills": [
         "i18n",
         "landing-page",
@@ -106,17 +106,14 @@
         "ui-text",
         "web-app",
         "web-design",
-        "web-security",
-        "website"
+        "web-security"
       ]
     },
     {
       "name": "work",
-      "count": 3,
+      "count": 1,
       "skills": [
-        "grill-me",
-        "orchestrator",
-        "windkraft"
+        "grill-me"
       ]
     }
   ],

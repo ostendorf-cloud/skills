@@ -24,7 +24,7 @@ license: Apache-2.0
 
 - Merge, approve or enable auto-merge on a release pull request.
 - Create or move a tag by hand.
-- Publish a release or an image outside the release workflow.
+- Publish a release or an image outside the release workflow, except a candidate (`release-candidate`).
 - Edit the changelog by hand.
 - Change a published release or image.
 
