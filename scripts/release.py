@@ -2,9 +2,15 @@
 """The publish steps of a release: the images and the chart.
 
 The release workflow calls these steps through the tasks `release:verify`,
-`release:image`, `release:chart` and `release:publish`. Without `--publish` a step builds what it
-can without pushing or signing anything. With `--publish` it refuses to run outside the workflow
-`release` of GitHub Actions.
+`release:image-platform`, `release:image-manifest`, `release:chart` and `release:publish`.
+Without `--publish` the steps `image` and `chart` build what they can without pushing or signing
+anything. With `--publish` the step `chart` refuses to run outside the workflow `release` of
+GitHub Actions. The other steps always refuse it.
+
+An image is published in two steps. `image-platform` builds one platform on a runner of that
+platform and pushes it by digest, without a tag. It writes the digest to `dist/digests`.
+`image-manifest` creates the index from the digests of all platforms, gives it the version as its
+tag and signs it. `image` builds all platforms in one go and pushes nothing.
 
 The tag comes from RELEASE_TAG, for example `v1.2.3`. The registry owner comes
 from REPO_OWNER and is written in lower case. The revision is the full commit
@@ -17,7 +23,9 @@ in the registry is only signed if it has no signature.
 
 Usage:
     python scripts/release.py verify
-    python scripts/release.py [--publish] image docs|landing
+    python scripts/release.py image docs|landing
+    python scripts/release.py image-platform docs|landing linux/amd64|linux/arm64
+    python scripts/release.py image-manifest docs|landing
     python scripts/release.py [--publish] chart
     python scripts/release.py publish
 """
@@ -46,6 +54,7 @@ IMAGES = {
     "landing": ("build/landing/Containerfile", "skills-landing"),
 }
 IMAGE_PLATFORMS = ("linux/amd64", "linux/arm64")
+DIGEST_DIR = Path(__file__).resolve().parent.parent / "dist" / "digests"
 WORKFLOW = "release"
 # The scanner of the build writes one SBOM attestation per platform into the image index. The
 # signature of the index covers them. The scanner is pinned like every other image.
@@ -66,6 +75,9 @@ NO_SIGNATURE = re.compile(r"no signatures found|no matching signatures", re.I)
 # so a chart that arrived is never pushed again.
 CHART_PUSH_ATTEMPTS = 3
 CHART_PUSH_WAIT_SECONDS = 15
+
+# The steps that run only in the release workflow, with or without --publish.
+WORKFLOW_STEPS = ("verify", "publish", "image-platform", "image-manifest")
 
 Runner = Callable[[Sequence[str], Mapping[str, str] | None, str | None], str]
 
@@ -102,31 +114,66 @@ def signer_identity(repository: str) -> str:
     return f"https://github.com/{repository}/.github/workflows/{WORKFLOW}.yaml@refs/heads/main"
 
 
-def build_command(
-    name: str,
-    version: str,
-    revision: str,
-    owner: str,
-    created: str,
-    metadata_file: str,
-    publish: bool,
-) -> list[str]:
-    """The multi-platform build of one image. With publish it pushes with SBOM and provenance."""
+def digest_file(name: str, platform: str, directory: Path = DIGEST_DIR) -> Path:
+    """The file that holds the digest of one platform of an image, like `landing-arm64`."""
+    if platform not in IMAGE_PLATFORMS:
+        raise ValueError(f"{platform!r} is not one of {', '.join(IMAGE_PLATFORMS)}")
+    return directory / f"{name}-{platform.split('/')[1]}"
+
+
+def build_command(name: str, version: str, revision: str, owner: str, created: str) -> list[str]:
+    """The local build of one image for all platforms. It pushes nothing."""
     containerfile, image = IMAGES[name]
     reference = registry_path(owner, image)
-    command = [
+    return [
         "docker", "buildx", "build",
         "--platform", ",".join(IMAGE_PLATFORMS),
         "--file", containerfile,
         "--build-arg", f"VERSION={version}",
         "--build-arg", f"REVISION={revision}",
         "--label", f"org.opencontainers.image.created={created}",
+        "--tag", f"{reference}:{version}",
+        ".",
     ]  # fmt: skip
-    if publish:
-        command += ["--metadata-file", metadata_file, "--sbom", f"generator={SBOM_SCANNER}"]
-        command += ["--provenance", "mode=max", "--push"]
-    command += ["--tag", f"{reference}:{version}"]
-    return [*command, "."]
+
+
+def platform_command(
+    name: str,
+    platform: str,
+    version: str,
+    revision: str,
+    owner: str,
+    created: str,
+    metadata_file: str,
+) -> list[str]:
+    """The build of one platform. It pushes the image by digest, without a tag, with SBOM and
+    provenance. The index that carries the tag is made by `manifest_command`."""
+    containerfile, image = IMAGES[name]
+    reference = registry_path(owner, image)
+    output = f"type=image,name={reference},push-by-digest=true,name-canonical=true,push=true"
+    return [
+        "docker", "buildx", "build",
+        "--platform", platform,
+        "--file", containerfile,
+        "--build-arg", f"VERSION={version}",
+        "--build-arg", f"REVISION={revision}",
+        "--label", f"org.opencontainers.image.created={created}",
+        "--sbom", f"generator={SBOM_SCANNER}",
+        "--provenance", "mode=max",
+        "--metadata-file", metadata_file,
+        "--output", output,
+        ".",
+    ]  # fmt: skip
+
+
+def manifest_command(reference: str, version: str, digests: Sequence[str]) -> list[str]:
+    """Creates the index of the platforms and tags it. The attestations of each platform are
+    copied into the index."""
+    return [
+        "docker", "buildx", "imagetools", "create",
+        "--tag", f"{reference}:{version}",
+        *[f"{reference}@{digest}" for digest in digests],
+    ]  # fmt: skip
 
 
 def digest_from_metadata(text: str) -> str:
@@ -214,29 +261,67 @@ def sign_if_missing(run: Runner, reference: str, digest: str, repository: str) -
 
 
 def release_image(
+    run: Runner, name: str, tag: str, owner: str, revision: str, now: datetime
+) -> None:
+    """The local build of all platforms. It pushes and signs nothing."""
+    version = version_from_tag(tag)
+    created = now.strftime("%Y-%m-%dT%H:%M:%SZ")
+    run(build_command(name, version, revision, owner, created), None, None)
+
+
+def release_image_platform(
+    run: Runner,
+    name: str,
+    platform: str,
+    tag: str,
+    owner: str,
+    revision: str,
+    now: datetime,
+    directory: Path = DIGEST_DIR,
+) -> None:
+    """Builds one platform and pushes it by digest. A version that is in the registry is not
+    built again, and its digest file stays empty."""
+    version = version_from_tag(tag)
+    target = digest_file(name, platform, directory)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if published_digest(run, owner, IMAGES[name][1], version) is not None:
+        target.write_text("")
+        return
+    created = now.strftime("%Y-%m-%dT%H:%M:%SZ")
+    with tempfile.TemporaryDirectory() as tmp:
+        metadata = Path(tmp) / "metadata.json"
+        command = platform_command(name, platform, version, revision, owner, created, str(metadata))
+        run(command, None, None)
+        digest = digest_from_metadata(metadata.read_text())
+    target.write_text(digest)
+
+
+def release_image_manifest(
     run: Runner,
     name: str,
     tag: str,
     owner: str,
     repository: str,
-    revision: str,
-    publish: bool,
-    now: datetime,
+    directory: Path = DIGEST_DIR,
 ) -> None:
+    """Creates the index of an image from the digests of its platforms, tags it and signs it.
+    A version that is in the registry is only signed if it has no signature."""
     version = version_from_tag(tag)
     image = IMAGES[name][1]
     reference = registry_path(owner, image)
-    created = now.strftime("%Y-%m-%dT%H:%M:%SZ")
-    if not publish:
-        run(build_command(name, version, revision, owner, created, "", False), None, None)
-        return
     digest = published_digest(run, owner, image, version)
     if digest is None:
-        with tempfile.TemporaryDirectory() as tmp:
-            metadata = Path(tmp) / "metadata.json"
-            command = build_command(name, version, revision, owner, created, str(metadata), True)
-            run(command, None, None)
-            digest = digest_from_metadata(metadata.read_text())
+        digests = []
+        for platform in IMAGE_PLATFORMS:
+            target = digest_file(name, platform, directory)
+            found = target.read_text().strip() if target.is_file() else ""
+            if not DIGEST_PATTERN.fullmatch(found):
+                raise ValueError(f"{target} holds no image digest")
+            digests.append(found)
+        run(manifest_command(reference, version, digests), None, None)
+        digest = published_digest(run, owner, image, version)
+        if digest is None:
+            raise ValueError(f"the index of {reference}:{version} is not in the registry")
     sign_if_missing(run, reference, digest, repository)
 
 
@@ -364,6 +449,11 @@ def main(argv: list[str]) -> int:
     sub = parser.add_subparsers(dest="step", required=True)
     image = sub.add_parser("image")
     image.add_argument("name", choices=sorted(IMAGES))
+    platform = sub.add_parser("image-platform")
+    platform.add_argument("name", choices=sorted(IMAGES))
+    platform.add_argument("platform", choices=IMAGE_PLATFORMS)
+    manifest = sub.add_parser("image-manifest")
+    manifest.add_argument("name", choices=sorted(IMAGES))
     for step in ("chart", "verify", "publish"):
         sub.add_parser(step)
     args = parser.parse_args(argv[1:])
@@ -372,18 +462,30 @@ def main(argv: list[str]) -> int:
     tag = env.get("RELEASE_TAG", "")
     run = subprocess_runner
     try:
-        if args.publish or args.step in ("verify", "publish"):
+        if args.publish and args.step == "image":
+            raise ValueError(
+                "image builds locally and pushes nothing: "
+                "the workflow publishes with image-platform and image-manifest"
+            )
+        if args.publish or args.step in WORKFLOW_STEPS:
             require_workflow(env)
         if args.step == "image":
             release_image(
+                run, args.name, tag, env.get("REPO_OWNER", ""), git_revision(run), datetime.now(UTC)
+            )
+        elif args.step == "image-platform":
+            release_image_platform(
                 run,
                 args.name,
+                args.platform,
                 tag,
                 env.get("REPO_OWNER", ""),
-                env.get("GITHUB_REPOSITORY", ""),
                 git_revision(run),
-                args.publish,
                 datetime.now(UTC),
+            )
+        elif args.step == "image-manifest":
+            release_image_manifest(
+                run, args.name, tag, env.get("REPO_OWNER", ""), env.get("GITHUB_REPOSITORY", "")
             )
         elif args.step == "chart":
             release_chart(

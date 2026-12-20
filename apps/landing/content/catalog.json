@@ -1,5 +1,5 @@
 {
-  "skills": 41,
+  "skills": 42,
   "groups": [
     {
       "name": "api",
@@ -10,9 +10,10 @@
     },
     {
       "name": "build",
-      "count": 1,
+      "count": 2,
       "skills": [
-        "container-images"
+        "container-images",
+        "multi-arch-images"
       ]
     },
     {
