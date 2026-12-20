@@ -136,6 +136,26 @@ def check_pages(namespace: str) -> list[str]:
     return chart_install.missing(expectations, answers)
 
 
+def cleanup(run: Runner, namespace: str) -> list[str]:
+    """Uninstalls the release, deletes the pull secret and lists what is left of the release in the
+    namespace. Every step runs, and a failed step becomes a finding."""
+    _, delete = pull_secret_commands(namespace)
+    problems: list[str] = []
+    for command in (uninstall_command(namespace), delete):
+        try:
+            run(command, None)
+        except (RuntimeError, OSError) as error:
+            problems.append(str(error))
+    try:
+        left = run(leftover_command(namespace), None).split()
+    except (RuntimeError, OSError) as error:
+        problems.append(str(error))
+    else:
+        if left:
+            problems.append(f"left in the namespace: {' '.join(left)}")
+    return [f"cleanup: {problem}" for problem in problems]
+
+
 def candidate(
     run: Runner,
     namespace: str,
@@ -146,34 +166,28 @@ def candidate(
     diagnose: Callable[[str, str], None] = chart_install.diagnose,
 ) -> list[str]:
     """Installs, tests and removes the release. The removal runs after a failure too. Returns the
-    findings. A failed command raises, after the cleanup."""
+    findings. A failed command raises, after the cleanup, and the findings of the cleanup are
+    printed to stderr then, because the exception is all the caller gets."""
     findings: list[str] = []
-    create, delete = pull_secret_commands(namespace)
+    create, _ = pull_secret_commands(namespace)
+    failed = True
     try:
         if token:
             run(create, pull_secret_manifest(owner, token))
         run(install_command(namespace, tag, owner, bool(token)), None)
         run(test_command(namespace), None)
         findings += pages(namespace)
+        failed = False
     except (RuntimeError, OSError):
         diagnose(namespace, RELEASE)
         raise
     finally:
-        cleanup_errors: list[str] = []
-        for command in (uninstall_command(namespace), delete):
-            try:
-                run(command, None)
-            except RuntimeError as error:
-                cleanup_errors.append(str(error))
-        try:
-            left = run(leftover_command(namespace), None).split()
-        except RuntimeError as error:
-            cleanup_errors.append(str(error))
+        problems = cleanup(run, namespace)
+        if failed:
+            for problem in problems:
+                print(f"release candidate: {problem}", file=sys.stderr)
         else:
-            if left:
-                cleanup_errors.append(f"left in the namespace: {' '.join(left)}")
-        if cleanup_errors:
-            findings += [f"cleanup: {error}" for error in cleanup_errors]
+            findings += problems
     return findings
 
 

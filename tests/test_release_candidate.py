@@ -142,6 +142,31 @@ class Run(unittest.TestCase):
         self.assertEqual(len(run.started("kubectl --namespace test-ns delete secret")), 1)
         self.assertEqual(diagnose.calls, [("test-ns", "candidate")])
 
+    def test_what_is_left_after_a_failed_install_is_reported(self) -> None:
+        run = Fake(
+            fail={"helm upgrade": "timed out", "helm uninstall": "boom"},
+            answers={"kubectl --namespace test-ns get": "pod/candidate-skills-docs-1\n"},
+        )
+        stderr = io.StringIO()
+        with contextlib.redirect_stderr(stderr), self.assertRaises(RuntimeError):
+            self.go(run)
+        self.assertIn("left in the namespace: pod/candidate-skills-docs-1", stderr.getvalue())
+        self.assertIn("cleanup: boom", stderr.getvalue())
+
+    def test_an_error_of_the_cleanup_does_not_replace_the_original_error(self) -> None:
+        class Broken(Fake):
+            def __call__(self, command: Sequence[str], stdin: str | None) -> str:
+                if command[0] == "helm" and command[1] == "uninstall":
+                    raise OSError("no helm")
+                return super().__call__(command, stdin)
+
+        run = Broken(fail={"helm test": "pod failed"})
+        with (
+            contextlib.redirect_stderr(io.StringIO()),
+            self.assertRaisesRegex(RuntimeError, "pod failed"),
+        ):
+            self.go(run)
+
     def test_the_cleanup_runs_after_a_failed_test(self) -> None:
         run = Fake(fail={"helm test": "pod failed"})
         with self.assertRaises(RuntimeError):
