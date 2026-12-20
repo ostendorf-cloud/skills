@@ -15,7 +15,8 @@ license: Apache-2.0
 
 ## Shape
 
-- Path `/api/v1/...`. Resources plural, kebab-case.
+- The service serves `/v1/...` and does not know where it is mounted. A shared origin may proxy a prefix such as `/api` to it. The `servers` entry of the spec carries that prefix.
+- Resources plural, kebab-case.
 - JSON fields snake_case.
 - IDs are UUIDv7. Times are RFC 3339 in UTC.
 - Lists: `limit` and `cursor` in, `items` and `next_cursor` out.
