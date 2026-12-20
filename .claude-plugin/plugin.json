@@ -48,6 +48,7 @@
     "./skills/repo/readme",
     "./skills/repo/writing",
     "./skills/web/landing-page",
-    "./skills/web/seo"
+    "./skills/web/seo",
+    "./skills/web/website"
   ]
 }
