@@ -160,7 +160,7 @@ def missing(expectations: Sequence[Expectation], answers: dict[Expectation, str]
     ]
 
 
-def run(command: Sequence[str], check: bool = True, env: dict[str, str] | None = None) -> str:
+def run(command: Sequence[str], check: bool = True) -> str:
     print("+", " ".join(command), flush=True)
     result = subprocess.run(  # noqa: S603
         list(command),
@@ -168,7 +168,6 @@ def run(command: Sequence[str], check: bool = True, env: dict[str, str] | None =
         check=False,
         text=True,
         capture_output=True,
-        env={**os.environ, **(env or {})},
     )
     if check and result.returncode != 0:
         raise RuntimeError(f"{command[0]} failed: {result.stdout}{result.stderr}")
@@ -179,6 +178,18 @@ def free_port() -> int:
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         return int(sock.getsockname()[1])
+
+
+def retry(command: Sequence[str], timeout: float = 120) -> str:
+    """Runs a command until it succeeds. Raises the last error after the timeout."""
+    deadline = time.monotonic() + timeout
+    while True:
+        try:
+            return run(command)
+        except RuntimeError:
+            if time.monotonic() > deadline:
+                raise
+            time.sleep(2)
 
 
 def cluster_command(engine: str, port: int) -> list[str]:
@@ -214,18 +225,14 @@ def start_cluster(engine: str, kubeconfig: Path) -> None:
     port = free_port()
     run([engine, "rm", "--force", CLUSTER], check=False)
     run(cluster_command(engine, port))
-    deadline = time.monotonic() + 120
-    while True:
-        try:
-            config = run([engine, "exec", CLUSTER, "cat", "/etc/rancher/k3s/k3s.yaml"])
-            break
-        except RuntimeError:
-            if time.monotonic() > deadline:
-                raise
-            time.sleep(2)
+    config = retry([engine, "exec", CLUSTER, "cat", "/etc/rancher/k3s/k3s.yaml"])
     kubeconfig.write_text(config.replace("https://127.0.0.1:6443", f"https://127.0.0.1:{port}"))
     kubeconfig.chmod(0o600)
     os.environ["KUBECONFIG"] = str(kubeconfig)
+    # k3s writes the kubeconfig before the node registers and before CoreDNS exists, and a wait
+    # on a missing object fails at once. So wait until they exist, then wait until they are ready.
+    retry(["kubectl", "get", "node", "--no-headers"])
+    retry(["kubectl", "--namespace", "kube-system", "get", "deployment/coredns"])
     run(["kubectl", "wait", "--for=condition=Ready", "node", "--all", "--timeout", "120s"])
     run([
         "kubectl", "--namespace", "kube-system", "rollout", "status", "deployment/coredns",
@@ -263,6 +270,9 @@ def client_pod_commands(namespace: str) -> list[list[str]]:
     """Creates a namespace with a pod that holds `curl` and waits."""
     return [
         ["kubectl", "create", "namespace", namespace],
+        # The service account is created a moment after the namespace, and a pod needs it.
+        ["kubectl", "--namespace", namespace, "wait", "--for=create", "serviceaccount/default",
+         "--timeout", "60s"],
         ["kubectl", "--namespace", namespace, "run", "client", "--image", test_image(),
          "--restart=Never", "--command", "--", "sleep", "3600"],
         ["kubectl", "--namespace", namespace, "wait", "--for=condition=Ready", "pod/client",
@@ -299,11 +309,24 @@ def check_policy(name: str) -> list[str]:
                 "kubectl", "--namespace", OTHER_NAMESPACE, "exec", "client", "--", "curl",
                 "--silent", "--max-time", "5", service_url(component, "/healthz"),
             ])  # fmt: skip
-        except RuntimeError:
+        except RuntimeError as error:
+            # curl exits with 7 when the connection is refused and with 28 on a timeout, which
+            # is how a policy drops packets. Any other failure is a broken test, not a refusal.
+            if not re.search(r"exit code (7|28)\b", str(error)):
+                raise
             print(f"{name} policy: {OTHER_NAMESPACE} is refused by {component}, as it must")
             continue
         findings.append(f"{name} policy: a pod of {OTHER_NAMESPACE} reached {component}")
     return findings
+
+
+def install(values: str) -> None:
+    """Installs or upgrades a layout. A failure prints the state of the cluster."""
+    try:
+        run(install_command(values))
+    except RuntimeError:
+        diagnose()
+        raise
 
 
 def helm_test(timeout: str = "120s") -> None:
@@ -316,14 +339,14 @@ def helm_test(timeout: str = "120s") -> None:
 
 def check_layout(name: str) -> list[str]:
     values, expectations = LAYOUTS[name]
-    run(install_command(values))
+    install(values)
     helm_test()
     answers: dict[Expectation, str] = {}
     for expectation in expectations:
         answers[expectation] = fetch(CLIENT_NAMESPACE, expectation.component, expectation.path)
     findings = [f"{name}: {finding}" for finding in missing(expectations, answers)]
     findings += check_policy(name)
-    run(install_command(values))  # the upgrade
+    install(values)  # the upgrade
     helm_test()
     run(["helm", "uninstall", RELEASE, "--namespace", NAMESPACE, "--wait"])
     return findings
@@ -345,7 +368,7 @@ def break_service_command(component: str) -> list[str]:
 def check_negative() -> list[str]:
     """The test must fail when a Service points nowhere, or it proves nothing."""
     values, _ = LAYOUTS["one-host"]
-    run(install_command(values))
+    install(values)
     run(break_service_command("landing"))
     findings: list[str] = []
     try:

@@ -67,7 +67,8 @@ class Cluster(unittest.TestCase):
         command = chart_install.cluster_command("docker", 6500)
         self.assertIn("--privileged", command)
         self.assertIn("127.0.0.1:6500:6443", command)
-        self.assertIn("traefik", command)
+        disabled = [command[i + 1] for i, c in enumerate(command) if c == "--disable"]
+        self.assertIn("traefik", disabled)
         self.assertNotIn("--disable-network-policy", command)
 
     def test_the_install_waits_for_jobs_rolls_back_and_turns_the_policy_on(self) -> None:
