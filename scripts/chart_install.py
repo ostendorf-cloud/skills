@@ -26,7 +26,7 @@ import subprocess
 import sys
 import tempfile
 import time
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -180,16 +180,21 @@ def free_port() -> int:
         return int(sock.getsockname()[1])
 
 
-def retry(command: Sequence[str], timeout: float = 120) -> str:
-    """Runs a command until it succeeds. Raises the last error after the timeout."""
+def retry(command: Sequence[str], timeout: float = 120, until: Callable[[str], bool] = bool) -> str:
+    """Runs a command until it succeeds and its output satisfies `until`. After the timeout it
+    raises the last error, or says that the output never satisfied `until`."""
     deadline = time.monotonic() + timeout
     while True:
         try:
-            return run(command)
-        except RuntimeError:
-            if time.monotonic() > deadline:
-                raise
-            time.sleep(2)
+            output = run(command)
+            if until(output.strip()):
+                return output
+            error = RuntimeError(f"{command[0]} gave no usable output: {output!r}")
+        except RuntimeError as caught:
+            error = caught
+        if time.monotonic() > deadline:
+            raise error
+        time.sleep(2)
 
 
 def cluster_command(engine: str, port: int) -> list[str]:
@@ -231,6 +236,7 @@ def start_cluster(engine: str, kubeconfig: Path) -> None:
     os.environ["KUBECONFIG"] = str(kubeconfig)
     # k3s writes the kubeconfig before the node registers and before CoreDNS exists, and a wait
     # on a missing object fails at once. So wait until they exist, then wait until they are ready.
+    # `kubectl get node` exits 0 with no output while no node exists, so look at the output.
     retry(["kubectl", "get", "node", "--no-headers"])
     retry(["kubectl", "--namespace", "kube-system", "get", "deployment/coredns"])
     run(["kubectl", "wait", "--for=condition=Ready", "node", "--all", "--timeout", "120s"])

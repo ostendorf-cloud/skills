@@ -100,6 +100,19 @@ class Cluster(unittest.TestCase):
         self.assertTrue(all("ns" in c for c in commands))
 
 
+class Retry(unittest.TestCase):
+    def test_a_command_with_output_passes(self) -> None:
+        self.assertEqual(chart_install.retry(["echo", "node"], timeout=0).strip(), "node")
+
+    def test_a_command_that_succeeds_without_output_does_not_pass(self) -> None:
+        with self.assertRaises(RuntimeError):
+            chart_install.retry(["true"], timeout=0)
+
+    def test_a_failing_command_raises_after_the_timeout(self) -> None:
+        with self.assertRaises(RuntimeError):
+            chart_install.retry(["false"], timeout=0)
+
+
 class Missing(unittest.TestCase):
     def test_an_answer_without_the_text_is_reported(self) -> None:
         expectation = chart_install.Expectation("docs", "/x", "https://example.com/x")
