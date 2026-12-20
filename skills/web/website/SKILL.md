@@ -19,6 +19,13 @@ license: Apache-2.0
 - The API is a Go service (skill `go`) with its own image.
 - Contact without an API is a `mailto:` link.
 
+## Generated files
+
+- A generated file, such as a contact card, is committed.
+- `task generate` runs its generator (skill `tasks`).
+- A check regenerates it and fails on a difference (skill `checks`).
+- The Node build stage has no Python.
+
 ## Docs
 
 - On `docs.<domain>`, as their own duxt app and image (skills `duxt`, `cloudflare`).
