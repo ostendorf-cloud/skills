@@ -226,17 +226,10 @@ class Publish(unittest.TestCase):
             return ""
 
         self.manifest(run)
-        self.assertEqual(
-            recorder.started("docker buildx imagetools create"),
-            [
-                [
-                    "docker", "buildx", "imagetools", "create",
-                    "--tag", "ghcr.io/owner/skills-landing:1.2.3",
-                    f"ghcr.io/owner/skills-landing@{DIGEST}",
-                    f"ghcr.io/owner/skills-landing@{DIGEST2}",
-                ]  # fmt: skip
-            ],
-        )
+        image = "ghcr.io/owner/skills-landing"
+        expected = ["docker", "buildx", "imagetools", "create", "--tag", f"{image}:1.2.3"]
+        expected += [f"{image}@{DIGEST}", f"{image}@{DIGEST2}"]
+        self.assertEqual(recorder.started("docker buildx imagetools create"), [expected])
         self.assertEqual(
             recorder.started("cosign sign")[0],
             ["cosign", "sign", "--yes", f"ghcr.io/owner/skills-landing@{DIGEST3}"],
