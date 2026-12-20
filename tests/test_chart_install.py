@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 """Tests of the pure parts of the chart install check."""
 
-import re
 import sys
 import unittest
 from pathlib import Path
