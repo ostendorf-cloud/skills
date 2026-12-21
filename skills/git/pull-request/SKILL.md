@@ -9,7 +9,8 @@ license: Apache-2.0
 ## Build
 
 - Branch `<type>/<short-name>` from the current default branch.
-- One feature per pull request, with its tests and its documentation.
+- One feature per pull request.
+- A feature changes every component the repository has, for example app, API, command line tool, documentation in every language, landing page, tests. The description says why one is left out. `AGENTS.md` names the components.
 - A bug fix brings a test that fails without the fix.
 - The title is the squash commit subject and follows the skill `commit`.
 - Description: what, why, how it was tested.

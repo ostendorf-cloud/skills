@@ -13,6 +13,7 @@ license: Apache-2.0
 - `SECURITY.md`: how to report a vulnerability.
 - `CONTRIBUTING.md`: set-up, checks, commit rules.
 - `.editorconfig`, `.gitignore` (skill `gitignore`).
+- `AGENTS.md` and `CLAUDE.md` (skill `agents-md`).
 - `mise.toml`, `Taskfile.yaml`.
 - `renovate.json`: extends the shared preset (skill `dependency-updates`) and holds only its own additions.
 - `.github/workflows/`. Public: with `codeql.yaml`.
