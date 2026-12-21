@@ -16,6 +16,7 @@
     "./skills/repo/scripts",
     "./skills/repo/github-actions",
     "./skills/repo/repo-files",
+    "./skills/repo/agents-md",
     "./skills/git/commit",
     "./skills/git/pull-request",
     "./skills/go/go",

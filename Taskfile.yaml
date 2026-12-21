@@ -13,6 +13,7 @@ tasks:
   check:
     desc: Every check, in parallel
     deps:
+      - check:agents-md
       - check:chart-docs
       - check:chart-install
       - check:chart-kubeconform
@@ -48,6 +49,11 @@ tasks:
       - check:landing-test
       - check:landing-typecheck
       - check:seo
+
+  check:agents-md:
+    desc: The root has an AGENTS.md and a CLAUDE.md that is only @AGENTS.md, every CLAUDE.md has an AGENTS.md beside it and no AGENTS.md has more than 400 words
+    cmds:
+      - python scripts/check_agents_md.py
 
   check:chart-docs:
     desc: Fails when the README of the chart is not the one helm-docs writes
