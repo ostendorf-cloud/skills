@@ -1,7 +1,7 @@
 ---
 name: website
-description: "Rules for a content site or a small product site: static or API, docs, footer with central legal links, privacy.yaml. Use when building or changing a site or its data processing. Not one landing page (landing-page), not an app (web-app)."
-paths: "apps/site/**, privacy.yaml"
+description: "Rules for a content site or a small product site: static or API, docs, footer with central legal links. Use when building or changing a site. Not one landing page (landing-page), not an app (web-app)."
+paths: "apps/site/**"
 license: Apache-2.0
 ---
 
@@ -45,16 +45,10 @@ license: Apache-2.0
 
 - Skill `seo`.
 
-## Privacy report
-
-- `privacy.yaml` at the repository root, schema in `references/privacy-report.md`.
-- It changes in the same pull request as the processing it describes.
-
 ## Never
 
 - Tracking.
 - A cookie banner when all storage is necessary.
-- An embed from another origin without an entry in `privacy.yaml`.
 - Legal text in the site.
 - The name of the central legal site. It is a setting.
 
@@ -62,4 +56,3 @@ license: Apache-2.0
 
 - Render both locales and both modes.
 - Legal links follow the settings, with and without addresses.
-- `privacy.yaml` lists every origin in the CSP and every stored key.
