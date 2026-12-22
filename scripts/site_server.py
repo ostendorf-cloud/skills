@@ -253,6 +253,7 @@ def handler(site: Site, base: str) -> type[BaseHTTPRequestHandler]:
         def not_found(self, send_body: bool) -> None:
             if "/404.html" in site:
                 self.send_answer(404, "text/html; charset=utf-8", site["/404.html"][1], send_body)
+                return
             self.send_answer(404, "text/plain", b"not found", send_body)
 
         def send_answer(self, status: int, kind: str, body: bytes, send_body: bool) -> None:

@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
+import socket
 import sys
 import tempfile
 import threading
@@ -138,6 +139,19 @@ class Serve(unittest.TestCase):
                 urllib.request.urlopen(url + "/other")  # noqa: S310 - own server
             self.assertEqual(caught.exception.code, 404)
             self.assertEqual(caught.exception.read(), b"<p>missing</p>")
+
+    def test_a_missing_page_is_answered_once(self) -> None:
+        # urllib stops at Content-Length, so only the bytes on the socket show a second answer.
+        site = {"/404.html": ("text/html", b"<p>missing</p>")}
+        server = ThreadingHTTPServer(("127.0.0.1", 0), site_server.handler(site, ""))
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        with socket.create_connection(("127.0.0.1", server.server_address[1]), timeout=5) as client:
+            client.sendall(b"GET /other HTTP/1.0\r\n\r\n")
+            answer = b"".join(iter(lambda: client.recv(4096), b""))
+        self.assertEqual(answer.count(b"HTTP/1.0 "), 1, answer)
+        self.assertTrue(answer.endswith(b"\r\n\r\n<p>missing</p>"), answer)
 
 
 if __name__ == "__main__":
