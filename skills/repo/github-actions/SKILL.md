@@ -8,9 +8,9 @@ license: Apache-2.0
 # github-actions
 
 - File extension `.yaml`.
-- Every action is pinned to a full commit hash with the version as a comment: `uses: owner/action@<hash> # v1.2.3`.
+- Every action is pinned to a full commit hash, version as a comment: `uses: owner/action@<hash> # v1.2.3`.
 - `permissions: contents: read` at the top. A job adds only what it needs.
-- `concurrency` cancels a superseded run of the same ref.
+- `concurrency` cancels only superseded pull request runs. In a check or scan workflow, the group of a push to the default branch holds the commit SHA. Release workflows keep a fixed group.
 - Every job has `timeout-minutes`.
 - Checkout uses `persist-credentials: false`.
 - Tools come from `mise.toml` through the mise action.
@@ -26,13 +26,12 @@ license: Apache-2.0
 - `pull_request_target`.
 - A matrix for check jobs. An aggregate job that only collects results.
 - `paths` on the trigger of a workflow with a required job.
-- A secret in a job that runs code of a fork.
-- An action pinned to a tag or a branch.
+- A secret in a job running fork code.
 - `permissions: write-all`.
-- Logic in a workflow that a task could hold.
+- Workflow logic a task could hold.
 - `continue-on-error` on a check.
 - A secret stored as a variable.
 
 ## Check
 
-- The workflow run of the pull request shows each check as its own job.
+- The pull request shows each check as its own job.
