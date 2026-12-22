@@ -1,5 +1,5 @@
 {
-  "skills": 58,
+  "skills": 60,
   "groups": [
     {
       "name": "api",
@@ -117,12 +117,14 @@
     },
     {
       "name": "web",
-      "count": 12,
+      "count": 14,
       "skills": [
+        "cookie-consent",
         "i18n",
         "landing-page",
         "nuxt",
         "seo",
+        "statistics",
         "theming",
         "ui-components",
         "ui-library",
