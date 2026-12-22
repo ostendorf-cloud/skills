@@ -11,23 +11,9 @@ metadata:
 
 Interview the user relentlessly until you reach a shared understanding. Map this as a design tree: every decision branches into the decisions that hang off it.
 
-Work the tree in rounds. The frontier is every decision whose prerequisites are settled: the questions you can ask now without guessing at answers you have not heard yet. Ask the whole frontier in one round. Number each question and give your recommended answer. Then wait for the answers.
+Work the tree in rounds. The frontier is every decision whose prerequisites are settled: the questions you can ask now without guessing at answers you have not heard yet. Ask the whole frontier in one round. Give your recommended answer to each question. Then wait for the answers.
 
-Format of a round:
-
-```
-**Q1** - **<question title>**: <question body, with the choices>
-
-Recommended: <your answer>
-
----
-
-**Q2** - **<question title>**: <question body, with the choices>
-
-Recommended: <your answer>
-```
-
-Word each question so that "yes" accepts your recommended answer.
+Ask a round by the skill `ask-user`: one question of the tool per decision, with the choices as options and your recommended answer first. A round with more questions than the tool takes goes out in several calls. The round ends when all of them are answered.
 
 Each round reshapes the tree. Settled decisions push the frontier outward and unblock the questions that depended on them. Recompute the frontier and ask the next round. A question whose answer depends on another question still open in this round belongs to a later round.
 

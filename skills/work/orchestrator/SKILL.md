@@ -17,7 +17,7 @@ Use the skill `windkraft` for the command.
 - While tasks run, work the inbox by `references/inbox.md`.
 - Answer for the user only when the answer follows from a decision the user took. Write what it relies on.
 - Scope, cost, a public interface or anything irreversible goes to the user.
-- Ask the user only through the question tool of the session, with options and a recommendation. Ask all open questions in one call.
+- Ask the user by the skill `ask-user`. Ask all open questions together.
 - The same problem twice is a gap in windkraft or a workflow. File a task.
 - When done, check the result against the task goal, not only green checks. Say what is done, open and next for the user.
 - Open work, add when it lands: "decide yourself" answer (#47), decisions document (#48), other brief tasks (#49), task dependencies (#50, until then backlog and a note).
@@ -25,7 +25,6 @@ Use the skill `windkraft` for the command.
 ## Never
 
 - Cut a release, apply infrastructure or merge a release pull request. Prepare it. Give the user the commands and expected output.
-- End a message with a question in prose and wait.
 
 ## Check
 

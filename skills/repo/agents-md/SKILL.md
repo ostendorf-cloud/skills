@@ -9,6 +9,8 @@ license: Apache-2.0
 
 - `CLAUDE.md` is the one line `@AGENTS.md`, nothing else.
 - First line after the title of `AGENTS.md`: "The skills apply and are not repeated here."
+- Second line, a paragraph of its own: "Ask the user by the skill `ask-user`: through the question tool, not as text at the end of a message. A run without a person returns the question and does not guess."
+- These two lines are the only text that repeats a skill.
 - Sections of `AGENTS.md`, in this order. Leave out one with nothing to say.
   1. What the project is, in one sentence.
   2. Layout, only where it surprises.
@@ -23,7 +25,7 @@ license: Apache-2.0
 
 ## Never
 
-- A rule that holds for every repository. It belongs in a skill.
+- Any other rule that holds for every repository. It belongs in a skill.
 - History.
 - A copy of a skill.
 
