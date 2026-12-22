@@ -14,7 +14,7 @@ license: Apache-2.0
 
 ## Values
 
-- Keys in camelCase. Flat over nested, maps over lists. Quote strings.
+- Keys in camelCase. Flat over nested, maps over lists. Quote strings. Renaming one: `compatibility`.
 - Every value has a `# -- ` comment for `helm-docs`.
 - Ship `values.schema.json`, `NOTES.txt` and a `helm-docs` `README.md`.
 - A secret is an existing Secret's name.
@@ -22,7 +22,7 @@ license: Apache-2.0
 
 ## Templates
 
-- One resource per file, dashed file names. Helper names start with the chart name.
+- One resource per file, dashed names. Helper names start with the chart name.
 - Every resource has `app.kubernetes.io` labels, `helm.sh/chart` and `additionalLabels`.
 - `podLabels` and `podAnnotations` go on the pod template, never on the Deployment.
 - Selectors use `name`, `instance` and `component` only, never an additional label.
@@ -34,8 +34,8 @@ license: Apache-2.0
 ## Version and release
 
 - The release sets `version` and `appVersion` to the application version.
-- Publish as OCI artifact to `ghcr.io/<owner>/charts/<name>` after the images exist, in lower case.
-- Sign the chart digest with keyless `cosign`.
+- Publish as OCI to `ghcr.io/<owner>/charts/<name>` after the images exist, in lower case.
+- Sign the digest with keyless `cosign`.
 
 ## Never
 

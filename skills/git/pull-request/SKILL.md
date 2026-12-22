@@ -10,10 +10,10 @@ license: Apache-2.0
 
 - Branch `<type>/<short-name>` from the current default branch.
 - One feature per pull request.
-- A feature changes every component the repository has, for example app, API, command line tool, documentation in every language, landing page, tests. The description says why one is left out. `AGENTS.md` names the components.
+- A feature changes every component that `AGENTS.md` names, such as API, documentation, tests. The description says why one is left out.
 - A bug fix brings a test that fails without the fix.
 - The title is the squash commit subject and follows the skill `commit`.
-- Description: what, why, how it was tested.
+- Description: what, why, how it was tested. A changed public interface: `compatibility`.
 - Run `task check` before every push.
 - Update a branch by rebasing it onto the base and pushing with `git push --force-with-lease`. Use `gh pr update-branch` only with `--rebase`.
 - After a rebase every commit is still signed and signed off.
@@ -26,7 +26,7 @@ license: Apache-2.0
 ## Merge
 
 - Only when no finding is open and every required check is green, or skipped because the affected-checks job succeeded without listing it.
-- Squash. Pass subject and body yourself. The body ends with the `Signed-off-by:` of the user.
+- Squash. Pass subject and body yourself. The body keeps a `BREAKING CHANGE:` footer and ends with the `Signed-off-by:` of the user.
 - Pin the merge to the reviewed head commit.
 - Delete the branch.
 

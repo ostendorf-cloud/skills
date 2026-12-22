@@ -29,7 +29,7 @@ license: Apache-2.0
 
 - Edit generated code.
 - Hand-write a type the spec defines.
-- A breaking change inside `v1`: no removed field, no changed type, no new required input.
+- From 1.0.0 on, a breaking change inside `v1`: no removed field, no changed type, no new required input. It goes into `/v2`, and `v1` is deprecated. Before 1.0.0: `compatibility`.
 - Offset pagination.
 - An error with status 200.
 - Internal error text, a stack trace or SQL in a response.
