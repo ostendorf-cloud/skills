@@ -1,38 +1,53 @@
 ---
 name: decisions
-description: "Where a decision lives and how a decision record is written and read. Use when making a choice that binds later changes, writing or superseding a record, or before changing code a record may bind."
+description: "When a choice deserves a decision record, where it lives, and how it is written, superseded and thinned out. Use when making a choice that binds later changes, writing a record, or before changing code a record may bind."
 paths: "decisions/**"
 license: Apache-2.0
 ---
 
 # decisions
 
+An answered question is not a record. Most pull requests write none.
+
+## Before writing a record
+
+Stop at the first yes.
+
+1. Is it a convention that other repositories follow too? Make it a rule in a skill. Example: scripts are Python.
+2. Do the code, a linter config or `CONCEPT.md` settle it? Write nothing. Example: a table name, the line length, "no user accounts".
+3. Is it cheap to undo, without a real alternative, or nothing a later reader would question? Write nothing. Example: the library that parses dates.
+4. Everything else is a record. Example: sessions in PostgreSQL, not Redis.
+
+A second record in one pull request is a sign of too many. Check each again and say in the description why both stay.
+
+## Place
+
 | Binds | Place |
 |---|---|
-| every repository of any user | a skill in the skills repository |
-| every project of the installation | installation decisions document of the task tool |
-| several repositories of one project | project decisions document of the task tool |
-| one repository | `decisions/` in that repository |
+| one repository | its `decisions/` |
+| several repositories | `decisions/` in the repository `decisions` of the organization |
 
-- Write a record when a choice between real options binds later changes, no skill settles it, and it is costly to undo.
-- File name `decisions/NNNN-<slug>.md`: four digits, the next free number.
-- Front matter: `status` (`proposed`, `accepted` or `superseded`), `superseded_by` (when superseded), `date`.
-- Sections: Context, Options, Decision, Consequences. At most one screen.
-- A new record supersedes an accepted one. The old record gets `status: superseded` and `superseded_by`, its only allowed edit.
+- In a public repository, leave out what skill `concept` keeps private.
+
+## Record
+
+- File `decisions/NNNN-<slug>.md`: four digits, the next free number.
+- Front matter, sections and samples: `references/record.md`. At most one screen.
+- A new record supersedes an old one, which changes only its front matter.
+- Too many records: `references/review.md`.
+
+## Reading
+
 - Before a change, list `decisions/` and read every accepted record whose title touches the area.
-- Decisions from the documents of the task tool arrive in the brief and bind the same way.
-- When a skill and a record conflict, the record wins in its repository. The pull request names the conflict.
-- The sample record is in `references/record.md`.
+- A decision in the brief of a task binds the same way.
+- When a skill disagrees with a record or `CONCEPT.md`, the project wins. Name the conflict in the pull request.
 
 ## Never
 
-- Write a record for what a skill or a linter config already rules.
 - Renumber or delete a record.
-- Edit the content of an accepted record.
-- Put a cross-repository decision in `decisions/`.
+- Edit the content of an accepted record outside a review.
 
 ## Check
 
-- File names match `NNNN-<slug>.md`.
-- Every record has the front matter and the four sections.
-- Every `superseded` record names `superseded_by`, and that record exists.
+- Every record matches `references/record.md`.
+- Every `superseded_by` names an existing record. Every `retired` record has `retired_to`.
