@@ -3,27 +3,29 @@
 
 import json
 import unittest
+from typing import Any
 
 from guardrails_case import HOOKS, ROOT
 
 
-def read(path: str) -> dict:
-    return json.loads((ROOT / path).read_text(encoding="utf-8"))
+def read(path: str) -> dict[str, Any]:
+    data: dict[str, Any] = json.loads((ROOT / path).read_text(encoding="utf-8"))
+    return data
 
 
 class Layout(unittest.TestCase):
-    def test_both_plugins_are_listed(self):
+    def test_both_plugins_are_listed(self) -> None:
         plugins = read(".claude-plugin/marketplace.json")["plugins"]
         self.assertEqual(
             {plugin["name"]: plugin["source"] for plugin in plugins},
             {"ostendorf-cloud-skills": "./", "guardrails": "./plugins/guardrails"},
         )
 
-    def test_the_skills_plugin_brings_no_hooks(self):
+    def test_the_skills_plugin_brings_no_hooks(self) -> None:
         self.assertFalse((ROOT / "hooks" / "hooks.json").exists())
         self.assertNotIn("hooks", read(".claude-plugin/plugin.json"))
 
-    def test_hooks(self):
+    def test_hooks(self) -> None:
         entries = read("plugins/guardrails/hooks/hooks.json")["hooks"]["PreToolUse"]
         found = {}
         for entry in entries:
@@ -46,7 +48,7 @@ class Layout(unittest.TestCase):
             },
         )
 
-    def test_the_commit_rules_are_the_same_file(self):
+    def test_the_commit_rules_are_the_same_file(self) -> None:
         self.assertEqual(
             (HOOKS / "commit_msg.py").read_bytes(),
             (ROOT / "scripts" / "commit_msg.py").read_bytes(),

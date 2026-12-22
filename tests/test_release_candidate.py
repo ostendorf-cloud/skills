@@ -7,7 +7,7 @@ import io
 import json
 import sys
 import unittest
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -121,7 +121,13 @@ class Settings(unittest.TestCase):
 
 
 class Run(unittest.TestCase):
-    def go(self, run: Fake, token: str = "", pages=no_pages, diagnose=None) -> list[str]:
+    def go(
+        self,
+        run: Fake,
+        token: str = "",
+        pages: Callable[[str], list[str]] = no_pages,
+        diagnose: Diagnoses | None = None,
+    ) -> list[str]:
         return release_candidate.candidate(
             run, "test-ns", TAG, "Owner", token, pages, diagnose or Diagnoses()
         )

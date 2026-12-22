@@ -62,7 +62,7 @@ class Compare(unittest.TestCase):
 
 
 class Schema(unittest.TestCase):
-    schema: ClassVar = {
+    schema: ClassVar[dict[str, object]] = {
         "properties": {
             "imprintUrl": {},
             "landing": {"properties": {"enabled": {}}},
@@ -89,7 +89,7 @@ class Schema(unittest.TestCase):
         self.assertEqual(result, ["values.schema.json: properties is not an object"])
 
     def test_a_component_that_is_no_object_is_found(self) -> None:
-        schema = {"properties": {"landing": True, "docs": {"properties": {}}}}
+        schema: dict[str, object] = {"properties": {"landing": True, "docs": {"properties": {}}}}
         result = chart_docs.schema_findings(schema, [])
         self.assertEqual(result, ["values.schema.json: the entry of landing is not an object"])
 

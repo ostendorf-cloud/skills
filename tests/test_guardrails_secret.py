@@ -35,7 +35,7 @@ class SecretCase(RepositoryCase):
 
 
 class Printing(SecretCase):
-    def test_secret_stores(self):
+    def test_secret_stores(self) -> None:
         self.assert_denied(
             "bao read secret/a",
             "vault kv get -field=x secret/a",
@@ -60,7 +60,7 @@ class Printing(SecretCase):
             "ls && sh -c 'gh auth token'",
         )
 
-    def test_similar_commands_pass(self):
+    def test_similar_commands_pass(self) -> None:
         self.assert_passes(
             "bao kv list secret/",
             "vault status",
@@ -77,7 +77,7 @@ class Printing(SecretCase):
             "security find-generic-password -s a",
         )
 
-    def test_kubectl(self):
+    def test_kubectl(self) -> None:
         self.assert_denied(
             "kubectl -n x get secret a -o yaml",
             "kubectl get -n x secrets -ojson",
@@ -93,7 +93,7 @@ class Printing(SecretCase):
             "kubectl describe secret a",
         )
 
-    def test_variables(self):
+    def test_variables(self) -> None:
         self.assert_denied(
             "env",
             "env | grep A",
@@ -115,7 +115,7 @@ class Printing(SecretCase):
 
 
 class Files(SecretCase):
-    def test_secret_files(self):
+    def test_secret_files(self) -> None:
         for name in (
             ".env",
             ".env.production",
@@ -134,29 +134,29 @@ class Files(SecretCase):
                     self.assertTrue(self.reasons(tool=tool, path=str(self.repo / name)))
                 self.assert_denied(f"cat {name}", f"head -n 3 ./{name}", f"base64 < {name}")
 
-    def test_similar_files_pass(self):
+    def test_similar_files_pass(self) -> None:
         for name in (".env.example", ".env.sample", ".env.template", ".env.dist", "id_rsa.pub",
                      "main.tf", "environment.ts"):  # fmt: skip
             with self.subTest(name=name):
                 self.assertEqual(self.reasons(tool="Read", path=str(self.repo / name)), "")
         self.assert_passes("cat README.md", "ls .env", "grep KEY .env.example")
 
-    def test_pem_counts_by_its_content(self):
+    def test_pem_counts_by_its_content(self) -> None:
         self.file("key.pem", PRIVATE_KEY)
         self.file("ca.pem", "-----BEGIN CERTIFICATE-----\n")
         self.assert_denied("cat key.pem")
         self.assert_passes("cat ca.pem")
 
-    def test_a_here_string_is_not_a_file(self):
+    def test_a_here_string_is_not_a_file(self) -> None:
         self.assert_denied("cat < .env")
         self.assert_passes("cat <<< .env", f"base64 <<< {'a' * 5000}.pem")
 
-    def test_symlinks_are_resolved(self):
+    def test_symlinks_are_resolved(self) -> None:
         self.file(".env")
         (self.repo / "settings.txt").symlink_to(".env")
         self.assert_denied("cat settings.txt")
 
-    def test_folders_of_ssh_and_gpg(self):
+    def test_folders_of_ssh_and_gpg(self) -> None:
         self.assert_denied("cat ~/.ssh/config", "cat ~/.gnupg/private-keys-v1.d/a")
         self.assert_passes("cat ~/.sshfs")
 
@@ -178,13 +178,13 @@ class Commit(SecretCase):
         self.file(name, content)
         self.git("add", "--force", name)
 
-    def test_staged_token(self):
+    def test_staged_token(self) -> None:
         self.stage("a.txt", f"one\ntoken = {GITHUB_TOKEN}\n")
         reasons = self.reasons("git commit -m 'fix: a'")
         self.assertIn("a.txt:2 holds a GitHub token", reasons)
         self.assertNotIn(GITHUB_TOKEN, reasons)
 
-    def test_line_ends_stay_as_they_are(self):
+    def test_line_ends_stay_as_they_are(self) -> None:
         for end in ("\r", "\n", "\r\n"):
             with self.subTest(end=end):
                 self.stage("a.txt", f"one{end}t={GITHUB_TOKEN}\n")
@@ -192,20 +192,20 @@ class Commit(SecretCase):
         self.stage("a.txt", "one\rtwo\n")
         self.assert_passes("git commit")
 
-    def test_staged_private_key(self):
+    def test_staged_private_key(self) -> None:
         self.stage("notes", PRIVATE_KEY)
         self.assertIn("private key", self.reasons("git commit"))
 
-    def test_staged_secret_file(self):
+    def test_staged_secret_file(self) -> None:
         self.stage("sub/.env", "A=1\n")
         self.assertIn("sub/.env is a secret file", self.reasons("git -C sub commit"))
 
-    def test_clean_commit_passes(self):
+    def test_clean_commit_passes(self) -> None:
         self.stage("a.txt", "token = $TOKEN\n")
         self.stage(".env.example", "A=\n")
         self.assert_passes("git commit -m 'fix: a'")
 
-    def test_staging_in_the_same_call(self):
+    def test_staging_in_the_same_call(self) -> None:
         for command, way in (
             ("git add a b && git commit -m x", "`git add a b`"),
             ("git commit -am x", "`git add -u`"),
@@ -221,7 +221,7 @@ class Commit(SecretCase):
         path.write_text(f"#!/bin/sh\n{script}\n", encoding="utf-8")
         path.chmod(0o755)
 
-    def test_gitleaks_names_file_and_line(self):
+    def test_gitleaks_names_file_and_line(self) -> None:
         self.stage("a.txt", "one\ntwo\n")
         self.stage("b.txt", "three\n")
         # The third added line is the first line of b.txt.
@@ -237,7 +237,7 @@ class Commit(SecretCase):
         self.gitleaks("exit 0")
         self.assert_passes("git commit")
 
-    def test_gitleaks_that_cannot_run(self):
+    def test_gitleaks_that_cannot_run(self) -> None:
         self.gitleaks("exit 1")
         self.stage("a.txt", GITHUB_TOKEN)
         verdict = secret_guard.judge(self.call("git commit"))
@@ -260,12 +260,12 @@ class Directories(SecretCase):
         "env -C other git commit -m x",
     )
 
-    def test_a_commit_in_an_unknown_directory(self):
+    def test_a_commit_in_an_unknown_directory(self) -> None:
         for command in self.UNKNOWN:
             with self.subTest(command=command):
                 self.assertIn("cannot be found", self.reasons(command))
 
-    def test_a_commit_in_a_known_directory(self):
+    def test_a_commit_in_a_known_directory(self) -> None:
         (self.repo / "sub").mkdir()
         self.assert_passes(
             "cd sub && git commit -m x",
@@ -275,20 +275,20 @@ class Directories(SecretCase):
             "git -C sub commit -m x",
         )
 
-    def test_a_folder_that_is_no_repository(self):
+    def test_a_folder_that_is_no_repository(self) -> None:
         self.assertIn("cannot be found", self.reasons("cd && git commit -m x"))
 
-    def test_a_read_follows_cd(self):
+    def test_a_read_follows_cd(self) -> None:
         self.file("certs/server.pem", PRIVATE_KEY)
         self.file("certs/ca.pem", "-----BEGIN CERTIFICATE-----\n")
         self.assert_denied("cd certs && cat server.pem", "cd certs; head < server.pem")
         self.assert_passes("cd certs && cat ca.pem")
 
-    def test_a_read_in_an_unknown_directory(self):
+    def test_a_read_in_an_unknown_directory(self) -> None:
         self.assert_denied("cd $X && cat server.pem")
         self.assert_passes("cd $X && cat README.md", f"cd $X && cat {self.repo}/README.md")
 
-    def test_the_staging_denial_names_the_directory(self):
+    def test_the_staging_denial_names_the_directory(self) -> None:
         certs = self.repo / "certs"
         certs.mkdir()
         for command, way in (
@@ -304,7 +304,7 @@ class Directories(SecretCase):
 
 
 class Subcommands(SecretCase):
-    def test_words_after_the_subcommand_print_nothing(self):
+    def test_words_after_the_subcommand_print_nothing(self) -> None:
         self.assert_passes(
             "bao policy read admin",
             "vault secrets list",
@@ -314,7 +314,7 @@ class Subcommands(SecretCase):
             "op vault get read",
         )
 
-    def test_global_options_before_the_subcommand(self):
+    def test_global_options_before_the_subcommand(self) -> None:
         self.assert_denied(
             "vault -namespace x read secret/a",
             "bao -address=https://bao.example.com kv get secret/a",
@@ -328,7 +328,7 @@ class Subcommands(SecretCase):
 
 
 class UnknownOptions(SecretCase):
-    def test_the_value_of_any_option_hides_nothing(self):
+    def test_the_value_of_any_option_hides_nothing(self) -> None:
         self.assert_denied(
             "bw --session abc get password x",
             "gcloud --verbosity error secrets versions access latest",
@@ -341,7 +341,7 @@ class UnknownOptions(SecretCase):
             "bao -non-interactive read secret/a",
         )
 
-    def test_similar_commands_pass(self):
+    def test_similar_commands_pass(self) -> None:
         self.assert_passes(
             "bw --session abc list folders",
             "gcloud --verbosity error secrets list",
@@ -371,12 +371,12 @@ class RepositoryConfig(RepositoryCase):
         command = "git commit -s -S -m 'fix: a'"
         return run_hook("secret_guard.py", payload("Bash", str(self.repo), command=command))
 
-    def test_fsmonitor(self):
+    def test_fsmonitor(self) -> None:
         self.git("config", "core.fsmonitor", str(self.program))
         self.assertEqual(self.commit().returncode, 0)
         self.assertFalse(self.marker.exists())
 
-    def test_textconv(self):
+    def test_textconv(self) -> None:
         # Behaves like gitleaks: `gitleaks git` runs `git diff`, `gitleaks stdin` does not.
         folder = self.home / "tools"
         folder.mkdir()
@@ -392,7 +392,7 @@ class RepositoryConfig(RepositoryCase):
         self.assertEqual(self.commit().returncode, 0)
         self.assertFalse(self.marker.exists())
 
-    def test_lazy_fetch_of_a_partial_clone(self):
+    def test_lazy_fetch_of_a_partial_clone(self) -> None:
         blob = subprocess.run(
             ["git", "-C", str(self.repo), "rev-parse", "HEAD:a.txt"],
             check=True,
@@ -411,7 +411,7 @@ class RepositoryConfig(RepositoryCase):
 
 
 class Remarks(SecretCase):
-    def test_more_commands_that_print(self):
+    def test_more_commands_that_print(self) -> None:
         self.assert_denied(
             "echo \\ # ; gh auth token",
             "kubectl get --raw /api/v1/secrets",
@@ -430,7 +430,7 @@ class Remarks(SecretCase):
 
 
 class Program(RepositoryCase):
-    def test_deny_a_file_tool(self):
+    def test_deny_a_file_tool(self) -> None:
         result = run_hook(
             "secret_guard.py",
             payload("NotebookEdit", str(self.repo), notebook_path=str(self.repo / ".env")),
@@ -438,11 +438,11 @@ class Program(RepositoryCase):
         output = json.loads(result.stdout)["hookSpecificOutput"]
         self.assertEqual(output["permissionDecision"], "deny")
 
-    def test_pass(self):
+    def test_pass(self) -> None:
         result = run_hook("secret_guard.py", payload("Read", str(self.repo), file_path="a"))
         self.assertEqual((result.returncode, result.stdout), (0, ""))
 
-    def test_broken_input(self):
+    def test_broken_input(self) -> None:
         result = run_hook("secret_guard.py", "null")
         self.assertEqual(result.returncode, 1)
         self.assertIn("guardrails: secret guard failed:", result.stderr)

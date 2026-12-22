@@ -5,6 +5,7 @@ import json
 import sys
 import tempfile
 import unittest
+from collections.abc import Sequence
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -27,7 +28,12 @@ def write(root: Path, relative: str, text: str) -> None:
     file.write_text(text, encoding="utf-8")
 
 
-def tree(root: Path, *, listed=("./skills/git/commit",), name="commit", licensed=True) -> None:
+LISTED = ("./skills/git/commit",)
+
+
+def tree(
+    root: Path, *, listed: Sequence[str] = LISTED, name: str = "commit", licensed: bool = True
+) -> None:
     """Writes a minimal valid repository, with the given deviations."""
     write(root, "LICENSE", "Apache License\n")
     write(root, ".claude-plugin/plugin.json", json.dumps({"skills": list(listed)}))
@@ -37,26 +43,28 @@ def tree(root: Path, *, listed=("./skills/git/commit",), name="commit", licensed
 
 
 class Layout(unittest.TestCase):
-    def check(self, **deviations) -> list[str]:
+    def check(
+        self, *, listed: Sequence[str] = LISTED, name: str = "commit", licensed: bool = True
+    ) -> list[str]:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            tree(root, **deviations)
+            tree(root, listed=listed, name=name, licensed=licensed)
             return checks.check_layout(root)
 
-    def test_a_valid_tree_has_no_problem(self):
+    def test_a_valid_tree_has_no_problem(self) -> None:
         self.assertEqual(self.check(), [])
 
-    def test_a_skill_that_is_not_listed(self):
+    def test_a_skill_that_is_not_listed(self) -> None:
         self.assertTrue(any("is not listed" in problem for problem in self.check(listed=())))
 
-    def test_a_listed_skill_without_a_file(self):
+    def test_a_listed_skill_without_a_file(self) -> None:
         problems = self.check(listed=("./skills/git/commit", "./skills/git/gone"))
         self.assertTrue(any("has no SKILL.md" in problem for problem in problems))
 
-    def test_a_name_that_differs_from_the_directory(self):
+    def test_a_name_that_differs_from_the_directory(self) -> None:
         self.assertTrue(any("the name" in problem for problem in self.check(name="other")))
 
-    def test_a_skill_at_the_wrong_depth(self):
+    def test_a_skill_at_the_wrong_depth(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             tree(root)
@@ -64,7 +72,7 @@ class Layout(unittest.TestCase):
             problems = checks.check_layout(root)
         self.assertTrue(any("is not at skills/" in problem for problem in problems))
 
-    def test_two_skills_with_one_name(self):
+    def test_two_skills_with_one_name(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             tree(root, listed=("./skills/git/commit", "./skills/repo/commit"))
@@ -72,33 +80,33 @@ class Layout(unittest.TestCase):
             problems = checks.check_layout(root)
         self.assertTrue(any("the same name" in problem for problem in problems))
 
-    def test_a_tree_without_a_skill(self):
+    def test_a_tree_without_a_skill(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             write(root, ".claude-plugin/plugin.json", json.dumps({"skills": []}))
             problems = checks.check_layout(root)
         self.assertTrue(any("no skill found" in problem for problem in problems))
 
-    def test_a_missing_manifest(self):
+    def test_a_missing_manifest(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             self.assertEqual(len(checks.check_layout(Path(directory))), 1)
 
 
 class Licenses(unittest.TestCase):
-    def test_a_valid_tree_has_no_problem(self):
+    def test_a_valid_tree_has_no_problem(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             tree(root)
             self.assertEqual(checks.check_licenses(root), [])
 
-    def test_a_skill_without_the_license_line(self):
+    def test_a_skill_without_the_license_line(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             tree(root, licensed=False)
             problems = checks.check_licenses(root)
             self.assertTrue(any("frontmatter" in problem for problem in problems))
 
-    def test_a_missing_license_file(self):
+    def test_a_missing_license_file(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             tree(root)
@@ -115,19 +123,19 @@ class Size(unittest.TestCase):
             write(root, "skills/git/commit/SKILL.md", text)
             return checks.check_size(root)
 
-    def test_a_body_at_the_limit_passes(self):
+    def test_a_body_at_the_limit_passes(self) -> None:
         self.assertEqual(self.check(checks.BODY_WORD_LIMIT), [])
 
-    def test_a_body_one_word_over_the_limit_fails(self):
+    def test_a_body_one_word_over_the_limit_fails(self) -> None:
         problems = self.check(checks.BODY_WORD_LIMIT + 1)
         self.assertEqual(len(problems), 1)
         self.assertIn("words", problems[0])
 
-    def test_the_frontmatter_does_not_count_as_body(self):
+    def test_the_frontmatter_does_not_count_as_body(self) -> None:
         long_description = "a" * checks.DESCRIPTION_LIMIT
         self.assertEqual(self.check(checks.BODY_WORD_LIMIT, long_description), [])
 
-    def test_a_description_over_the_limit_fails(self):
+    def test_a_description_over_the_limit_fails(self) -> None:
         problems = self.check(1, "a" * (checks.DESCRIPTION_LIMIT + 1))
         self.assertEqual(len(problems), 1)
         self.assertIn("description", problems[0])
@@ -142,21 +150,21 @@ class Neutral(unittest.TestCase):
             write(root, "skills/git/commit/SKILL.md", SKILL.format(name="commit", license=line))
             return checks.check_neutral(root)
 
-    def test_a_neutral_skill_passes(self):
+    def test_a_neutral_skill_passes(self) -> None:
         self.assertEqual(self.check("license: Apache-2.0\n"), [])
 
-    def test_the_owner_name_fails(self):
+    def test_the_owner_name_fails(self) -> None:
         problems = self.check("metadata: for acme-widgets\n")
         self.assertEqual(len(problems), 1)
         self.assertIn("skills/git/commit/SKILL.md:4", problems[0])
 
-    def test_a_long_part_of_the_owner_name_fails_in_any_case(self):
+    def test_a_long_part_of_the_owner_name_fails_in_any_case(self) -> None:
         self.assertEqual(len(self.check("metadata: made by Widgets\n")), 1)
 
-    def test_a_short_part_of_the_owner_name_passes(self):
+    def test_a_short_part_of_the_owner_name_passes(self) -> None:
         self.assertEqual(self.check("metadata: reach the acme of craft\n"), [])
 
-    def test_the_terms_come_from_the_repository_owner(self):
+    def test_the_terms_come_from_the_repository_owner(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             manifest = {"repository": "https://example.com/acme-widgets/skills"}
@@ -165,13 +173,13 @@ class Neutral(unittest.TestCase):
 
 
 class Frontmatter(unittest.TestCase):
-    def test_reads_top_level_keys_only(self):
+    def test_reads_top_level_keys_only(self) -> None:
         text = '---\nname: a\ndescription: "b: c"\npaths:\n  - "x"\n---\nname: body\n'
         keys = checks.frontmatter(text)
         self.assertEqual(keys["name"], "a")
         self.assertEqual(keys["description"], "b: c")
 
-    def test_a_file_without_frontmatter(self):
+    def test_a_file_without_frontmatter(self) -> None:
         self.assertEqual(checks.frontmatter("# title\n"), {})
 
 

@@ -12,17 +12,19 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 import image_check  # noqa: E402 - after the path above
 
-GOOD_CONFIG = {
+LABELS = dict.fromkeys(image_check.REQUIRED_LABELS, "x")
+GOOD_CONFIG: dict[str, object] = {
     "User": "65532:65532",
     "Entrypoint": ["/static-server"],
-    "Labels": dict.fromkeys(image_check.REQUIRED_LABELS, "x"),
+    "Labels": LABELS,
 }
-GOOD_CONTAINER = {
-    "HostConfig": {
-        "ReadonlyRootfs": True,
-        "SecurityOpt": ["no-new-privileges"],
-        "NetworkMode": "none",
-    },
+HOST_CONFIG: dict[str, object] = {
+    "ReadonlyRootfs": True,
+    "SecurityOpt": ["no-new-privileges"],
+    "NetworkMode": "none",
+}
+GOOD_CONTAINER: dict[str, object] = {
+    "HostConfig": HOST_CONFIG,
     "EffectiveCaps": None,
     "BoundingCaps": None,
 }
@@ -48,7 +50,7 @@ class ImageFindings(unittest.TestCase):
         self.assertIn("entrypoint", findings[0])
 
     def test_a_missing_label_is_found(self) -> None:
-        labels = dict(GOOD_CONFIG["Labels"])
+        labels = dict(LABELS)
         del labels["org.opencontainers.image.licenses"]
         findings = image_check.image_findings({**GOOD_CONFIG, "Labels": labels})
         self.assertEqual(findings, ["the label org.opencontainers.image.licenses is missing"])
@@ -67,7 +69,7 @@ class ContainerFindings(unittest.TestCase):
         self.assertEqual(image_check.container_findings(GOOD_CONTAINER, True), [])
 
     def test_a_writable_file_system_is_found(self) -> None:
-        host = {**GOOD_CONTAINER["HostConfig"], "ReadonlyRootfs": False}
+        host = {**HOST_CONFIG, "ReadonlyRootfs": False}
         findings = image_check.container_findings({**GOOD_CONTAINER, "HostConfig": host}, True)
         self.assertEqual(findings, ["the root file system is writable"])
 
@@ -78,12 +80,12 @@ class ContainerFindings(unittest.TestCase):
         self.assertEqual(findings, ["the container holds capabilities"])
 
     def test_privilege_gain_is_found(self) -> None:
-        host = {**GOOD_CONTAINER["HostConfig"], "SecurityOpt": []}
+        host = {**HOST_CONFIG, "SecurityOpt": []}
         findings = image_check.container_findings({**GOOD_CONTAINER, "HostConfig": host}, True)
         self.assertEqual(findings, ["the container may gain privileges"])
 
     def test_the_network_counts_only_for_an_isolated_run(self) -> None:
-        host = {**GOOD_CONTAINER["HostConfig"], "NetworkMode": "bridge"}
+        host = {**HOST_CONFIG, "NetworkMode": "bridge"}
         container = {**GOOD_CONTAINER, "HostConfig": host}
         self.assertEqual(len(image_check.container_findings(container, True)), 1)
         self.assertEqual(image_check.container_findings(container, False), [])

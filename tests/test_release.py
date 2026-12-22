@@ -168,7 +168,7 @@ class Tags(unittest.TestCase):
             release.signer_identity("not a repository")
 
 
-def metadata_writer(recorder: Recorder, unsigned: bool = False):
+def metadata_writer(recorder: Recorder, unsigned: bool = False) -> release.Runner:
     """A runner that has no published version, writes the metadata of a build and, when
     `unsigned`, finds no signature."""
 

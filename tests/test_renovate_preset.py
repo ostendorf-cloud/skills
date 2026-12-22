@@ -59,19 +59,19 @@ def subject(kind: str, name: str, version: str) -> str:
 
 
 class CommitMessageTopic(unittest.TestCase):
-    def test_long_names_are_shortened_to_owner_and_name(self):
+    def test_long_names_are_shortened_to_owner_and_name(self) -> None:
         for dep_name, expected, kind, version in SHORTENED:
             with self.subTest(dep_name=dep_name, version=version):
                 self.assertEqual(topic(dep_name), expected)
                 text = subject(kind, topic(dep_name), version)
                 self.assertEqual(commit_msg.check_subject(text), [])
 
-    def test_short_names_stay(self):
+    def test_short_names_stay(self) -> None:
         for dep_name in UNCHANGED:
             with self.subTest(dep_name=dep_name):
                 self.assertEqual(topic(dep_name), dep_name)
 
-    def test_a_name_that_stays_too_long_is_not_cut(self):
+    def test_a_name_that_stays_too_long_is_not_cut(self) -> None:
         name = "an-organization-with-a-long-name/a-repository-with-a-long-name"
         self.assertEqual(topic(f"github.com/{name}"), name)
         text = subject("chore", topic(f"github.com/{name}"), "v1.100.0")
