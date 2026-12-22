@@ -17,17 +17,17 @@ license: Apache-2.0
 - Keys in camelCase. Flat over nested, maps over lists. Quote strings.
 - Every value has a `# -- ` comment for `helm-docs`.
 - Ship `values.schema.json`, `NOTES.txt` and a `helm-docs` `README.md`.
-- The image tag defaults to `appVersion`. A digest value overrides it.
 - A secret is an existing Secret's name.
+- Standard values and the label helper: `references/standard-values.md`.
 
 ## Templates
 
 - One resource per file, dashed file names. Helper names start with the chart name.
-- Every resource has `app.kubernetes.io` labels and `helm.sh/chart`.
-- Selectors use `name`, `instance` and `component` only.
+- Every resource has `app.kubernetes.io` labels, `helm.sh/chart` and `additionalLabels`.
+- `podLabels` and `podAnnotations` go on the pod template, never on the Deployment.
+- Selectors use `name`, `instance` and `component` only, never an additional label.
 - Hardening is on by default: non-root, read-only root file system, no capabilities, no privilege escalation, seccomp `RuntimeDefault`. `hardeningEnabled` switches it off: `references/hardening.md`.
 - Every container has both probes.
-- `resources` is empty, with examples in the comment.
 - Offer an Ingress and a Gateway API HTTPRoute, both off by default. Never a Gateway.
 - Host and path of each component are values.
 
@@ -49,5 +49,5 @@ license: Apache-2.0
 ## Check
 
 - Each its own `check:<name>`: `ct lint` without version increment check, `helm unittest`, `kubeconform` on rendered output, `helm-docs` changing no file.
-- A CI job installs the chart into a cluster enforcing NetworkPolicy, dependencies behind a policy: `references/install-test.md`.
+- A CI job installs the chart into a cluster: `references/install-test.md`.
 - Install into a real cluster before the first release.
