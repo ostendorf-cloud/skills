@@ -1,5 +1,5 @@
 {
-  "skills": 51,
+  "skills": 52,
   "groups": [
     {
       "name": "api",
@@ -117,8 +117,9 @@
     },
     {
       "name": "work",
-      "count": 3,
+      "count": 4,
       "skills": [
+        "ask-user",
         "grill-me",
         "orchestrator",
         "windkraft"
