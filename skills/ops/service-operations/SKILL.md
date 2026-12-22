@@ -10,6 +10,7 @@ license: Apache-2.0
 
 - JSON lines on stdout.
 - Every request gets an ID. It is in every log line of the request and in the response header `X-Request-ID`.
+- With a trace context, log lines carry top-level `trace_id` and `span_id`.
 - Levels: `error` needs a person, `warn` may need one, `info` is a state change, `debug` is off by default.
 
 ## Health
@@ -20,14 +21,15 @@ license: Apache-2.0
 
 ## Metrics
 
-- Prometheus format under `/metrics` on its own port.
+- One instrumentation for metrics and traces: the OpenTelemetry SDK. It serves Prometheus format under `/metrics` on its own port.
 - Requests by route template and status, duration as a histogram, plus the counters of the domain.
 - Names, labels and histogram kind: `metrics`.
-- Traces through OpenTelemetry, active only when an endpoint is configured.
+- OTLP only when `OTEL_EXPORTER_OTLP_ENDPOINT` or the signal's endpoint variable is set.
+- `service.name` has a default, `service.instance.id` is unique per process. `OTEL_*` overrides both.
 
 ## Life cycle
 
-- On `SIGTERM`: stop accepting, finish running requests within a deadline, close connections, exit 0.
+- On `SIGTERM`: stop accepting, finish running requests within a deadline, flush telemetry, close connections, exit 0.
 - The process is stateless. State lives in the database or a declared volume.
 - Every outgoing call has a timeout.
 - At start the process waits for its dependencies, such as the database, with a bounded retry and a pause between tries. It does not exit on the first failed connection. It exits with an error when the deadline passes.

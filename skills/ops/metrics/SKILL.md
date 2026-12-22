@@ -10,10 +10,10 @@ Which metrics a service exposes and what never goes into a label: `service-opera
 
 ## Names
 
-- `<application>_<what>_<unit>` in snake case. The prefix is one word. A shared metric keeps its common name: `http_request_duration_seconds`.
+- An instrument is `<application>.<what>`, with a unit and a description. The prefix is one word. A shared metric keeps its OpenTelemetry name: `http.server.request.duration`.
 - One quantity and one unit per metric.
 - Base units, plural, as suffix: `seconds`, `bytes`. A percentage is a `ratio` from 0 to 1.
-- A counter ends in `_total`, after the unit: `process_cpu_seconds_total`.
+- The translation adds unit and `_total`. Never write them into the instrument: `references/opentelemetry.md`.
 - Export the time of an event as `_timestamp_seconds`, not the time since it.
 - Version data: a gauge with value 1 and suffix `_info`.
 
@@ -32,13 +32,12 @@ Which metrics a service exposes and what never goes into a label: `service-opera
 
 ## Histograms
 
-- Expose native and classic together when the client library can, else classic.
-- Prometheus 3.8 or later scrapes both with `scrape_native_histograms: true` and `always_scrape_classic_histograms: true`.
-- Classic buckets have a boundary at every latency target.
+- The service exposes classic buckets, with a boundary at every latency target.
+- Prometheus derives the native histogram: `references/opentelemetry.md`.
 
 ## Recording rules
 
-- Name: `level:metric:operations`, such as `job:http_requests:rate5m`. `rate()` removes `_total`.
+- Name: `level:metric:operations`, such as `job:shop_orders_created:rate5m`. `rate()` removes `_total`.
 - Aggregate with `without`, not `by`.
 - A ratio: aggregate numerator and denominator, then divide.
 
@@ -50,5 +49,5 @@ Which metrics a service exposes and what never goes into a label: `service-opera
 
 ## Check
 
-- `promtool check metrics` on the output of `/metrics` reports nothing.
+- `promtool check metrics` on the output of `/metrics` reports nothing except `go_goroutine_count` (OpenTelemetry name, suffix `_count`).
 - Count the series of each new metric.
