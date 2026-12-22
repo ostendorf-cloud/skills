@@ -1,0 +1,190 @@
+# SPDX-License-Identifier: Apache-2.0
+"""Tests of the push guard: every rule with a blocked call and a similar one that passes."""
+
+import json
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "plugins/guardrails/hooks"))
+
+import _command  # noqa: E402
+import push_guard  # noqa: E402
+from guardrails_case import RepositoryCase, payload, run_hook  # noqa: E402
+
+
+class PushCase(RepositoryCase):
+    def reasons(self, command: str) -> str:
+        return "\n".join(push_guard.judge(self.call(command)).reasons)
+
+    def assert_denied(self, command: str, part: str = "") -> None:
+        reasons = self.reasons(command)
+        self.assertTrue(reasons, command)
+        self.assertIn(part, reasons, command)
+
+    def assert_passes(self, *commands: str) -> None:
+        for command in commands:
+            self.assertEqual(self.reasons(command), "", command)
+
+
+class Alone(PushCase):
+    def test_push_stands_alone(self):
+        self.assert_passes(
+            "git push",
+            "git push -u origin HEAD",
+            "git push origin feat/x 2>&1",
+            "git push # to the branch",
+        )
+
+    def test_other_shapes_are_denied(self):
+        for command in (
+            "git status && git push",
+            "git push; git status",
+            "git push | tee log",
+            "cd . && git push",
+            "git -C . push",
+            "git -c a.b=c push",
+            "sh -c 'git push'",
+            "bash -lc 'git push origin HEAD'",
+            "eval git push",
+            "GIT_TRACE=1 git push",
+            "env git push",
+            "sudo -u me git push",
+            "timeout 5 git push",
+            "/usr/bin/git push",
+            "git push > log",
+            "if true; then git push; fi",
+            "echo $(git push)",
+        ):
+            with self.subTest(command=command):
+                self.assert_denied(command, "only command of its call")
+
+    def test_the_denial_names_the_call_that_works(self):
+        self.assert_denied("git add a && git push -u origin HEAD", "`git push -u origin HEAD`")
+        self.assert_denied("cd sub && git push", f"`cd {self.repo / 'sub'}`")
+
+    def test_text_about_a_push_passes(self):
+        self.assert_passes(
+            "echo 'git push origin main'",
+            "git commit -m 'docs: explain git push'",
+            "cat > notes <<'EOF'\ngit push origin main\nit's done\nEOF",
+            "grep -r push . # git push --force",
+            "git stash push",
+        )
+
+    def test_text_that_cannot_be_split(self):
+        self.assert_denied("git push 'origin", "cannot be read")
+        self.assert_passes("echo 'open quote")
+
+
+class Flags(PushCase):
+    def test_denied_flags(self):
+        for flags in (
+            "--all",
+            "--branches",
+            "--mirror",
+            "--no-verify",
+            "--force",
+            "--forc",
+            "-f",
+            "-uf",
+        ):
+            with self.subTest(flags=flags):
+                self.assert_denied(f"git push {flags} origin feat/x", "is denied")
+
+    def test_similar_flags_pass(self):
+        self.assert_passes(
+            "git push --force-with-lease origin feat/x",
+            "git push --force-if-includes --force-with-lease origin feat/x",
+            "git push --atomic origin feat/x",
+            "git push -u origin feat/x",
+            "git push -o ci.skip-if-fast origin feat/x",
+            "git push --follow-tags origin feat/x",
+        )
+
+    def test_plus_forces(self):
+        self.assert_denied("git push origin +feat/x", "--force-with-lease")
+
+
+class Target(PushCase):
+    def test_default_branch(self):
+        for spec in (
+            "trunk",
+            "main",
+            "master",
+            "HEAD:main",
+            "HEAD:trunk",
+            "feat/x:refs/heads/trunk",
+            ":main",
+            "--delete main",
+            "-d trunk",
+            "--force-with-lease trunk",
+            "refs/heads/*:refs/heads/*",
+            ":",
+        ):
+            with self.subTest(spec=spec):
+                self.assert_denied(f"git push origin {spec}")
+
+    def test_similar_names_pass(self):
+        self.assert_passes(
+            "git push origin HEAD:feat/main-menu",
+            "git push origin feat/main-menu",
+            "git push origin main:feat/x",
+            "git push origin --delete feat/x",
+            "git push origin tag main",
+        )
+
+    def test_bare_push_and_head_on_the_default_branch(self):
+        self.git("switch", "--quiet", "trunk")
+        for command in ("git push", "git push origin HEAD", "git push origin @"):
+            with self.subTest(command=command):
+                self.assert_denied(command, "default branch")
+        self.assert_passes("git push --tags", "git push origin v1.0.0")
+
+    def test_bare_push_follows_the_upstream(self):
+        self.git("config", "push.default", "upstream")
+        self.git("branch", "--set-upstream-to=origin/trunk")
+        self.assert_denied("git push", "default branch")
+        self.git("config", "push.default", "simple")
+        self.assert_passes("git push")
+
+    def test_variable_in_a_ref(self):
+        for spec in ('"$BRANCH"', "HEAD:$B", '"$(git branch --show-current)"', "`x`"):
+            with self.subTest(spec=spec):
+                self.assert_denied(f"git push origin {spec}", "or use HEAD")
+
+
+class Parser(unittest.TestCase):
+    def test_commands_heredocs_and_redirections(self):
+        parsed = _command.parse("cat <<-A >out\n\tit's\n\tA\nls && wc -l <in")
+        self.assertEqual([c.words for c in parsed.commands], [["cat"], ["ls"], ["wc", "-l"]])
+        self.assertEqual(parsed.heredocs, ["it's"])
+        self.assertEqual(parsed.commands[2].redirects, [("<", "in")])
+
+    def test_a_wrapper_without_a_command_is_the_program(self):
+        self.assertEqual(_command.parse("env").commands[0].words, ["env"])
+
+
+class Program(RepositoryCase):
+    def test_deny_and_pass(self):
+        denied = run_hook(
+            "push_guard.py",
+            payload("Bash", str(self.repo), command="git push origin main"),
+        )
+        output = json.loads(denied.stdout)["hookSpecificOutput"]
+        self.assertEqual(output["permissionDecision"], "deny")
+        self.assertIn("guardrails: push guard:", output["permissionDecisionReason"])
+        passed = run_hook("push_guard.py", payload("Bash", str(self.repo), command="ls"))
+        self.assertEqual((passed.returncode, passed.stdout), (0, ""))
+
+    def test_broken_input_fails_loudly(self):
+        for text in ("", "not json", "[]", '{"tool_name": "Bash"}'):
+            with self.subTest(text=text):
+                result = run_hook("push_guard.py", text)
+                self.assertEqual(result.returncode, 1)
+                self.assertIn("guardrails: push guard failed:", result.stderr)
+                self.assertEqual(result.stdout, "")
+
+
+if __name__ == "__main__":
+    unittest.main()

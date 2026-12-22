@@ -1,0 +1,372 @@
+# SPDX-License-Identifier: Apache-2.0
+"""Denies a call that prints a secret, reads a secret file or commits a secret.
+
+No message holds the value of a secret.
+"""
+
+from __future__ import annotations
+
+import fnmatch
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+import _command
+import _hook
+import commit_guard
+
+# The programs and the words, without flags, that print a secret.
+STORE = (("read",), ("kv", "get"), ("print", "token"))
+STATE = (("output",), ("show",), ("console",), ("state", "show"), ("state", "pull"))
+PRINTS: dict[str, tuple[tuple[str, ...], ...]] = {
+    "bao": STORE,
+    "vault": STORE,
+    "tofu": STATE,
+    "terraform": STATE,
+    "gh": (("auth", "token"),),
+    "bws": (("secret", "get"), ("secret", "list")),
+    "bw": (("get",),),
+    "op": (("read",), ("item", "get")),
+    "pass": (("show",),),
+    "sops": (("decrypt",),),
+    "aws": (("secretsmanager", "get-secret-value"),),
+    "gcloud": (("secrets", "versions", "access"),),
+    "az": (("keyvault", "secret", "show"),),
+}
+KUBECTL_VALUES = (
+    "-n",
+    "--namespace",
+    "--context",
+    "--cluster",
+    "--kubeconfig",
+    "-l",
+    "--selector",
+    "--field-selector",
+    "--user",
+    "-s",
+    "--server",
+)
+
+READERS = ("cat", "head", "tail", "less", "base64")
+EXAMPLES = (".env.example", ".env.sample", ".env.template", ".env.dist")
+SECRET_NAMES = (
+    ".env",
+    ".env.*",
+    ".netrc",
+    "id_rsa",
+    "id_ecdsa",
+    "id_ed25519",
+    "kubeconfig",
+    "talosconfig",
+    "*.key",
+    "*private-key*.pem",
+    "*.tfstate",
+    "*.tfstate.*",
+    "secrets*.tfvars*",
+)
+SECRET_FOLDERS = ("~/.ssh", "~/.gnupg")
+# A file of these names is secret only with a key inside, so a CA bundle stays readable.
+BY_CONTENT = ("*.pem",)
+KEY_MARK = b"PRIVATE KEY"
+
+SECRET_PARTS = {"TOKEN", "SECRET", "PASSWORD", "KEY"}
+# ${#NAME} is the length and ${NAME:+text} says only that the variable is set.
+VARIABLE = re.compile(r"\$(?:\{!?([A-Za-z_]\w*)(?!\w|:?\+)|([A-Za-z_]\w*))")
+
+PATTERNS = {
+    "private key": re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY(?: BLOCK)?-----"),
+    "AWS access key": re.compile(r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b"),
+    "GitHub token": re.compile(r"\b(?:gh[pousr]_[A-Za-z0-9]{36,}|github_pat_\w{22,})"),
+    "Slack token": re.compile(r"\bxox[baprs]-[A-Za-z0-9-]{10,}"),
+    "Google API key": re.compile(r"\bAIza[0-9A-Za-z_-]{35}"),
+}
+HUNK = re.compile(r"^@@ -\S+ \+(\d+)")
+STAGING = ("add", "rm", "mv", "stage")
+LEAKS_FOUND = 3
+
+
+def secret_variable(name: str) -> bool:
+    return bool(SECRET_PARTS.intersection(name.upper().split("_")))
+
+
+def secret_name(name: str) -> bool:
+    if name in EXAMPLES:
+        return False
+    return any(fnmatch.fnmatchcase(name, pattern) for pattern in SECRET_NAMES)
+
+
+def secret_path(path: str, cwd: str) -> bool:
+    """True for a path that holds a secret, through every symlink."""
+    written = os.path.normpath(os.path.join(cwd, os.path.expanduser(path)))
+    real = os.path.realpath(written)
+    for candidate in (written, real):
+        if secret_name(os.path.basename(candidate)):
+            return True
+        for folder in SECRET_FOLDERS:
+            if (candidate + "/").startswith(os.path.expanduser(folder) + "/"):
+                return True
+    if any(fnmatch.fnmatchcase(os.path.basename(real), pattern) for pattern in BY_CONTENT):
+        try:
+            return KEY_MARK in Path(real).read_bytes()
+        except (FileNotFoundError, IsADirectoryError):
+            return False
+    return False
+
+
+def contains(words: list[str], wanted: tuple[str, ...]) -> bool:
+    size = len(wanted)
+    return any(tuple(words[i : i + size]) == wanted for i in range(len(words) - size + 1))
+
+
+def kubectl_prints(args: list[str]) -> bool:
+    words: list[str] = []
+    output = ""
+    index = 0
+    while index < len(args):
+        word = args[index]
+        index += 1
+        following = args[index] if index < len(args) else ""
+        if word in ("-o", "--output"):
+            output = following
+            index += 1
+        elif word.startswith(("-o", "--output=")):
+            output = word.split("=", 1)[1] if "=" in word else word[2:]
+        elif word.startswith("--template"):
+            output = "go-template"
+        elif word in KUBECTL_VALUES:
+            index += 1
+        elif not word.startswith("-"):
+            words.append(word)
+    if "get" not in words or output in ("", "name", "wide"):
+        return False
+    return any(
+        kind.split("/")[0].split(".")[0] in ("secret", "secrets")
+        for word in words[words.index("get") + 1 :]
+        for kind in word.split(",")
+    )
+
+
+def prints_secret(command: _command.Command) -> str | None:
+    """Returns why a command prints a secret, with the way that works."""
+    program, args = command.program, command.words[1:]
+    plain = [word for word in args if not word.startswith("-")]
+    printed = f"`{program}` prints a secret here, which is denied."
+    hand = "Pass the secret to the program that needs it without printing it, or ask the person."
+    if program == "kubectl" and kubectl_prints(args):
+        return f"{printed} `kubectl get secret -o name` lists the secrets."
+    if any(contains(plain, wanted) for wanted in PRINTS.get(program, ())):
+        return f"{printed} {hand}"
+    flags = (
+        (
+            program == "gh"
+            and contains(plain, ("auth", "status"))
+            and bool({"--show-token", "-t"} & set(args))
+        )
+        or (program == "sops" and bool({"-d", "--decrypt"} & set(args)))
+        or (program == "security" and "find-generic-password" in plain and "-w" in args)
+    )
+    if flags:
+        return f"{printed} {hand}"
+    if program == "env" and all(word.startswith("-") or "=" in word for word in args):
+        return "`env` prints every variable, secrets included. Use `printenv NAME` for one."
+    if program == "printenv" and not plain:
+        return "`printenv` prints every variable, secrets included. Use `printenv NAME` for one."
+    names = [word for word in plain if program == "printenv"]
+    if program in ("echo", "printf"):
+        names = [a or b for word in args for a, b in VARIABLE.findall(word)]
+    for name in names:
+        if secret_variable(name):
+            return (
+                f"{program} would print the secret variable {name}. "
+                f'To see whether it is set, run `echo "${{{name}:+set}}"`.'
+            )
+    return None
+
+
+def reads_secret(command: _command.Command, cwd: str) -> str | None:
+    paths = [target for operator, target in command.redirects if operator == "<"]
+    if command.program in READERS:
+        paths += [word for word in command.words[1:] if not word.startswith("-")]
+    for path in paths:
+        if not _command.HEREDOC_WORD.fullmatch(path) and secret_path(path, cwd):
+            return secret_file(path)
+    return None
+
+
+def secret_file(path: str) -> str:
+    return (
+        f"{path} is a secret file and stays closed. Work from an example file such as "
+        ".env.example, or ask the person."
+    )
+
+
+def stages_itself(
+    parsed: _command.Parsed, position: int, commit: commit_guard.Commit
+) -> str | None:
+    """Returns why the staged files are unknown before the call runs."""
+    calls = []
+    for command in parsed.commands[:position]:
+        git = _command.git_call(command)
+        if git is not None and git.subcommand in STAGING:
+            calls.append(_command.quote(command.words))
+    if commit.has("--all"):
+        calls.append("git add -u")
+    if commit.paths:
+        calls.append(_command.quote(["git", "add", "--", *commit.paths]))
+    picks = ("--patch", "--interactive", "--include", "--only", "--pathspec-from-file")
+    if any(commit.has(name) for name in picks) and not calls:
+        calls.append("git add <paths>")
+    if not calls:
+        return None
+    return (
+        "stage first, then commit in a second call, so the staged files can be scanned. "
+        f"Call 1: `{' && '.join(calls)}`. Call 2: the same `git commit` without the staging "
+        "command, `-a` and paths."
+    )
+
+
+def added_lines(diff: str) -> list[tuple[str, int, str]]:
+    """Returns file, line number and text of every line that a diff adds."""
+    lines = []
+    file, number, header = "", 0, True
+    for line in diff.split("\n"):
+        hunk = HUNK.match(line)
+        if line.startswith("diff --git "):
+            header = True
+        elif hunk:
+            number, header = int(hunk.group(1)), False
+        elif header and line.startswith("+++ "):
+            file = line[4:].rstrip("\t").removeprefix("b/")
+        elif not header and line.startswith("+"):
+            lines.append((file, number, line[1:]))
+            number += 1
+    return lines
+
+
+def scan_patterns(path: str) -> list[str]:
+    diff = _hook.git_output(
+        path, "-c", "core.quotePath=false", "diff", "--cached", "--unified=0",
+        "--no-color", "--no-ext-diff", "--no-textconv", "--src-prefix=a/", "--dst-prefix=b/",
+    )  # fmt: skip
+    if diff is None:
+        raise RuntimeError("git cannot show the staged changes")
+    return [
+        f"{file}:{number} holds a {kind}"
+        for file, number, text in added_lines(diff)
+        for kind, pattern in PATTERNS.items()
+        if pattern.search(text)
+    ]
+
+
+def scan_gitleaks(path: str) -> list[str] | None:
+    """Returns the findings of gitleaks, or None when it cannot run."""
+    with tempfile.TemporaryDirectory() as folder:
+        report = Path(folder) / "report.json"
+        try:
+            result = subprocess.run(
+                [
+                    "gitleaks",
+                    "git",
+                    "--staged",
+                    "--redact",
+                    "--no-banner",
+                    "--exit-code",
+                    str(LEAKS_FOUND),
+                    "--report-format",
+                    "json",
+                    "--report-path",
+                    str(report),
+                    ".",
+                ],
+                cwd=path,
+                capture_output=True,
+                timeout=12,
+                check=False,
+            )
+            if result.returncode == 0:
+                return []
+            if result.returncode != LEAKS_FOUND:
+                return None
+            return [
+                f"{found['File']}:{found['StartLine']} holds a secret ({found['RuleID']})"
+                for found in json.loads(report.read_text(encoding="utf-8"))
+            ]
+        except (OSError, subprocess.TimeoutExpired):
+            return None
+
+
+def scan_staged(path: str, verdict: _hook.Verdict) -> None:
+    top = _hook.git_output(path, "rev-parse", "--show-toplevel")
+    if top is None:
+        return
+    names = _hook.git_output(top, "diff", "--cached", "--name-only", "--diff-filter=ACMR", "-z")
+    findings = []
+    for name in filter(None, (names or "").split("\0")):
+        base = os.path.basename(name)
+        if any(fnmatch.fnmatchcase(base, pattern) for pattern in BY_CONTENT):
+            content = _hook.git_output(top, "show", f":{name}") or ""
+            if KEY_MARK.decode() in content:
+                findings.append(f"{name} is a secret file")
+        if secret_name(base):
+            findings.append(f"{name} is a secret file")
+    installed = any(
+        os.access(os.path.join(folder, "gitleaks"), os.X_OK)
+        for folder in os.environ.get("PATH", "").split(os.pathsep)
+    )
+    leaks = scan_gitleaks(top) if installed else None
+    if leaks is None:
+        if installed:
+            verdict.notes.append("gitleaks cannot run, the staged changes got the patterns only")
+        leaks = scan_patterns(top)
+    findings.extend(leaks)
+    if findings:
+        verdict.reasons.append(
+            "the staged changes hold secrets: "
+            + "; ".join(findings)
+            + ". Take them out with `git restore --staged <file>` or remove the value, "
+            "then commit again."
+        )
+
+
+def judge(call: _hook.Call) -> _hook.Verdict:
+    verdict = _hook.Verdict()
+    if call.tool not in ("Bash", "Monitor"):
+        if call.path and secret_path(call.path, call.cwd):
+            verdict.reasons.append(secret_file(call.path))
+        return verdict
+    parsed = _command.parse(call.command)
+    if not parsed.complete:
+        if re.search(r"\bgit\b[^\n]*\bcommit\b", call.command):
+            verdict.reasons.append(
+                "the command cannot be read, so the commit cannot be scanned. "
+                "Run `git commit` in a call of its own with plain quoting."
+            )
+        return verdict
+    for position, command in enumerate(parsed.commands):
+        for reason in (prints_secret(command), reads_secret(command, call.cwd)):
+            if reason:
+                verdict.reasons.append(reason)
+        git = _command.git_call(command)
+        if git is None or git.subcommand != "commit":
+            continue
+        commit = commit_guard.read_commit(git.args)
+        if commit.has("--dry-run"):
+            continue
+        reason = stages_itself(parsed, position, commit)
+        if reason:
+            verdict.reasons.append(reason)
+        else:
+            scan_staged(_command.directory(call.cwd, parsed.commands, position, git), verdict)
+    return verdict
+
+
+def main() -> int:
+    return _hook.run("secret guard", judge)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

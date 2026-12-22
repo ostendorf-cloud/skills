@@ -10,6 +10,10 @@
     {
       "name": "ostendorf-cloud-skills",
       "source": "./"
+    },
+    {
+      "name": "guardrails",
+      "source": "./plugins/guardrails"
     }
   ]
 }
