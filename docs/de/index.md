@@ -1,6 +1,6 @@
 ---
 title: skills
-description: Eine öffentliche Sammlung kurzer Konventions-Skills für Coding-Agenten, installierbar als Claude-Code-Plugin oder mit der skills CLI.
+description: Eine öffentliche Sammlung kurzer Konventions-Skills für Coding-Agenten, installierbar in Claude Code, Codex und Antigravity, als Plugin oder mit der skills CLI.
 icon: lucide:library
 ---
 

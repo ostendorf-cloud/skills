@@ -25,19 +25,22 @@ describe('the ways to install on the page', () => {
 
     it(`use only commands of the install page, in ${name}`, () => {
       for (const method of installMethods) {
-        if (method === 'repository') continue
         for (const line of installCommands[method]) expect(documented, line).toContain(line)
       }
     })
 
-    it(`add the project scope to both plugin commands as the page says, in ${name}`, () => {
+    it(`name the project scope of the Claude Code plugin on the page and in its note, in ${name}`, () => {
       expect(page).toContain('--scope project')
-      expect(installCommands.repository).toEqual(installCommands.plugin.map((line) => `${line} --scope project`))
+      const locale = name === 'German' ? 'de-DE' : 'en-US'
+      const messages = JSON.parse(read(`../i18n/locales/${locale}.json`)) as { install: { claude: { note: string } } }
+      expect(messages.install.claude.note).toContain('--scope project')
     })
   }
 
   it('knows a method by its name only', () => {
-    expect(isInstallMethod('plugin')).toBe(true)
+    expect(isInstallMethod('claude')).toBe(true)
+    expect(isInstallMethod('plugin')).toBe(false)
+    expect(isInstallMethod('repository')).toBe(false)
     expect(isInstallMethod('brew')).toBe(false)
     expect(isInstallMethod(undefined)).toBe(false)
   })

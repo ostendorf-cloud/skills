@@ -11,8 +11,8 @@ People who let coding agents work in several repositories and want the same rule
 ## What it does
 
 - Holds short skills, one per topic, such as commits, Go tests, Helm charts or PostgreSQL.
-- An agent loads a skill when a task matches its description or a file matches its paths.
-- Installs as a Claude Code plugin or with the `skills` CLI.
+- An agent loads a skill when a task matches its description or, in Claude Code, a file matches its paths.
+- Installs in Claude Code, Codex and Antigravity, as a plugin or with the `skills` CLI.
 - Lists every skill on a documentation site, in English and German.
 - Presents the collection on a landing page.
 - Offers a second Claude Code plugin, `guardrails`, whose hooks block a printed or committed secret, a push to the default branch and a commit against the rules.
@@ -24,7 +24,7 @@ People who let coding agents work in several repositories and want the same rule
 - No names of a person, a host or an organization in a skill. Others can use a skill as it is.
 - No development workflow from idea to review, such as obra/superpowers has. The skills are conventions by topic.
 - No document skills for docx, pdf, pptx or xlsx. anthropics/skills has them.
-- No documented support for agents other than Claude Code. The documented ways to install are for Claude Code.
+- No documented support for agents other than Claude Code, Codex and Antigravity. The documented ways to install are tried with these three.
 - No hooks in the skills plugin. A person who wants the skills gets no program that runs on their tool calls.
 - No complete protection by `guardrails`. Its hooks read the text of a command, so a script or a variable gets past them. Branch protection on the server stays necessary.
 - No `guardrails` on native Windows. The sandbox it sets up runs on macOS, Linux and WSL2.
