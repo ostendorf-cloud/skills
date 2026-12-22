@@ -9,11 +9,13 @@ license: Apache-2.0
 ## Every repository
 
 - `README.md`: what it is, quick start, link to the documentation. Nothing more.
+- `CONCEPT.md`: what the product is and is not (skill `concept`).
 - `LICENSE`.
 - `SECURITY.md`: how to report a vulnerability.
 - `CONTRIBUTING.md`: set-up, checks, commit rules.
 - `.editorconfig`, `.gitignore` (skill `gitignore`).
 - `AGENTS.md` and `CLAUDE.md` (skill `agents-md`).
+- `decisions/`, only once a record exists (skill `decisions`).
 - `mise.toml`, `Taskfile.yaml`.
 - `renovate.json`: extends the shared preset (skill `dependency-updates`) and holds only its own additions.
 - `.github/workflows/`. Public: with `codeql.yaml`.
@@ -41,7 +43,7 @@ license: Apache-2.0
 
 - `.yml`. The extension is `.yaml`.
 - A hand-written `CHANGELOG.md`. Release notes come from the commits.
-- Concept papers, decision records or plans in the repository.
+- Plans or task lists in the repository.
 - Generated output committed without a check that it is current.
 - A second place for a thing that has a place above.
 

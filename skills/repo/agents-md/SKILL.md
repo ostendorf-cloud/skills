@@ -12,13 +12,13 @@ license: Apache-2.0
 - Second line, a paragraph of its own: "Ask the user by the skill `ask-user`: through the question tool, not as text at the end of a message. A run without a person returns the question and does not guess."
 - These two lines are the only text that repeats a skill.
 - Sections of `AGENTS.md`, in this order. Leave out one with nothing to say.
-  1. What the project is, in one sentence.
+  1. What the project is, in one sentence, and a pointer to `CONCEPT.md` (skill `concept`).
   2. Layout, only where it surprises.
   3. Commands.
   4. Components: what a feature in this repository changes (rule in skill `pull-request`).
   5. Constraints an agent cannot see from the code.
   6. Deviations from the skills, each with its reason.
-- Out: anything a skill, a check, `CONTRIBUTING.md` or the README already says.
+- Out: anything a skill, a check, `CONTRIBUTING.md`, `CONCEPT.md` or the README already says.
 - Max 400 words per file. More detail goes into a nested `AGENTS.md` of the directory it concerns, which the root file names, or into a skill.
 - Change it in the same pull request as the thing it describes.
 - Every repository has the check `agents-md`: `scripts/check_agents_md.py`, the same file in every repository.

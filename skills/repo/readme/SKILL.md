@@ -37,7 +37,7 @@ license: Apache-2.0
 - What the user needs.
 - A quick start of at most ten lines to a first result with the released artifact.
 - A link to the documentation. Details, tables, guides and reference live there.
-- Building from source and the checks belong to CONTRIBUTING.
+- Building and checks: CONTRIBUTING. What the product leaves out: `CONCEPT.md`.
 - No status section once a release exists.
 
 ## Never
