@@ -22,6 +22,7 @@ license: Apache-2.0
 
 - Prometheus format under `/metrics` on its own port.
 - Requests by route template and status, duration as a histogram, plus the counters of the domain.
+- Names, labels and histogram kind: `metrics`.
 - Traces through OpenTelemetry, active only when an endpoint is configured.
 
 ## Life cycle
