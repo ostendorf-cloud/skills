@@ -86,6 +86,38 @@ class Message(CommitCase):
         )
 
 
+class Trailers(CommitCase):
+    CLAUDE = "Co-Authored-By: Claude <x@example.com>"
+
+    def test_attribution_in_a_trailer(self):
+        for options in (
+            f"-m 'fix: a' --trailer '{self.CLAUDE}'",
+            f"-m 'fix: a' --trailer='{self.CLAUDE.replace(': ', '=')}'",
+            f"--trailer '{self.CLAUDE}'",
+            f"--amend --no-edit --trailer '{self.CLAUDE}'",
+        ):
+            with self.subTest(options=options):
+                self.assert_denied(f"git commit -S -s {options}", "attribution")
+
+    def test_other_trailers_pass(self):
+        self.assert_passes(
+            "git commit -S -s -m 'fix: a' --trailer 'Reviewed-by: Jane <j@example.com>'",
+            "git commit -S -s --trailer 'Refs: a=b'",
+        )
+
+
+class UnknownDirectory(CommitCase):
+    def test_the_signature_setting_of_the_call_is_read(self):
+        self.git("config", "commit.gpgsign", "true")
+        for command in (
+            'cd "$(git rev-parse --show-toplevel)" && git commit -s -m "fix: a"',
+            'git -C "$REPO" commit -s -m "fix: a"',
+        ):
+            self.assert_passes(command)
+        self.git("config", "commit.gpgsign", "false")
+        self.assert_denied('cd $REPO && git commit -s -m "fix: a"', "needs -S")
+
+
 class SignOffAndSignature(CommitCase):
     def test_both_are_required(self):
         self.assert_denied("git commit -m 'fix: a'", "needs -s -S")

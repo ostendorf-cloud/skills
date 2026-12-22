@@ -132,7 +132,9 @@ def read_commit(args: list[str]) -> Commit:
     return commit
 
 
-def message(commit: Commit, command: _command.Command, bodies: list[str], path: str) -> str | None:
+def message(
+    commit: Commit, command: _command.Command, bodies: list[str], path: str | None
+) -> str | None:
     """Returns the message of a commit, or None when the text does not hold it."""
     parts = []
     for value in commit.values("--message"):
@@ -154,11 +156,38 @@ def message(commit: Commit, command: _command.Command, bodies: list[str], path: 
                 if operator == "<<<" and not EXPANSION.search(target):
                     return target
             return None
+        name = os.path.expanduser(name)
+        if path is None and not os.path.isabs(name):
+            return None
         try:
-            return Path(path, os.path.expanduser(name)).read_text(encoding="utf-8")
+            return Path(path or "", name).read_text(encoding="utf-8")
         except (OSError, UnicodeDecodeError):
             return None
     return None
+
+
+def trailers(commit: Commit) -> list[str]:
+    """Returns the lines that `--trailer` adds, written as `Key: value`."""
+    lines = []
+    for value in commit.values("--trailer"):
+        parts = re.split("[:=]", value, maxsplit=1)
+        lines.append(": ".join(part.strip() for part in parts))
+    return lines
+
+
+def message_problems(commit: Commit, text: str | None) -> list[str]:
+    """Checks the message and its trailers. Without a message, the trailers alone."""
+    added = trailers(commit)
+    if added:
+        text = "\n\n".join(["chore: trailers" if text is None else text, "\n".join(added)])
+    if text is None:
+        return []
+    return [
+        f"{problem}. Leave that line out."
+        if "attribution" in problem or "generated-by" in problem
+        else f"{problem}. Write the message as `type(scope): what changed`."
+        for problem in commit_msg.check_subject(text)
+    ]
 
 
 def bypasses(commit: Commit, configs: list[str]) -> list[str]:
@@ -180,8 +209,8 @@ def missing(commit: Commit, text: str | None, path: str) -> list[str]:
     """Returns the options that the required sign-off and signature need."""
     options = []
     if os.environ.get("GUARDRAILS_COMMIT_SIGNOFF", "").lower() != "off":
-        trailers = "\n".join([text or "", *commit.values("--trailer")])
-        if not commit.has("--signoff") and commit_msg.check_signoff(trailers):
+        signed = "\n".join([text or "", *trailers(commit)])
+        if not commit.has("--signoff") and commit_msg.check_signoff(signed):
             options.append("-s")
     if os.environ.get("GUARDRAILS_COMMIT_SIGNATURE", "").lower() != "off":
         signs = _hook.git_output(path, "config", "--bool", "commit.gpgsign") == "true"
@@ -203,12 +232,9 @@ def judge(call: _hook.Call) -> _hook.Verdict:
         path = _command.directory(call.cwd, parsed.commands, position, git)
         verdict.reasons.extend(bypasses(commit, git.configs))
         text = message(commit, command, parsed.heredocs, path)
-        if text is not None:
-            verdict.reasons.extend(
-                f"{problem}. Write the message as `type(scope): what changed`."
-                for problem in commit_msg.check_subject(text)
-            )
-        options = missing(commit, text, path)
+        verdict.reasons.extend(message_problems(commit, text))
+        # A directory that the text does not name is most often the repository of the call.
+        options = missing(commit, text, path or call.cwd)
         if options:
             added = " ".join(options)
             verdict.reasons.append(

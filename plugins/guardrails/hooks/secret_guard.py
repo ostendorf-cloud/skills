@@ -37,6 +37,32 @@ PRINTS: dict[str, tuple[tuple[str, ...], ...]] = {
     "gcloud": (("secrets", "versions", "access"),),
     "az": (("keyvault", "secret", "show"),),
 }
+# Global options that take a value and may stand in front of the subcommand.
+VAULT_VALUES = ("-address", "-namespace", "-ns")
+GLOBAL_VALUES: dict[str, tuple[str, ...]] = {
+    "bao": VAULT_VALUES,
+    "vault": VAULT_VALUES,
+    "aws": ("--profile", "--region", "--output", "--endpoint-url", "--query", "--color"),
+    "gcloud": ("--project", "--account", "--configuration", "--format"),
+    "az": ("--subscription", "--output", "-o", "--query"),
+    "op": ("--account", "--config", "--format", "--session"),
+    "bws": (
+        "-t",
+        "--access-token",
+        "-o",
+        "--output",
+        "-c",
+        "--color",
+        "-u",
+        "--server-url",
+        "-f",
+        "--config-file",
+        "-p",
+        "--profile",
+    ),
+    "gh": ("-R", "--repo"),
+    "sops": ("--config",),
+}
 KUBECTL_VALUES = (
     "-n",
     "--namespace",
@@ -79,7 +105,7 @@ VARIABLE = re.compile(r"\$(?:\{!?([A-Za-z_]\w*)(?!\w|:?\+)|([A-Za-z_]\w*))")
 
 PATTERNS = {
     "private key": re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY(?: BLOCK)?-----"),
-    "AWS access key": re.compile(r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b"),
+    "key ID of AWS": re.compile(r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b"),
     "GitHub token": re.compile(r"\b(?:gh[pousr]_[A-Za-z0-9]{36,}|github_pat_\w{22,})"),
     "Slack token": re.compile(r"\bxox[baprs]-[A-Za-z0-9-]{10,}"),
     "Google API key": re.compile(r"\bAIza[0-9A-Za-z_-]{35}"),
@@ -117,9 +143,22 @@ def secret_path(path: str, cwd: str) -> bool:
     return False
 
 
-def contains(words: list[str], wanted: tuple[str, ...]) -> bool:
-    size = len(wanted)
-    return any(tuple(words[i : i + size]) == wanted for i in range(len(words) - size + 1))
+def subcommand_words(program: str, args: list[str]) -> list[str]:
+    """Returns the words from the subcommand on, without options and their values."""
+    words: list[str] = []
+    skip = False
+    for word in args:
+        if skip:
+            skip = False
+        elif word.startswith("-"):
+            skip = not words and word in GLOBAL_VALUES.get(program, ())
+        else:
+            words.append(word)
+    return words
+
+
+def starts_with(words: list[str], wanted: tuple[str, ...]) -> bool:
+    return tuple(words[: len(wanted)]) == wanted
 
 
 def kubectl_prints(args: list[str]) -> bool:
@@ -153,21 +192,25 @@ def kubectl_prints(args: list[str]) -> bool:
 def prints_secret(command: _command.Command) -> str | None:
     """Returns why a command prints a secret, with the way that works."""
     program, args = command.program, command.words[1:]
-    plain = [word for word in args if not word.startswith("-")]
+    plain = subcommand_words(program, args)
     printed = f"`{program}` prints a secret here, which is denied."
     hand = "Pass the secret to the program that needs it without printing it, or ask the person."
     if program == "kubectl" and kubectl_prints(args):
         return f"{printed} `kubectl get secret -o name` lists the secrets."
-    if any(contains(plain, wanted) for wanted in PRINTS.get(program, ())):
+    if any(starts_with(plain, wanted) for wanted in PRINTS.get(program, ())):
         return f"{printed} {hand}"
     flags = (
         (
             program == "gh"
-            and contains(plain, ("auth", "status"))
+            and starts_with(plain, ("auth", "status"))
             and bool({"--show-token", "-t"} & set(args))
         )
         or (program == "sops" and bool({"-d", "--decrypt"} & set(args)))
-        or (program == "security" and "find-generic-password" in plain and "-w" in args)
+        or (
+            program == "security"
+            and starts_with(plain, ("find-generic-password",))
+            and "-w" in args
+        )
     )
     if flags:
         return f"{printed} {hand}"
@@ -187,13 +230,23 @@ def prints_secret(command: _command.Command) -> str | None:
     return None
 
 
-def reads_secret(command: _command.Command, cwd: str) -> str | None:
+def reads_secret(parsed: _command.Parsed, position: int, cwd: str) -> str | None:
+    command = parsed.commands[position]
     paths = [target for operator, target in command.redirects if operator == "<"]
     if command.program in READERS:
         paths += [word for word in command.words[1:] if not word.startswith("-")]
+    folder = _command.working_directory(cwd, parsed.commands, position)
     for path in paths:
-        if not _command.HEREDOC_WORD.fullmatch(path) and secret_path(path, cwd):
+        if _command.HEREDOC_WORD.fullmatch(path):
+            continue
+        if secret_path(path, folder or cwd):
             return secret_file(path)
+        by_content = any(fnmatch.fnmatchcase(os.path.basename(path), p) for p in BY_CONTENT)
+        if folder is None and by_content and not os.path.isabs(os.path.expanduser(path)):
+            return (
+                f"{path} cannot be checked for a private key, because the directory of the "
+                "command is unknown. Give the whole path of the file."
+            )
     return None
 
 
@@ -205,23 +258,36 @@ def secret_file(path: str) -> str:
 
 
 def stages_itself(
-    parsed: _command.Parsed, position: int, commit: commit_guard.Commit
+    parsed: _command.Parsed, position: int, commit: commit_guard.Commit, cwd: str
 ) -> str | None:
     """Returns why the staged files are unknown before the call runs."""
-    calls = []
-    for command in parsed.commands[:position]:
+    # Each staging command with the directory it has to run in.
+    steps: list[tuple[str | None, str]] = []
+    for index, command in enumerate(parsed.commands[:position]):
         git = _command.git_call(command)
         if git is not None and git.subcommand in STAGING:
-            calls.append(_command.quote(command.words))
-    if commit.has("--all"):
-        calls.append("git add -u")
-    if commit.paths:
-        calls.append(_command.quote(["git", "add", "--", *commit.paths]))
-    picks = ("--patch", "--interactive", "--include", "--only", "--pathspec-from-file")
-    if any(commit.has(name) for name in picks) and not calls:
-        calls.append("git add <paths>")
-    if not calls:
+            folder = _command.working_directory(cwd, parsed.commands, index)
+            steps.append((folder, _command.quote(command.words)))
+    commit_git = _command.git_call(parsed.commands[position])
+    if commit_git is None:
         return None
+    folder = _command.directory(cwd, parsed.commands, position, commit_git)
+    if commit.has("--all"):
+        steps.append((folder, "git add -u"))
+    if commit.paths:
+        steps.append((folder, _command.quote(["git", "add", "--", *commit.paths])))
+    picks = ("--patch", "--interactive", "--include", "--only", "--pathspec-from-file")
+    if any(commit.has(name) for name in picks) and not steps:
+        steps.append((folder, "git add <paths>"))
+    if not steps:
+        return None
+    calls = []
+    current: str | None = os.path.normpath(cwd)
+    for place, call in steps:
+        if place != current:
+            calls.append("cd <path>" if place is None else _command.quote(["cd", place]))
+            current = place
+        calls.append(call)
     return (
         "stage first, then commit in a second call, so the staged files can be scanned. "
         f"Call 1: `{' && '.join(calls)}`. Call 2: the same `git commit` without the staging "
@@ -299,9 +365,14 @@ def scan_gitleaks(path: str) -> list[str] | None:
             return None
 
 
-def scan_staged(path: str, verdict: _hook.Verdict) -> None:
-    top = _hook.git_output(path, "rev-parse", "--show-toplevel")
+def scan_staged(path: str | None, verdict: _hook.Verdict) -> None:
+    top = None if path is None else _hook.git_output(path, "rev-parse", "--show-toplevel")
     if top is None:
+        verdict.reasons.append(
+            "the repository of this commit cannot be found, so it cannot be scanned. Run "
+            "`cd <path>` as its own call, with the path written out, then `git commit` alone "
+            "without `-C`."
+        )
         return
     names = _hook.git_output(top, "diff", "--cached", "--name-only", "--diff-filter=ACMR", "-z")
     findings = []
@@ -347,7 +418,7 @@ def judge(call: _hook.Call) -> _hook.Verdict:
             )
         return verdict
     for position, command in enumerate(parsed.commands):
-        for reason in (prints_secret(command), reads_secret(command, call.cwd)):
+        for reason in (prints_secret(command), reads_secret(parsed, position, call.cwd)):
             if reason:
                 verdict.reasons.append(reason)
         git = _command.git_call(command)
@@ -356,7 +427,7 @@ def judge(call: _hook.Call) -> _hook.Verdict:
         commit = commit_guard.read_commit(git.args)
         if commit.has("--dry-run"):
             continue
-        reason = stages_itself(parsed, position, commit)
+        reason = stages_itself(parsed, position, commit, call.cwd)
         if reason:
             verdict.reasons.append(reason)
         else:

@@ -8,6 +8,7 @@ one rule replaces reading every way to wrap it.
 from __future__ import annotations
 
 import fnmatch
+import os
 import re
 import sys
 
@@ -113,7 +114,11 @@ def target_problems(git: _command.Git, path: str) -> list[str]:
             )
         elif option:
             problems.append(f"{option} is denied. Push one branch: `git push origin HEAD`.")
-    if any("$" in word or "`" in word for word in positional):
+    # The shell expands braces into several words. `@{…}` is a name of git.
+    braces = any(
+        re.search(r"[{}]", re.sub(r"@\{[^{},]*\}", "", word)) for word in options + positional
+    )
+    if braces or any("$" in word or "`" in word for word in positional):
         problems.append("Write the branch name out, or use HEAD.")
         return problems
 
@@ -185,7 +190,7 @@ def judge(call: _hook.Call) -> _hook.Verdict:
         if git is None or git.subcommand != "push":
             continue
         path = _command.directory(call.cwd, parsed.commands, position, git)
-        problems = target_problems(git, path)
+        problems = target_problems(git, path or call.cwd)
         verdict.reasons.extend(problems)
         if alone(parsed, call.command):
             continue
@@ -194,7 +199,12 @@ def judge(call: _hook.Call) -> _hook.Verdict:
             continue
         push = _command.quote(["git", "push", *git.args])
         way = f"Run exactly this as its own call: `{push}`."
-        if path != call.cwd:
+        if path is None:
+            way = (
+                "Run `cd <path>` as its own call, with the path written out, then exactly "
+                f"`{push}`."
+            )
+        elif path != os.path.normpath(call.cwd):
             way = f"Run `cd {_command.quote([path])}` as its own call, then exactly `{push}`."
         verdict.reasons.append(
             f"{ALONE}, from the directory of the repository, without a chain, pipe, `cd`, "

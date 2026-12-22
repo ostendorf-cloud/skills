@@ -231,6 +231,88 @@ class Commit(SecretCase):
         self.assertIn("patterns only", "".join(verdict.notes))
 
 
+class Directories(SecretCase):
+    UNKNOWN = (
+        'cd "$(git rev-parse --show-toplevel)" && git commit -m x',
+        "cd $(git rev-parse --show-toplevel) && git commit -m x",
+        "cd $REPO && git commit -m x",
+        'git -C "$REPO" commit -m x',
+        "cd missing; git commit -m x",
+        "cd - && git commit -m x",
+        "popd && git commit -m x",
+        "git --git-dir=other/.git commit -m x",
+        "git --work-tree other commit -m x",
+        "GIT_DIR=other/.git git commit -m x",
+        "env -C other git commit -m x",
+    )
+
+    def test_a_commit_in_an_unknown_directory(self):
+        for command in self.UNKNOWN:
+            with self.subTest(command=command):
+                self.assertIn("cannot be found", self.reasons(command))
+
+    def test_a_commit_in_a_known_directory(self):
+        (self.repo / "sub").mkdir()
+        self.assert_passes(
+            "cd sub && git commit -m x",
+            "cd && cd repo && git commit -m x",
+            f"cd $X; cd {self.repo} && git commit -m x",
+            "pushd sub && git commit -m x",
+            "git -C sub commit -m x",
+        )
+
+    def test_a_folder_that_is_no_repository(self):
+        self.assertIn("cannot be found", self.reasons("cd && git commit -m x"))
+
+    def test_a_read_follows_cd(self):
+        self.file("certs/server.pem", PRIVATE_KEY)
+        self.file("certs/ca.pem", "-----BEGIN CERTIFICATE-----\n")
+        self.assert_denied("cd certs && cat server.pem", "cd certs; head < server.pem")
+        self.assert_passes("cd certs && cat ca.pem")
+
+    def test_a_read_in_an_unknown_directory(self):
+        self.assert_denied("cd $X && cat server.pem")
+        self.assert_passes("cd $X && cat README.md", f"cd $X && cat {self.repo}/README.md")
+
+    def test_the_staging_denial_names_the_directory(self):
+        certs = self.repo / "certs"
+        certs.mkdir()
+        for command, way in (
+            ("cd certs && git add . && git commit -m x", f"`cd {certs} && git add .`"),
+            ("cd certs && git commit -am x", f"`cd {certs} && git add -u`"),
+            ("git -C certs commit -am x", f"`cd {certs} && git add -u`"),
+            ("git -C certs add . && git -C certs commit -m x", "`git -C certs add .`"),
+            ("cd $X && git add . && git commit -m x", "`cd <path> && git add .`"),
+        ):
+            with self.subTest(command=command):
+                self.assertIn(way, self.reasons(command))
+        self.assertIn("`git add .`", self.reasons("git add . && git commit -m x"))
+
+
+class Subcommands(SecretCase):
+    def test_words_after_the_subcommand_print_nothing(self):
+        self.assert_passes(
+            "bao policy read admin",
+            "vault secrets list",
+            "tofu workspace show",
+            "terraform providers schema",
+            "tofu -chdir=infra workspace show",
+            "op vault get read",
+        )
+
+    def test_global_options_before_the_subcommand(self):
+        self.assert_denied(
+            "vault -namespace x read secret/a",
+            "bao -address=https://bao.example.com kv get secret/a",
+            "tofu -chdir=infra output",
+            "aws --profile p --region r secretsmanager get-secret-value",
+            "gcloud --project p secrets versions access latest",
+            "az --subscription s keyvault secret show",
+            "op --account a read op://a/b",
+            "bws -t x secret list",
+        )
+
+
 class Program(RepositoryCase):
     def test_deny_a_file_tool(self):
         result = run_hook(

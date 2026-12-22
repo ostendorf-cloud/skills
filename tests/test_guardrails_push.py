@@ -61,6 +61,7 @@ class Alone(PushCase):
 
     def test_the_denial_names_the_call_that_works(self):
         self.assert_denied("git add a && git push -u origin HEAD", "`git push -u origin HEAD`")
+        (self.repo / "sub").mkdir()
         self.assert_denied("cd sub && git push", f"`cd {self.repo / 'sub'}`")
 
     def test_text_about_a_push_passes(self):
@@ -152,6 +153,53 @@ class Target(PushCase):
         for spec in ('"$BRANCH"', "HEAD:$B", '"$(git branch --show-current)"', "`x`"):
             with self.subTest(spec=spec):
                 self.assert_denied(f"git push origin {spec}", "or use HEAD")
+
+
+class HiddenShapes(PushCase):
+    def test_shell_options_in_front_of_c(self):
+        for shell in (
+            "bash -euo pipefail -c",
+            "bash -o pipefail -c",
+            "sh +o posix -ec",
+            "bash -c -o pipefail",
+            "bash --rcfile x -c",
+        ):
+            with self.subTest(shell=shell):
+                self.assert_denied(f"{shell} 'git push origin main'", "default branch")
+        self.assert_passes(
+            "bash -euo pipefail -c 'git status'", "bash -euo pipefail run.sh -c 'git push'"
+        )
+
+    def test_braces_expand_to_refs(self):
+        for command in (
+            "git push origin HEAD:{main,foo}",
+            "git push origin {main,foo}",
+            "git push origin HEAD:ma{in,}",
+            "git push origin x --{force,tags}",
+            "git push origin @{main,foo}",
+        ):
+            with self.subTest(command=command):
+                self.assert_denied(command, "Write the branch name out")
+        self.assert_passes(
+            "git push origin @{u}:feat/x", "git push origin 'HEAD@{1}:refs/heads/feat/x'"
+        )
+
+    def test_a_shift_is_no_heredoc(self):
+        for first in (
+            "echo $((1 << n))",
+            'echo "$((1<<n))"',
+            "((x = 1 << n))",
+            "for ((i = 0; i < 1 << n; i++)); do :; done",
+            "echo $(( (1 << n) + 1 ))",
+        ):
+            with self.subTest(first=first):
+                self.assert_denied(f"{first}\ngit push origin main", "default branch")
+                self.assert_passes(f"{first}\ngit status")
+        self.assert_passes("echo $((1 << 2)); cat <<n\ngit push origin main\nn")
+        self.assert_denied("echo $((echo a); git push origin main)", "default branch")
+
+    def test_the_way_after_an_unknown_cd(self):
+        self.assert_denied("cd $X && git push", "`cd <path>`")
 
 
 class Parser(unittest.TestCase):
