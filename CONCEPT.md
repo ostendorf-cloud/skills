@@ -1,0 +1,33 @@
+# Concept
+
+## Purpose
+
+Coding agents need the conventions of their user in every repository. Written into each repository by hand, the copies drift apart. Here the conventions are written once and reach every repository.
+
+## Users
+
+People who let coding agents work in several repositories and want the same rules in each.
+
+## What it does
+
+- Holds short skills, one per topic, such as commits, Go tests, Helm charts or PostgreSQL.
+- An agent loads a skill when a task matches its description or a file matches its paths.
+- Installs as a Claude Code plugin or with the `skills` CLI.
+- Lists every skill on a documentation site, in English and German.
+- Presents the collection on a landing page.
+
+## What it does not do
+
+- No facts of a single project. A skill holds rules that work in every repository, and the facts of one project belong in its `AGENTS.md`.
+- No names of a person, a host or an organization in a skill. Others can use a skill as it is.
+- No development workflow from idea to review, such as obra/superpowers has. The skills are conventions by topic.
+- No document skills for docx, pdf, pptx or xlsx. anthropics/skills has them.
+- No documented support for agents other than Claude Code. The documented ways to install are for Claude Code.
+
+## Basics
+
+- A skill costs context, so it is short.
+- A rule lives in one skill.
+- Skills are neutral: they fit any user.
+- Checks enforce the word limit and keep the owner of this repository out of the skills.
+- The project wins over a skill: its decision records and its `CONCEPT.md` come first.
