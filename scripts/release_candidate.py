@@ -160,7 +160,8 @@ def get(port: int, path: str) -> str:
     while True:
         try:
             with urllib.request.urlopen(f"http://127.0.0.1:{port}{path}", timeout=5) as response:
-                return response.read().decode("utf-8", "replace")
+                body: bytes = response.read()
+                return body.decode("utf-8", "replace")
         except urllib.error.URLError, OSError:
             if time.monotonic() > deadline:
                 raise

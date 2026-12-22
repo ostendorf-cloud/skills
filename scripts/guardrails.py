@@ -151,13 +151,13 @@ def undo(current: Json, state: State) -> tuple[Json, list[str]]:
     data = copy.deepcopy(current)
     kept = []
     for entry in state.added:
-        path, value = list(entry["path"]), entry["value"]  # type: ignore[call-overload]
+        path, value = list(entry["path"]), entry["value"]  # type: ignore[call-overload]  # apply wrote it
         parent = parent_of(data, path)
         items = parent.get(path[-1]) if parent is not None else None
         if isinstance(items, list) and value in items:
             items.remove(value)
     for entry in state.replaced:
-        path = list(entry["path"])  # type: ignore[call-overload]
+        path = list(entry["path"])  # type: ignore[call-overload]  # apply wrote it
         parent = parent_of(data, path)
         if parent is None or path[-1] not in parent:
             continue
@@ -217,7 +217,7 @@ def read_state(path: Path) -> State:
     if data is None:
         return State()
     try:
-        return State(**data)  # type: ignore[arg-type]
+        return State(**data)  # type: ignore[arg-type]  # a wrong key raises below
     except TypeError as error:
         raise RefusedError(f"{path}: not a state file of this script") from error
 

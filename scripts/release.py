@@ -201,7 +201,7 @@ def manifest_command(reference: str, version: str, digests: Sequence[str]) -> li
 def digest_from_metadata(text: str) -> str:
     """Reads the digest of the pushed image from the metadata file of buildx."""
     digest = json.loads(text).get("containerimage.digest", "")
-    if not DIGEST_PATTERN.fullmatch(digest):
+    if not isinstance(digest, str) or not DIGEST_PATTERN.fullmatch(digest):
         raise ValueError("the build metadata has no image digest")
     return digest
 
