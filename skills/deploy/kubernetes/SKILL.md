@@ -15,20 +15,23 @@ Charts: `helm-chart`. Talos: `talos`.
 
 ## Security
 
-- Application namespaces set `pod-security.kubernetes.io/enforce` and `pod-security.kubernetes.io/warn` to `restricted`. A lower level has its reason in a comment.
+- Application namespaces set `pod-security.kubernetes.io/enforce` and `pod-security.kubernetes.io/warn` to `restricted`. A comment explains a lower level.
 - Probes and hardening follow `helm-chart`, also without a chart. Endpoints follow `service-operations`. A slow start gets a startup probe.
 - One ServiceAccount per workload, never `default`. `automountServiceAccountToken: false` unless the pod calls the Kubernetes API.
+- An agent gets only the access the project allows.
 
 ## Network
 
 - Every namespace denies ingress and egress by default. Each workload allows what it needs, DNS included.
-- Test enforcement: a denied connection must fail. If it succeeds, keep the policies and tell the user they protect nothing.
+- Route with an HTTPRoute when the cluster has the Gateway API, otherwise with an Ingress.
+- Test that a denied connection fails. If not, keep the policies and tell the user they protect nothing.
 
 ## Secrets
 
-- The project decides the way. Recommend a secret store with an operator or CSI driver. Accepted alternative: Sealed Secrets or SOPS.
+- The project decides. Recommend a secret store with an operator or CSI driver, else Sealed Secrets or SOPS.
 - Mount a secret as a file when the program can read one.
 - Secrets are encrypted at rest in etcd.
+- Annotations of a secret injector go on the pod template only.
 
 ## Disruption
 
@@ -37,18 +40,13 @@ Charts: `helm-chart`. Talos: `talos`.
 
 ## Storage
 
-- A storage class uses `reclaimPolicy: Delete`. `Retain` only for a single class the project chooses.
+- Storage classes use `reclaimPolicy: Delete`, `Retain` only for one class the project chooses.
 - Data that matters has a backup with a tested restore.
-- A class for node-bound or zonal volumes uses `volumeBindingMode: WaitForFirstConsumer`.
-
-## Agents
-
-- Limit the access of an agent to what the project lets it do.
+- Node-bound or zonal volumes use `volumeBindingMode: WaitForFirstConsumer`.
 
 ## Never
 
-- A secret in plain text in Git. Base64 is plain text.
-- A PodDisruptionBudget that allows no eviction.
+- A secret in plain text or Base64 in Git.
 
 ## Check
 
