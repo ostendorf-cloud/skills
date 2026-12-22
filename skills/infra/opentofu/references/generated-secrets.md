@@ -69,4 +69,6 @@ import {
 - The first apply never replaces it. `options.cas` makes the write fail when the path holds another version than expected. The argument `cas` of the resource does not: the store ignores it.
 - Adopt it with `adopt = true` and `version` set to the current version plus one. The apply writes the same value once more.
 - Rotate only on purpose: raise `version` by one, and for an adopted value remove `adopt`. Name what the new value interrupts in the pull request.
+- The example writes only the field `password`. Before rotating an adopted secret, put its field names and its other fields into `data_json`. The write drops every field missing there.
+- After a failed rotation the next plan can show no changes although the store holds the old value. Set `version` to the current version in the store plus one and apply with `-replace='random_password.generated["<name>"]'`.
 - A key that encrypts data or identifies a cluster is adopted, never generated again.
