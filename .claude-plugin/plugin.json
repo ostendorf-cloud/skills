@@ -36,6 +36,7 @@
     "./skills/repo/docs",
     "./skills/repo/duxt",
     "./skills/ops/service-operations",
+    "./skills/ops/metrics",
     "./skills/ops/releases",
     "./skills/ops/release-candidate",
     "./skills/repo/dependency-updates",
