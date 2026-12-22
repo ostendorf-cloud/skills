@@ -1,5 +1,14 @@
 # Sample record
 
+Front matter:
+
+- `status`: `proposed`, `accepted`, `superseded` or `retired`.
+- `superseded_by`: only when superseded.
+- `retired_to`: only when retired.
+- `date`.
+
+Sections: Context, Options, Decision, Consequences.
+
 `decisions/` sits at the repository root because `docs/` holds user documentation built by duxt.
 
 File `decisions/0003-store-sessions-in-postgres.md`:
@@ -37,6 +46,16 @@ A superseded record keeps its content and changes only its front matter:
 ---
 status: superseded
 superseded_by: 0007-move-sessions-to-redis
+date: 2026-03-14
+---
+```
+
+A retired record keeps its content too:
+
+```markdown
+---
+status: retired
+retired_to: skill scripts
 date: 2026-03-14
 ---
 ```
