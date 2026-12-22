@@ -385,7 +385,7 @@ def scan_staged(path: str | None, verdict: _hook.Verdict) -> None:
     for name in filter(None, (names or "").split("\0")):
         base = os.path.basename(name)
         if any(fnmatch.fnmatchcase(base, pattern) for pattern in BY_CONTENT):
-            content = _hook.git_output(top, "show", f":{name}") or ""
+            content = _hook.git_output(top, "show", "--no-textconv", f":{name}") or ""
             if KEY_MARK.decode() in content:
                 findings.append(f"{name} is a secret file")
         if secret_name(base):

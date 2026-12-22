@@ -184,6 +184,14 @@ class Commit(SecretCase):
         self.assertIn("a.txt:2 holds a GitHub token", reasons)
         self.assertNotIn(GITHUB_TOKEN, reasons)
 
+    def test_line_ends_stay_as_they_are(self):
+        for end in ("\r", "\n", "\r\n"):
+            with self.subTest(end=end):
+                self.stage("a.txt", f"one{end}t={GITHUB_TOKEN}\n")
+                self.assertIn("holds a GitHub token", self.reasons("git commit"))
+        self.stage("a.txt", "one\rtwo\n")
+        self.assert_passes("git commit")
+
     def test_staged_private_key(self):
         self.stage("notes", PRIVATE_KEY)
         self.assertIn("private key", self.reasons("git commit"))

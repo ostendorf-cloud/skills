@@ -73,14 +73,15 @@ def git_output(directory: str, *args: str) -> str | None:
             ["git", "-C", directory, *SAFE_CONFIG, *args],
             env={**os.environ, **SAFE_ENVIRONMENT},
             capture_output=True,
-            text=True,
-            errors="replace",
             timeout=5,
             check=False,
         )
     except (OSError, subprocess.TimeoutExpired):
         return None
-    return result.stdout.strip() if result.returncode == 0 else None
+    if result.returncode != 0:
+        return None
+    # Decoded from bytes: text mode would turn a lone carriage return into a line break.
+    return result.stdout.decode("utf-8", errors="replace").strip()
 
 
 def run(name: str, judge: Callable[[Call], Verdict]) -> int:
