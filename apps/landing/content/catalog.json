@@ -1,5 +1,5 @@
 {
-  "skills": 55,
+  "skills": 57,
   "groups": [
     {
       "name": "api",
@@ -32,9 +32,10 @@
     },
     {
       "name": "deploy",
-      "count": 1,
+      "count": 2,
       "skills": [
-        "helm-chart"
+        "helm-chart",
+        "kubernetes"
       ]
     },
     {
@@ -55,12 +56,13 @@
     },
     {
       "name": "infra",
-      "count": 4,
+      "count": 5,
       "skills": [
         "ansible",
         "cloudflare",
         "openbao",
-        "opentofu"
+        "opentofu",
+        "talos"
       ]
     },
     {
