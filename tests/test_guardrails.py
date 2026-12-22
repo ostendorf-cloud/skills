@@ -243,6 +243,28 @@ class Script(unittest.TestCase):
         self.assertIn("2.1.345 or newer", output)
         self.assertNotIn("plugin install", output)
 
+    def test_the_printed_commands_quote_the_folder(self):
+        self.folder = self.folder.parent / "with space"
+        self.folder.mkdir()
+        self.settings = self.folder / "settings.json"
+        output = self.run_script("apply")[1]
+        self.assertIn(f"CLAUDE_CONFIG_DIR='{self.folder}' claude plugin install", output)
+
+    def test_a_failed_write_of_the_settings_can_be_removed(self):
+        self.put("settings.json", {"model": "x"})
+        write = guardrails.write
+
+        def fail_on_settings(path: Path, text: str) -> None:
+            if path.name == "settings.json":
+                raise OSError("disk full")
+            write(path, text)
+
+        with mock.patch.object(guardrails, "write", fail_on_settings):
+            self.assertEqual(self.run_script("apply")[0], 2)
+        self.assertTrue((self.folder / "guardrails.state.json").exists())
+        self.assertEqual(self.run_script("remove")[0], 0)
+        self.assertEqual(self.read(), {"model": "x"})
+
     def test_the_account_folder_is_named(self):
         with mock.patch.object(Path, "home", return_value=self.folder.parent):
             self.folder = self.folder.parent / ".claude"

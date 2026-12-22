@@ -21,6 +21,7 @@ import difflib
 import json
 import os
 import re
+import shlex
 import shutil
 import stat
 import subprocess
@@ -294,7 +295,7 @@ def missing(system: str, folder: str, settings: Json) -> list[str]:
         lines.append(f"Install Claude Code {minimum} or newer.")
     plugins = settings.get("enabledPlugins")
     if not isinstance(plugins, dict) or plugins.get(PLUGIN) is not True:
-        prefix = f"CLAUDE_CONFIG_DIR={folder}"
+        prefix = f"CLAUDE_CONFIG_DIR={shlex.quote(folder)}"
         lines.append(
             "Install the plugin:\n"
             f"  {prefix} claude plugin marketplace add {MARKETPLACE}\n"
@@ -324,8 +325,9 @@ def apply(folder: Path, system: str) -> int:
         if not confirmed():
             print("not written")
             return 1
-        write(path, dump(new))
+        # The state goes first: `remove` must know every entry that may be in the settings.
         write(folder / STATE, dump(vars(fresh)))
+        write(path, dump(new))
         print(f"written: {path}")
     for line in missing(system, str(folder), new):
         print(line)
