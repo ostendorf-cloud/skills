@@ -7,7 +7,7 @@
   </picture>
 </h1>
 
-**Convention skills for coding agents, one short skill per topic, packaged as one Claude Code plugin**
+**Convention skills for coding agents, one short skill per topic, packaged as a Claude Code plugin**
 
 [![Release](https://img.shields.io/github/v/release/ostendorf-cloud/skills?style=flat-square&labelColor=24292f&color=00656e)](https://github.com/ostendorf-cloud/skills/releases/latest)
 [![License](https://img.shields.io/badge/license-Apache--2.0-00656e?style=flat-square&labelColor=24292f)](LICENSE)
@@ -23,6 +23,8 @@
 ## ✨ What it is
 
 skills is a collection of 58 skills in 14 groups. A skill is a Markdown file with the rules for one topic, such as commits, Go tests, Helm charts or Postgres. A coding agent reads the name and description of every installed skill and loads the body of a skill when a task or a file matches it.
+
+A second plugin in the same marketplace, [guardrails](docs/02.guides/5.guardrails.md), blocks a printed or committed secret, a push to the default branch and a commit against the rules. The skills plugin brings no hooks.
 
 ## 💡 Why use it
 

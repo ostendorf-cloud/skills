@@ -3,3 +3,9 @@ target-version = "py315"
 
 [lint]
 select = ["E", "F", "W", "I", "B", "UP", "SIM"]
+
+# These files run with the python3 of a user, which is 3.9 on macOS.
+[per-file-target-version]
+"plugins/guardrails/**" = "py39"
+"scripts/guardrails.py" = "py39"
+"scripts/commit_msg.py" = "py39"

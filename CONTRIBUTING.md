@@ -13,6 +13,10 @@ The commit hook needs `python3` on the path. To use it in another repository, po
 
 Read `skills/meta/write-skill/SKILL.md` first. Add the skill to `.claude-plugin/plugin.json`. One skill per pull request. Run `task catalog` and commit the pages it writes.
 
+## Guardrails
+
+The plugin `plugins/guardrails/` and `scripts/guardrails.py` have their tests in `tests/test_guardrails*.py`. Each rule of a hook has a call that is blocked and a similar one that passes. The hooks and the script run with the `python3` of a user, so they keep to Python 3.9. `plugins/guardrails/hooks/commit_msg.py` is a copy of `scripts/commit_msg.py`: change both.
+
 ## Checks
 
 ```sh

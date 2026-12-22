@@ -1,0 +1,383 @@
+{
+  "common": {
+    "sandbox": {
+      "enabled": true,
+      "failIfUnavailable": true,
+      "allowUnsandboxedCommands": false,
+      "autoAllowBashIfSandboxed": true,
+      "excludedCommands": [
+        "git fetch *",
+        "git pull *",
+        "git push *",
+        "gh *",
+        "mise install *"
+      ],
+      "credentials": {
+        "files": [
+          {
+            "path": "~/.ssh",
+            "mode": "deny"
+          },
+          {
+            "path": "~/.gnupg",
+            "mode": "deny"
+          },
+          {
+            "path": "~/.aws",
+            "mode": "deny"
+          },
+          {
+            "path": "~/.kube",
+            "mode": "deny"
+          },
+          {
+            "path": "~/.talos",
+            "mode": "deny"
+          },
+          {
+            "path": "~/.config/gh",
+            "mode": "deny"
+          },
+          {
+            "path": "~/.config/hcloud",
+            "mode": "deny"
+          },
+          {
+            "path": "~/.docker/config.json",
+            "mode": "deny"
+          },
+          {
+            "path": "~/.netrc",
+            "mode": "deny"
+          },
+          {
+            "path": "~/.git-credentials",
+            "mode": "deny"
+          },
+          {
+            "path": "~/.npmrc",
+            "mode": "deny"
+          },
+          {
+            "path": "~/.bao-token",
+            "mode": "deny"
+          },
+          {
+            "path": "~/.vault-token",
+            "mode": "deny"
+          },
+          {
+            "path": "~/.zshrc",
+            "mode": "deny"
+          },
+          {
+            "path": "~/.zshenv",
+            "mode": "deny"
+          }
+        ],
+        "envVars": [
+          {
+            "name": "GH_TOKEN",
+            "mode": "deny"
+          },
+          {
+            "name": "GITHUB_TOKEN",
+            "mode": "deny"
+          },
+          {
+            "name": "NPM_TOKEN",
+            "mode": "deny"
+          },
+          {
+            "name": "HCLOUD_TOKEN",
+            "mode": "deny"
+          },
+          {
+            "name": "CLOUDFLARE_API_TOKEN",
+            "mode": "deny"
+          },
+          {
+            "name": "BAO_TOKEN",
+            "mode": "deny"
+          },
+          {
+            "name": "VAULT_TOKEN",
+            "mode": "deny"
+          },
+          {
+            "name": "BWS_ACCESS_TOKEN",
+            "mode": "deny"
+          },
+          {
+            "name": "BW_SESSION",
+            "mode": "deny"
+          },
+          {
+            "name": "AWS_SECRET_ACCESS_KEY",
+            "mode": "deny"
+          },
+          {
+            "name": "AWS_SESSION_TOKEN",
+            "mode": "deny"
+          }
+        ]
+      },
+      "filesystem": {
+        "denyRead": [
+          "~/**/.env",
+          "~/**/.env.local",
+          "~/**/.env.*.local",
+          "~/**/.env.development*",
+          "~/**/.env.production*",
+          "~/**/.env.staging*",
+          "~/**/.env.test*",
+          "~/**/*.key",
+          "~/**/*private-key*.pem",
+          "~/**/id_rsa",
+          "~/**/id_ecdsa",
+          "~/**/id_ed25519",
+          "~/**/*.tfstate",
+          "~/**/*.tfstate.*",
+          "~/**/secrets*.tfvars*",
+          "~/**/kubeconfig",
+          "~/**/talosconfig"
+        ],
+        "allowWrite": [
+          "~/.cache",
+          "~/go/pkg/mod",
+          "~/go/pkg/sumdb",
+          "~/.terraform.d/plugin-cache",
+          "~/.local/state/mise/tracked-configs"
+        ]
+      },
+      "network": {
+        "allowedDomains": [
+          "*"
+        ],
+        "deniedDomains": [
+          "169.254.169.254",
+          "[fd00:ec2::254]",
+          "100.100.100.200",
+          "metadata.google.internal"
+        ]
+      }
+    },
+    "env": {
+      "pnpm_config_store_dir": "{{home}}/.cache/pnpm/store"
+    },
+    "permissions": {
+      "defaultMode": "auto",
+      "deny": [
+        "Bash(bao read *)",
+        "Bash(bao kv get *)",
+        "Bash(bao print token*)",
+        "Bash(vault read *)",
+        "Bash(vault kv get *)",
+        "Bash(vault print token*)",
+        "Bash(tofu output*)",
+        "Bash(tofu show*)",
+        "Bash(tofu console*)",
+        "Bash(tofu state show*)",
+        "Bash(tofu state pull*)",
+        "Bash(terraform output*)",
+        "Bash(terraform show*)",
+        "Bash(terraform console*)",
+        "Bash(terraform state show*)",
+        "Bash(terraform state pull*)",
+        "Bash(kubectl get secret*-o yaml*)",
+        "Bash(kubectl get secret*-o json*)",
+        "Bash(kubectl get secret*-oyaml*)",
+        "Bash(kubectl get secret*-ojson*)",
+        "Bash(kubectl get secret*--output=yaml*)",
+        "Bash(kubectl get secret*--output=json*)",
+        "Bash(kubectl get secret*--output yaml*)",
+        "Bash(kubectl get secret*--output json*)",
+        "Bash(kubectl * get secret*-o yaml*)",
+        "Bash(kubectl * get secret*-o json*)",
+        "Bash(kubectl * get secret*-oyaml*)",
+        "Bash(kubectl * get secret*-ojson*)",
+        "Bash(kubectl * get secret*--output=yaml*)",
+        "Bash(kubectl * get secret*--output=json*)",
+        "Bash(kubectl * get secret*--output yaml*)",
+        "Bash(kubectl * get secret*--output json*)",
+        "Bash(gh auth token*)",
+        "Bash(gh auth status --show-token*)",
+        "Bash(gh auth status -t*)",
+        "Bash(bws secret get *)",
+        "Bash(bws secret list*)",
+        "Bash(bw get *)",
+        "Bash(op read *)",
+        "Bash(op item get *)",
+        "Bash(pass show *)",
+        "Bash(sops -d *)",
+        "Bash(sops --decrypt *)",
+        "Bash(sops decrypt *)",
+        "Bash(aws secretsmanager get-secret-value *)",
+        "Bash(gcloud secrets versions access *)",
+        "Bash(az keyvault secret show *)",
+        "Bash(security find-generic-password *-w*)",
+        "Bash(env)",
+        "Bash(printenv)",
+        "Bash(tofu destroy*)",
+        "Bash(terraform destroy*)",
+        "Bash(talosctl reset*)",
+        "Bash(curl *)",
+        "Bash(wget *)",
+        "Bash(gh repo delete *)",
+        "Bash(gh repo edit *)",
+        "Bash(gh repo rename *)",
+        "Bash(gh ruleset *)",
+        "Bash(gh secret set *)",
+        "Bash(gh secret delete *)",
+        "Bash(gh variable set *)",
+        "Bash(gh variable delete *)",
+        "Bash(gh alias *)",
+        "Bash(gh extension *)",
+        "Read(//**/.env)",
+        "Read(//**/.env.local)",
+        "Read(//**/.env.*.local)",
+        "Read(//**/.env.development*)",
+        "Read(//**/.env.production*)",
+        "Read(//**/.env.staging*)",
+        "Read(//**/.env.test*)",
+        "Read(//**/*.key)",
+        "Read(//**/*private-key*.pem)",
+        "Read(//**/id_rsa)",
+        "Read(//**/id_ecdsa)",
+        "Read(//**/id_ed25519)",
+        "Read(//**/*.tfstate)",
+        "Read(//**/*.tfstate.*)",
+        "Read(//**/secrets*.tfvars*)",
+        "Read(//**/kubeconfig)",
+        "Read(//**/talosconfig)",
+        "Read(~/.ssh)",
+        "Read(~/.gnupg)",
+        "Read(~/.aws)",
+        "Read(~/.kube)",
+        "Read(~/.talos)",
+        "Read(~/.config/gh)",
+        "Read(~/.config/hcloud)",
+        "Read(~/.docker/config.json)",
+        "Read(~/.netrc)",
+        "Read(~/.git-credentials)",
+        "Read(~/.npmrc)",
+        "Read(~/.bao-token)",
+        "Read(~/.vault-token)",
+        "Read(~/.zshrc)",
+        "Read(~/.zshenv)",
+        "Read(~/.ssh/**)",
+        "Read(~/.gnupg/**)",
+        "Read(~/.aws/**)",
+        "Read(~/.kube/**)",
+        "Read(~/.talos/**)",
+        "Read(~/.config/gh/**)",
+        "Read(~/.config/hcloud/**)",
+        "Edit(/{{claude_dir}}/settings.json)",
+        "Edit(/{{claude_dir}}/guardrails.local.json)",
+        "Edit(/{{claude_dir}}/guardrails.state.json)",
+        "Edit(/{{claude_dir}}/plugins/**)"
+      ],
+      "ask": [
+        "Bash(gh pr merge *)",
+        "Bash(gh release create *)",
+        "Bash(gh release edit *)",
+        "Bash(gh release delete *)",
+        "Bash(gh release delete-asset *)",
+        "Bash(gh release upload *)",
+        "Bash(tofu apply *)",
+        "Bash(tofu import *)",
+        "Bash(tofu state *)",
+        "Bash(tofu taint *)",
+        "Bash(terraform apply *)",
+        "Bash(terraform import *)",
+        "Bash(terraform state *)",
+        "Bash(terraform taint *)",
+        "Bash(kubectl delete *)",
+        "Bash(helm uninstall *)",
+        "Bash(talosctl upgrade *)",
+        "Bash(talosctl apply-config *)",
+        "Bash(brew *)"
+      ],
+      "allow": [
+        "Bash(rg *)",
+        "Bash(jq *)",
+        "Bash(yq *)",
+        "Bash(ruff check *)",
+        "Bash(ruff format *)",
+        "Bash(shellcheck *)",
+        "Bash(actionlint *)",
+        "Bash(yamllint *)",
+        "Bash(hadolint *)",
+        "Bash(kubeconform *)",
+        "Bash(conftest *)",
+        "Bash(gofmt *)",
+        "Bash(go build *)",
+        "Bash(go test *)",
+        "Bash(go vet *)",
+        "Bash(golangci-lint *)",
+        "Bash(tofu fmt *)",
+        "Bash(helm lint *)",
+        "Bash(helm template *)",
+        "Bash(helm unittest *)",
+        "Bash(task check*)",
+        "Bash(task test*)",
+        "Bash(task build*)",
+        "Bash(task fmt)"
+      ]
+    },
+    "autoMode": {
+      "hard_deny": [
+        "$defaults",
+        "Pushing to the default branch of a repository, by any means"
+      ]
+    },
+    "attribution": {
+      "commit": "",
+      "pr": "",
+      "sessionUrl": false
+    }
+  },
+  "macos": {
+    "sandbox": {
+      "excludedCommands": [
+        "go get *",
+        "go mod download *",
+        "go mod tidy *",
+        "helm dependency update *",
+        "helm dependency build *",
+        "helm pull *",
+        "tofu init *",
+        "tofu validate *",
+        "tofu plan *",
+        "tofu test *",
+        "tflint *",
+        "mise ls-remote *",
+        "mise outdated *",
+        "setup-envtest list *",
+        "setup-envtest use *"
+      ],
+      "filesystem": {
+        "allowWrite": [
+          "~/Library/Caches/go-build",
+          "~/Library/Caches/golangci-lint",
+          "~/Library/Caches/mise",
+          "~/Library/Caches/helm",
+          "/private/var/folders/*/*/T"
+        ]
+      },
+      "network": {
+        "allowLocalBinding": true
+      }
+    }
+  },
+  "linux": {},
+  "wsl2": {
+    "sandbox": {
+      "filesystem": {
+        "denyRead": [
+          "/mnt/c/Users"
+        ]
+      }
+    }
+  }
+}
