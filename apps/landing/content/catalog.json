@@ -1,5 +1,5 @@
 {
-  "skills": 49,
+  "skills": 50,
   "groups": [
     {
       "name": "api",
@@ -65,8 +65,9 @@
     },
     {
       "name": "ops",
-      "count": 4,
+      "count": 5,
       "skills": [
+        "alerts",
         "metrics",
         "release-candidate",
         "releases",
