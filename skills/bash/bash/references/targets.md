@@ -26,7 +26,7 @@ Read the rows of the systems the script needs. Rows add up.
 
 - Start with `set -eu`, then `if (set -o pipefail) 2>/dev/null; then set -o pipefail; fi`.
 - No arrays: `set -- "$@" "$item"` builds an argument list.
-- No `[[ ]]`, `(( ))`, `<( )`, `< <<`, `source`, `function`, `$'...'`.
+- No `[[ ]]`, `(( ))`, `<( )`, `<<<`, `source`, `function`, `$'...'`.
 - No `local`: a function with its own variables has a subshell body, `name() ( ... )`. `exit` in it ends only the function.
 - BusyBox tools have fewer options than GNU. Use the options POSIX names.
 - `shellcheck` reads the shebang and reports Bash features. It does not report features newer than Bash 3.2.
