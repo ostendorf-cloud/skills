@@ -12,9 +12,9 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 sys.path.insert(0, str(ROOT / "tests"))
 
-import check_license_headers  # noqa: E402
-import check_license_spdx  # noqa: E402
-from test_license_files import make_repository  # noqa: E402
+import check_license_headers  # noqa: E402 - after the path above
+import check_license_spdx  # noqa: E402 - after the path above
+from test_license_files import make_repository  # noqa: E402 - after the path above
 
 APACHE = "                                 Apache License\n   Version 2.0, January 2004\n"
 HEADED = "# SPDX-License-Identifier: Apache-2.0\nx = 1\n"

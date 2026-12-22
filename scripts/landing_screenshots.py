@@ -37,7 +37,7 @@ def wait_healthy(port: int) -> None:
     deadline = time.monotonic() + 15
     while time.monotonic() < deadline:
         try:
-            with urllib.request.urlopen(f"http://127.0.0.1:{port}/healthz", timeout=2):  # noqa: S310
+            with urllib.request.urlopen(f"http://127.0.0.1:{port}/healthz", timeout=2):
                 return
         except urllib.error.URLError, OSError:
             time.sleep(0.2)
@@ -50,7 +50,7 @@ def main(argv: Sequence[str]) -> int:
         return 2
     out = Path(argv[1]).resolve()
     env = {**os.environ, **server_environment(PORT)}
-    server = subprocess.Popen(  # noqa: S603
+    server = subprocess.Popen(
         [sys.executable, str(ROOT / "scripts" / "site_server.py")],
         env=env,
         stdout=subprocess.DEVNULL,
@@ -61,7 +61,7 @@ def main(argv: Sequence[str]) -> int:
             "pnpm", "--filter", "@skills/landing", "exec", "node",
             "scripts/screenshots.ts", f"http://127.0.0.1:{PORT}", str(out),
         ]  # fmt: skip
-        return subprocess.run(command, check=False, cwd=ROOT).returncode  # noqa: S603
+        return subprocess.run(command, check=False, cwd=ROOT).returncode
     finally:
         server.send_signal(signal.SIGTERM)
         server.wait(timeout=20)

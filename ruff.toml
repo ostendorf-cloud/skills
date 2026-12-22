@@ -1,8 +1,17 @@
 line-length = 100
 target-version = "py315"
+# The commit hook has no .py suffix.
+extend-include = ["hooks/git/commit-msg"]
 
 [lint]
-select = ["E", "F", "W", "I", "B", "UP", "SIM"]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "A", "C4", "N", "PTH", "RET", "RUF", "S"]
+ignore = ["S603", "S607"]
+
+[lint.per-file-ignores]
+# These hooks work on the text of a command, and pathlib gives other results:
+# os.path.basename("a/") is empty and Path("a/").name is "a", Path.expanduser raises
+# when there is no home, and normpath has no counterpart.
+"plugins/guardrails/hooks/**" = ["PTH"]
 
 # These files run with the python3 of a user, which is 3.9 on macOS.
 [per-file-target-version]

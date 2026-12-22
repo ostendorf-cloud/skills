@@ -70,7 +70,7 @@ def build(name: str, env: Mapping[str, str] | None = None) -> int:
     output = ROOT / "apps" / name / ".output"
     shutil.rmtree(output, ignore_errors=True)
     merged = {**os.environ, **(env or {}), **values}
-    result = subprocess.run(build_command(name), check=False, env=merged, cwd=ROOT)  # noqa: S603
+    result = subprocess.run(build_command(name), check=False, env=merged, cwd=ROOT)
     return result.returncode
 
 

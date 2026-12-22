@@ -47,7 +47,7 @@ Json = dict[str, object]
 KeyPath = list[str]
 
 
-class Refused(Exception):
+class RefusedError(Exception):
     """The reason why the script does nothing."""
 
 
@@ -69,7 +69,7 @@ def detect_system(platform: str, proc_version: str) -> str:
         return "macos"
     if platform.startswith("linux"):
         return "wsl2" if "microsoft" in proc_version.lower() else "linux"
-    raise Refused("guardrails runs on macOS, Linux and WSL2, not on this system")
+    raise RefusedError("guardrails runs on macOS, Linux and WSL2, not on this system")
 
 
 def merge(base: object, extra: object) -> object:
@@ -194,7 +194,7 @@ def plan_apply(current: Json, state: State, desired: object, had_file: bool) -> 
 
 def as_object(data: object) -> Json:
     if not isinstance(data, dict):
-        raise Refused("the settings are not a JSON object")
+        raise RefusedError("the settings are not a JSON object")
     return data
 
 
@@ -206,9 +206,9 @@ def read_object(path: Path) -> Json | None:
     try:
         data = json.loads(text)
     except json.JSONDecodeError as error:
-        raise Refused(f"{path}:{error.lineno}: not valid JSON: {error.msg}") from error
+        raise RefusedError(f"{path}:{error.lineno}: not valid JSON: {error.msg}") from error
     if not isinstance(data, dict):
-        raise Refused(f"{path}: not a JSON object")
+        raise RefusedError(f"{path}: not a JSON object")
     return data
 
 
@@ -219,7 +219,7 @@ def read_state(path: Path) -> State:
     try:
         return State(**data)  # type: ignore[arg-type]
     except TypeError as error:
-        raise Refused(f"{path}: not a state file of this script") from error
+        raise RefusedError(f"{path}: not a state file of this script") from error
 
 
 def dump(data: object) -> str:
@@ -235,8 +235,8 @@ def write(path: Path, text: str) -> None:
     try:
         with os.fdopen(handle, "w", encoding="utf-8") as file:
             file.write(text)
-        os.chmod(name, mode)
-        os.replace(name, target)
+        Path(name).chmod(mode)
+        Path(name).replace(target)
     finally:
         Path(name).unlink(missing_ok=True)
 
@@ -284,7 +284,7 @@ def missing(system: str, folder: str, settings: Json) -> list[str]:
         absent = [
             str(p)
             for p in (paths if isinstance(paths, list) else [])
-            if "*" not in str(p) and not Path(os.path.expanduser(str(p))).exists()
+            if "*" not in str(p) and not Path(os.path.expanduser(str(p))).exists()  # noqa: PTH111 - no raise without a home
         ]
         if absent:
             names = " ".join(p.replace(" ", "\\ ") for p in absent)
@@ -311,7 +311,7 @@ def apply(folder: Path, system: str) -> int:
     state = read_state(folder / STATE)
     template = read_object(TEMPLATE)
     if template is None:
-        raise Refused(f"{TEMPLATE} is missing")
+        raise RefusedError(f"{TEMPLATE} is missing")
     rendered = render(template, system, str(Path.home()), str(folder))
     new, fresh = plan_apply(
         current or {}, state, wanted(rendered, local), had_file=current is not None
@@ -361,11 +361,11 @@ def remove(folder: Path) -> int:
 
 def refuse_run(environ: dict[str, str], terminal: bool, os_name: str) -> None:
     if environ.get("WINDKRAFT_BRIEF_FILE"):
-        raise Refused("this is a windkraft run, and guardrails never applies to windkraft")
+        raise RefusedError("this is a windkraft run, and guardrails never applies to windkraft")
     if os_name == "nt":
-        raise Refused("native Windows is not supported, use WSL2")
+        raise RefusedError("native Windows is not supported, use WSL2")
     if not terminal:
-        raise Refused("run this script in a terminal, so that you can answer its question")
+        raise RefusedError("run this script in a terminal, so that you can answer its question")
 
 
 def proc_version() -> str:
@@ -382,13 +382,15 @@ def main(argv: Sequence[str] | None = None) -> int:
         "folder", help="configuration folder of Claude Code, such as ~/.claude-work"
     )
     args = parser.parse_args(argv)
-    folder = Path(os.path.abspath(os.path.expanduser(args.folder)))
+    # Path.resolve follows symlinks and would change the folder. Path.expanduser raises
+    # when there is no home.
+    folder = Path(os.path.abspath(os.path.expanduser(args.folder)))  # noqa: PTH100, PTH111 - above
     try:
         refuse_run(dict(os.environ), sys.stdin.isatty(), os.name)
         if args.action == "remove":
             return remove(folder)
         return apply(folder, detect_system(sys.platform, proc_version()))
-    except Refused as reason:
+    except RefusedError as reason:
         print(f"guardrails: {reason}", file=sys.stderr)
         return 2
     except OSError as error:

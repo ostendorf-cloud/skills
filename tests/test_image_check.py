@@ -10,7 +10,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
-import image_check  # noqa: E402
+import image_check  # noqa: E402 - after the path above
 
 GOOD_CONFIG = {
     "User": "65532:65532",

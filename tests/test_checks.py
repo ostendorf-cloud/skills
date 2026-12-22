@@ -10,7 +10,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
-import checks  # noqa: E402
+import checks  # noqa: E402 - after the path above
 
 SKILL = """---
 name: {name}
@@ -27,11 +27,11 @@ def write(root: Path, relative: str, text: str) -> None:
     file.write_text(text, encoding="utf-8")
 
 
-def tree(root: Path, *, listed=("./skills/git/commit",), name="commit", license=True) -> None:
+def tree(root: Path, *, listed=("./skills/git/commit",), name="commit", licensed=True) -> None:
     """Writes a minimal valid repository, with the given deviations."""
     write(root, "LICENSE", "Apache License\n")
     write(root, ".claude-plugin/plugin.json", json.dumps({"skills": list(listed)}))
-    license_line = "license: Apache-2.0\n" if license else ""
+    license_line = "license: Apache-2.0\n" if licensed else ""
     write(root, "skills/git/commit/SKILL.md", SKILL.format(name=name, license=license_line))
     write(root, "scripts/tool.py", "# SPDX-License-Identifier: Apache-2.0\n")
 
@@ -94,7 +94,7 @@ class Licenses(unittest.TestCase):
     def test_a_skill_without_the_license_line(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            tree(root, license=False)
+            tree(root, licensed=False)
             problems = checks.check_licenses(root)
             self.assertTrue(any("frontmatter" in problem for problem in problems))
 

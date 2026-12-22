@@ -10,8 +10,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "plugins/guardrails/hooks"))
 
-import secret_guard  # noqa: E402
-from guardrails_case import (  # noqa: E402
+import secret_guard
+from guardrails_case import (
     GITHUB_TOKEN,
     PRIVATE_KEY,
     RepositoryCase,
@@ -168,7 +168,7 @@ class Commit(SecretCase):
         folder = self.home / "bin"
         folder.mkdir()
         for name in os.environ["PATH"].split(os.pathsep):
-            if (found := os.path.join(name, "git")) and os.access(found, os.X_OK):
+            if (found := Path(name) / "git") and os.access(found, os.X_OK):
                 (folder / "git").symlink_to(found)
                 break
         self.path = str(folder)

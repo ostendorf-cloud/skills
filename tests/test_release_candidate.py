@@ -13,15 +13,15 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
-import release_candidate  # noqa: E402
+import release_candidate  # noqa: E402 - after the path above
 
 TAG = "candidate-0123456789ab"
-TOKEN = "s3cret-token-value"
+TOKEN = "s3cret-token-value"  # noqa: S105 - made up, the tests look for it
 ENV = {
     "RELEASE_TAG": TAG,
     "REPO_OWNER": "Owner",
     "CANDIDATE_NAMESPACE": "test-ns",
-    "KUBECONFIG": "/tmp/kubeconfig",
+    "KUBECONFIG": "/tmp/kubeconfig",  # noqa: S108 - never opened
 }
 
 

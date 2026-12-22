@@ -9,7 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
-import seo_check  # noqa: E402
+import seo_check  # noqa: E402 - after the path above
 
 BASE = "https://example.com/docs"
 URL = BASE + "/guides/x"

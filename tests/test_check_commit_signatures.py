@@ -12,7 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
-import check_commit_signatures as signatures  # noqa: E402
+import check_commit_signatures as signatures  # noqa: E402 - after the path above
 
 
 def entry(sha: str, verified: bool, reason: str = "valid") -> dict:

@@ -8,9 +8,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "plugins/guardrails/hooks"))
 
-import _command  # noqa: E402
-import push_guard  # noqa: E402
-from guardrails_case import RepositoryCase, payload, run_hook  # noqa: E402
+import _command
+import push_guard
+from guardrails_case import RepositoryCase, payload, run_hook
 
 
 class PushCase(RepositoryCase):

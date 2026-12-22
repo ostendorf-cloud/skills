@@ -11,7 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
-import site_server  # noqa: E402
+import site_server  # noqa: E402 - after the path above
 
 ORIGIN = "http://example.test"
 VALUES = {"docs_url": "https://docs.example.test/docs", "imprint_url": ""}
@@ -132,10 +132,10 @@ class Serve(unittest.TestCase):
             threading.Thread(target=server.serve_forever, daemon=True).start()
             self.addCleanup(server.shutdown)
             url = f"http://127.0.0.1:{server.server_address[1]}"
-            with urllib.request.urlopen(url + "/app/") as response:
+            with urllib.request.urlopen(url + "/app/") as response:  # noqa: S310 - own server
                 self.assertEqual(response.read(), b"<p>/app</p>")
             with self.assertRaises(urllib.error.HTTPError) as caught:
-                urllib.request.urlopen(url + "/other")
+                urllib.request.urlopen(url + "/other")  # noqa: S310 - own server
             self.assertEqual(caught.exception.code, 404)
             self.assertEqual(caught.exception.read(), b"<p>missing</p>")
 

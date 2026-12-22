@@ -13,7 +13,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
-import check_spelling  # noqa: E402
+import check_spelling  # noqa: E402 - after the path above
 
 # The exempt paths differ per repository. The tests use their own list.
 TEST_EXEMPT = ("docs/de/", "apps/*/i18n/locales/de-*", "scripts/check_spelling.py")
@@ -85,7 +85,7 @@ class Table(unittest.TestCase):
 
     def test_correct_american_forms_are_not_in_the_table(self):
         words = ("color", "organization", "license", "analyses")
-        for word in words + ("canceled", "cancellation"):
+        for word in (*words, "canceled", "cancellation"):
             with self.subTest(word):
                 self.assertNotIn(word, check_spelling.BRITISH)
 

@@ -18,7 +18,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
-import release  # noqa: E402
+import release  # noqa: E402 - after the path above
 
 DIGEST = "sha256:" + "a" * 64
 DIGEST2 = "sha256:" + "c" * 64

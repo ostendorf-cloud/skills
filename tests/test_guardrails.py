@@ -16,7 +16,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
-import guardrails  # noqa: E402
+import guardrails  # noqa: E402 - after the path above
 
 SYSTEMS = ("macos", "linux", "wsl2")
 TEMPLATE = json.loads(guardrails.TEMPLATE.read_text(encoding="utf-8"))
@@ -90,7 +90,7 @@ class Merge(unittest.TestCase):
         self.assertEqual(guardrails.detect_system("darwin", ""), "macos")
         self.assertEqual(guardrails.detect_system("linux", "Linux version 6.1"), "linux")
         self.assertEqual(guardrails.detect_system("linux", "5.15-Microsoft-standard"), "wsl2")
-        with self.assertRaises(guardrails.Refused):
+        with self.assertRaises(guardrails.RefusedError):
             guardrails.detect_system("win32", "")
 
 
@@ -198,7 +198,7 @@ class Script(unittest.TestCase):
         self.assertEqual([path.name for path in self.folder.iterdir()], ["guardrails.local.json"])
 
     def test_no_writes_nothing(self):
-        code, output = self.run_script("apply", answer="")
+        code, _ = self.run_script("apply", answer="")
         self.assertEqual(code, 1)
         self.assertEqual(list(self.folder.iterdir()), [])
         self.run_script("apply")
@@ -218,11 +218,11 @@ class Script(unittest.TestCase):
         self.assertIn("sandbox", self.read())
 
     def test_refusals(self):
-        os.environ["WINDKRAFT_BRIEF_FILE"] = "/tmp/brief"
+        os.environ["WINDKRAFT_BRIEF_FILE"] = "/tmp/brief"  # noqa: S108 - only has to be set
         self.assertEqual(self.run_script("apply")[0], 2)
         os.environ["WINDKRAFT_BRIEF_FILE"] = ""
         self.assertEqual(self.run_script("apply", terminal=False)[0], 2)
-        with self.assertRaises(guardrails.Refused):
+        with self.assertRaises(guardrails.RefusedError):
             guardrails.refuse_run({}, True, "nt")
         guardrails.refuse_run({"WINDKRAFT_TOKEN": "x", "WINDKRAFT_SERVER": "y"}, True, "posix")
         self.settings.write_text("{,", encoding="utf-8")

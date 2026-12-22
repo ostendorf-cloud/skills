@@ -13,7 +13,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
-import check_wording  # noqa: E402
+import check_wording  # noqa: E402 - after the path above
 
 # The exempt paths differ per repository. The tests use their own list.
 TEST_EXEMPT = ("docs/patterns.md", "notes/", "apps/*/legacy.md")
@@ -132,12 +132,12 @@ class German(unittest.TestCase):
 class Punctuation(unittest.TestCase):
     def test_dashes(self):
         self.assertEqual(found("It builds — and it tests."), ["—"])
-        self.assertEqual(found("It builds – and it tests."), ["–"])
+        self.assertEqual(found("It builds – and it tests."), ["–"])  # noqa: RUF001 - what the check searches for
         self.assertEqual(found("It builds - and it tests."), ["-"])
 
     def test_a_hyphen_in_a_word_a_list_or_a_range_is_fine(self):
         self.assertEqual(found("- A self-hosted runner"), [])
-        self.assertEqual(found("Pages 4–8 of the Apache-2.0 text"), [])
+        self.assertEqual(found("Pages 4–8 of the Apache-2.0 text"), [])  # noqa: RUF001 - what the check searches for
         self.assertEqual(found("| - | - |"), [])
 
     def test_semicolon_and_exclamation_mark(self):

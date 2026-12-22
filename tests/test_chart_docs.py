@@ -4,11 +4,12 @@
 import sys
 import unittest
 from pathlib import Path
+from typing import ClassVar
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
-import chart_docs  # noqa: E402
+import chart_docs  # noqa: E402 - after the path above
 
 README = """\
 | Key | Type | Default | Description |
@@ -43,7 +44,7 @@ class Rows(unittest.TestCase):
 
 
 class Compare(unittest.TestCase):
-    expected = [("a", "bool", "`true`"), ("b", "string", '`""`')]
+    expected: ClassVar = [("a", "bool", "`true`"), ("b", "string", '`""`')]
 
     def test_equal_lists_have_no_finding(self) -> None:
         self.assertEqual(chart_docs.compare(self.expected, self.expected, "p"), [])
@@ -61,7 +62,7 @@ class Compare(unittest.TestCase):
 
 
 class Schema(unittest.TestCase):
-    schema = {
+    schema: ClassVar = {
         "properties": {
             "imprintUrl": {},
             "landing": {"properties": {"enabled": {}}},

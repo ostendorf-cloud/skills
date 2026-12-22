@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parent.parent
 HOOKS = ROOT / "plugins" / "guardrails" / "hooks"
 sys.path.insert(0, str(HOOKS))
 
-import _hook  # noqa: E402
+import _hook  # noqa: E402 - after the path above
 
 
 class RepositoryCase(unittest.TestCase):

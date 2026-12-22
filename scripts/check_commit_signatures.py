@@ -19,13 +19,14 @@ import sys
 import urllib.error
 import urllib.request
 from collections.abc import Callable, Mapping
+from pathlib import Path
 
 PAGE = 100
 Fetch = Callable[[str], list[dict]]
 
 
 def fetch_page(url: str, token: str) -> list[dict]:
-    request = urllib.request.Request(
+    request = urllib.request.Request(  # noqa: S310 - api.github.com or the runner's GITHUB_API_URL
         url,
         headers={
             "Authorization": f"Bearer {token}",
@@ -33,7 +34,7 @@ def fetch_page(url: str, token: str) -> list[dict]:
             "X-GitHub-Api-Version": "2022-11-28",
         },
     )
-    with urllib.request.urlopen(request, timeout=30) as response:
+    with urllib.request.urlopen(request, timeout=30) as response:  # noqa: S310 - see above
         return json.load(response)
 
 
@@ -67,7 +68,7 @@ def pull_request_number(environment: Mapping[str, str]) -> int | None:
     if environment.get("GITHUB_EVENT_NAME") != "pull_request" or not path:
         return None
     try:
-        with open(path, encoding="utf-8") as handle:
+        with Path(path).open(encoding="utf-8") as handle:
             return int(json.load(handle)["pull_request"]["number"])
     except OSError, ValueError, KeyError, TypeError:
         return None

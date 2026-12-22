@@ -170,9 +170,9 @@ def wait_healthy(engine: str, container: str) -> None:
 
 
 def fetch(url: str, method: str = "GET") -> tuple[int, dict[str, str], str]:
-    request = urllib.request.Request(url, method=method)  # noqa: S310
+    request = urllib.request.Request(url, method=method)  # noqa: S310 - the loopback port of the own container
     try:
-        with urllib.request.urlopen(request, timeout=5) as response:  # noqa: S310
+        with urllib.request.urlopen(request, timeout=5) as response:  # noqa: S310 - the loopback port of the own container
             return response.status, dict(response.headers), response.read().decode()
     except urllib.error.HTTPError as error:
         return error.code, dict(error.headers), error.read().decode()

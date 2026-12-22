@@ -12,7 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
-import check_agents_md  # noqa: E402
+import check_agents_md  # noqa: E402 - after the path above
 
 GOOD = {"AGENTS.md": "# x\n\nThe skills apply.\n", "CLAUDE.md": "@AGENTS.md\n"}
 

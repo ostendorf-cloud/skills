@@ -78,7 +78,7 @@ def install(plugins: Path, plat: str, fetch: Fetch) -> bool:
 
 
 def download(url: str) -> bytes:
-    with urllib.request.urlopen(url, timeout=120) as response:  # noqa: S310
+    with urllib.request.urlopen(url, timeout=120) as response:  # noqa: S310 - the fixed https address above
         return response.read()
 
 
