@@ -18,6 +18,7 @@
     "./skills/repo/github-actions",
     "./skills/repo/repo-files",
     "./skills/repo/agents-md",
+    "./skills/repo/concept",
     "./skills/git/commit",
     "./skills/git/pull-request",
     "./skills/bash/bash",
