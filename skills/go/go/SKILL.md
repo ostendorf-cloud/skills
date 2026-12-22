@@ -18,28 +18,28 @@ license: Apache-2.0
 - An endpoint starts in the OpenAPI file, a query in a `.sql` file: skills `http-api`, `postgres`.
 - `context.Context` is the first parameter of everything that does I/O.
 - Wrap an error with `%w` and context. Handle it or return it, never both.
-- Log with `log/slog` as JSON. Fields, not sentences.
+- Log with `log/slog` as JSON. Fields, not sentences. Pass the context (`InfoContext`): `sloglint` option `context`.
 - Interfaces are small and defined where they are used.
 - Format with `gofumpt` and `goimports`.
 - Lint with `golangci-lint`: `errcheck`, `govet`, `staticcheck`, `revive`, `gosec`, `errorlint`, `bodyclose`, `sqlclosecheck`, `contextcheck`, `gocritic`, `misspell`, `ineffassign`, `unused`, `exhaustive`, `noctx`, `sloglint`, `unconvert`, `unparam`.
 
 ## Configuration
 
-- Server: environment variables with one prefix, read once at start into a struct, validated. Exit on error.
+- Server: environment variables with one prefix (except `OTEL_*`), read once at start into a struct, validated. Exit on error.
 - A secret is also readable from the file named in `<NAME>_FILE`.
 - A secret has a type that never prints its value.
 - CLI: flags, an optional config file, environment as fallback.
 
 ## Version
 
-- Every program has the flag `--version` and the subcommand `version`, both with the output and exit code in `references/version.md`.
+- Every program has the flag `--version` and the subcommand `version`, both with output and exit code in `references/version.md`.
 
 ## Dependencies
 
 - Standard library when it does the job. A widespread library when it saves real code.
 - One library per job. Read `go.mod` before adding a second.
-- A server follows `references/service-layout.md`.
-- Libraries: `net/http`, `cobra`, `pgx`, `sqlc`, `goose`, `oapi-codegen`, `go-cmp`.
+- A server follows `references/service-layout.md` and `references/telemetry.md`.
+- Libraries: `net/http`, `cobra`, `pgx`, `sqlc`, `goose`, `oapi-codegen`, `otel`, `go-cmp`.
 
 ## Never
 

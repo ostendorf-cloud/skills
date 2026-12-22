@@ -12,10 +12,14 @@
 ## `internal/httpserver`
 
 - `http.ServeMux` with method patterns.
-- Middleware from outside in: request ID, recover, logging, metrics, origin and host check, authentication, body limit.
+- Middleware from outside in: `otelhttp`, request ID, recover, logging, origin and host check, authentication, body limit, route, mux.
 - `ReadHeaderTimeout` 10s, `IdleTimeout` 2m, and a body read timeout.
 - Mount a route by hand only for streams and websockets that the generator skips.
 - Validate requests against the embedded spec.
+
+## `internal/telemetry`
+
+- Sets up metrics, the log handler and the shutdown of both: `telemetry.md`.
 
 ## `internal/api/gen`
 
