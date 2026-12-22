@@ -45,10 +45,13 @@ license: Apache-2.0
 
 - Skill `seo`.
 
+## Statistics
+
+- Skill `statistics`.
+- Cookies and consent: skill `cookie-consent`.
+
 ## Never
 
-- Tracking.
-- A cookie banner when all storage is necessary.
 - Legal text in the site.
 - The name of the central legal site. It is a setting.
 

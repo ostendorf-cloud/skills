@@ -36,7 +36,7 @@ metadata:
 - Uppercase labels, italic for emphasis.
 - Greetings.
 - Invented features, data or numbers.
-- External fonts, a CDN, tracking.
+- External fonts, a CDN.
 - `transition-all`, pulsing, cards that scale on hover.
 
 ## Check

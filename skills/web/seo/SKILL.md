@@ -44,7 +44,6 @@ license: Apache-2.0
 - `noindex` on a public page.
 - Duplicate titles.
 - An OG image from another origin.
-- Tracking for SEO.
 
 ## Check
 
