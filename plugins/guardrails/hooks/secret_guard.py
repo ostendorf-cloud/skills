@@ -27,7 +27,7 @@ PRINTS: dict[str, tuple[tuple[str, ...], ...]] = {
     "vault": STORE,
     "tofu": STATE,
     "terraform": STATE,
-    "gh": (("auth", "token"),),
+    "gh": (("auth", "token"), ("auth", "git-credential", "get")),
     "bws": (("secret", "get"), ("secret", "list")),
     "bw": (("get",),),
     "op": (("read",), ("item", "get")),
@@ -137,6 +137,26 @@ def runs(args: list[str], wanted: tuple[str, ...]) -> bool:
     return False
 
 
+def env_prints(args: list[str]) -> bool:
+    """True for `env` with no command to run."""
+    skip = False
+    for word in args:
+        if skip:
+            skip = False
+        elif word.startswith("-"):
+            skip = word in ("-u", "--unset", "-C", "--chdir")
+        elif "=" not in word:
+            return False
+    return True
+
+
+def kubectl_raw(args: list[str]) -> bool:
+    """True when `--raw` asks the server for secrets."""
+    return any(word.split("=")[0] == "--raw" for word in args) and any(
+        re.search(r"/secrets(/|\?|$)", word) for word in args
+    )
+
+
 def kubectl_prints(args: list[str]) -> bool:
     words: list[str] = []
     output = ""
@@ -171,7 +191,7 @@ def prints_secret(command: _command.Command) -> str | None:
     plain = [word for word in args if not word.startswith("-")]
     printed = f"`{program}` prints a secret here, which is denied."
     hand = "Pass the secret to the program that needs it without printing it, or ask the person."
-    if program == "kubectl" and kubectl_prints(args):
+    if program == "kubectl" and (kubectl_prints(args) or kubectl_raw(args)):
         return f"{printed} `kubectl get secret -o name` lists the secrets."
     if any(runs(args, wanted) for wanted in PRINTS.get(program, ())):
         return f"{printed} {hand}"
@@ -186,7 +206,9 @@ def prints_secret(command: _command.Command) -> str | None:
     )
     if flags:
         return f"{printed} {hand}"
-    if program == "env" and all(word.startswith("-") or "=" in word for word in args):
+    if program == "export" and args == ["-p"]:
+        return "`export -p` prints every variable, secrets included. Use `printenv NAME` for one."
+    if program == "env" and env_prints(args):
         return "`env` prints every variable, secrets included. Use `printenv NAME` for one."
     if program == "printenv" and not plain:
         return "`printenv` prints every variable, secrets included. Use `printenv NAME` for one."
@@ -285,31 +307,42 @@ def added_lines(diff: str) -> list[tuple[str, int, str]]:
     return lines
 
 
-def scan_patterns(path: str) -> list[str]:
+def staged_lines(path: str) -> list[tuple[str, int, str]]:
+    """Returns the lines that the staged changes add, without running a program for them."""
     diff = _hook.git_output(
         path, "-c", "core.quotePath=false", "diff", "--cached", "--unified=0",
-        "--no-color", "--no-ext-diff", "--no-textconv", "--src-prefix=a/", "--dst-prefix=b/",
+        "--no-color", "--no-ext-diff", "--no-textconv", "--submodule=short",
+        "--src-prefix=a/", "--dst-prefix=b/",
     )  # fmt: skip
     if diff is None:
-        raise RuntimeError("git cannot show the staged changes")
+        raise RuntimeError(
+            "git cannot show the staged changes. In a partial clone, run `git diff --cached` in "
+            "your own terminal first, so that the missing objects are fetched."
+        )
+    return added_lines(diff)
+
+
+def scan_patterns(lines: list[tuple[str, int, str]]) -> list[str]:
     return [
         f"{file}:{number} holds a {kind}"
-        for file, number, text in added_lines(diff)
+        for file, number, text in lines
         for kind, pattern in PATTERNS.items()
         if pattern.search(text)
     ]
 
 
-def scan_gitleaks(path: str) -> list[str] | None:
-    """Returns the findings of gitleaks, or None when it cannot run."""
+def scan_gitleaks(path: str, lines: list[tuple[str, int, str]]) -> list[str] | None:
+    """Returns the findings of gitleaks, or None when it cannot run.
+
+    gitleaks reads the added lines from stdin, so the hook alone reads the repository.
+    """
     with tempfile.TemporaryDirectory() as folder:
         report = Path(folder) / "report.json"
         try:
             result = subprocess.run(
                 [
                     "gitleaks",
-                    "git",
-                    "--staged",
+                    "stdin",
                     "--redact",
                     "--no-banner",
                     "--exit-code",
@@ -318,9 +351,9 @@ def scan_gitleaks(path: str) -> list[str] | None:
                     "json",
                     "--report-path",
                     str(report),
-                    ".",
                 ],
                 cwd=path,
+                input="".join(f"{text}\n" for _, _, text in lines).encode(),
                 capture_output=True,
                 timeout=12,
                 check=False,
@@ -329,10 +362,11 @@ def scan_gitleaks(path: str) -> list[str] | None:
                 return []
             if result.returncode != LEAKS_FOUND:
                 return None
-            return [
-                f"{found['File']}:{found['StartLine']} holds a secret ({found['RuleID']})"
-                for found in json.loads(report.read_text(encoding="utf-8"))
-            ]
+            findings = []
+            for found in json.loads(report.read_text(encoding="utf-8")):
+                file, number, _ = lines[found["StartLine"] - 1]
+                findings.append(f"{file}:{number} holds a secret ({found['RuleID']})")
+            return findings
         except (OSError, subprocess.TimeoutExpired):
             return None
 
@@ -360,11 +394,12 @@ def scan_staged(path: str | None, verdict: _hook.Verdict) -> None:
         os.access(os.path.join(folder, "gitleaks"), os.X_OK)
         for folder in os.environ.get("PATH", "").split(os.pathsep)
     )
-    leaks = scan_gitleaks(top) if installed else None
+    lines = staged_lines(top)
+    leaks = scan_gitleaks(top, lines) if installed else None
     if leaks is None:
         if installed:
             verdict.notes.append("gitleaks cannot run, the staged changes got the patterns only")
-        leaks = scan_patterns(top)
+        leaks = scan_patterns(lines)
     findings.extend(leaks)
     if findings:
         verdict.reasons.append(

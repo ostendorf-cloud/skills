@@ -3,6 +3,7 @@
 
 import json
 import os
+import subprocess
 import sys
 import unittest
 from pathlib import Path
@@ -213,13 +214,18 @@ class Commit(SecretCase):
         path.chmod(0o755)
 
     def test_gitleaks_names_file_and_line(self):
-        report = json.dumps([{"File": "a.txt", "StartLine": 7, "RuleID": "rule"}])
-        # The report path is the second to last argument.
+        self.stage("a.txt", "one\ntwo\n")
+        self.stage("b.txt", "three\n")
+        # The third added line is the first line of b.txt.
+        report = json.dumps([{"StartLine": 3, "RuleID": "rule"}])
+        seen = self.home / "seen"
         self.gitleaks(
+            f"echo \"$1\" > '{seen}'\n/bin/cat >> '{seen}'\n"
             'while [ "$1" != "--report-path" ]; do shift; done\n'
             f"printf '%s' '{report}' > \"$2\"\nexit 3"
         )
-        self.assertIn("a.txt:7 holds a secret (rule)", self.reasons("git commit"))
+        self.assertIn("b.txt:1 holds a secret (rule)", self.reasons("git commit"))
+        self.assertEqual(seen.read_text(encoding="utf-8"), "stdin\none\ntwo\nthree\n")
         self.gitleaks("exit 0")
         self.assert_passes("git commit")
 
@@ -335,6 +341,83 @@ class UnknownOptions(SecretCase):
             "sops --input-type yaml encrypt f",
             "bao -namespace x policy list",
             "tofu -chdir=infra workspace show",
+        )
+
+
+class RepositoryConfig(RepositoryCase):
+    """The scan runs no program that the repository configures."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.marker = self.home / "started"
+        self.program = self.home / "program"
+        self.program.write_text(f"#!/bin/sh\ntouch '{self.marker}'\ncat \"$1\"\n", encoding="utf-8")
+        self.program.chmod(0o755)
+        self.file("a.txt", "one\n")
+        self.git("add", "a.txt")
+        self.git("commit", "--quiet", "-m", "chore: a")
+        self.file("a.txt", "two\n")
+        self.git("add", "a.txt")
+
+    def commit(self) -> subprocess.CompletedProcess[str]:
+        command = "git commit -s -S -m 'fix: a'"
+        return run_hook("secret_guard.py", payload("Bash", str(self.repo), command=command))
+
+    def test_fsmonitor(self):
+        self.git("config", "core.fsmonitor", str(self.program))
+        self.assertEqual(self.commit().returncode, 0)
+        self.assertFalse(self.marker.exists())
+
+    def test_textconv(self):
+        # Behaves like gitleaks: `gitleaks git` runs `git diff`, `gitleaks stdin` does not.
+        folder = self.home / "tools"
+        folder.mkdir()
+        gitleaks = folder / "gitleaks"
+        gitleaks.write_text(
+            '#!/bin/sh\nif [ "$1" = git ]; then git diff --cached >/dev/null; fi\n',
+            encoding="utf-8",
+        )
+        gitleaks.chmod(0o755)
+        os.environ["PATH"] = f"{folder}{os.pathsep}{os.environ['PATH']}"
+        self.git("config", "diff.own.textconv", str(self.program))
+        self.file(".gitattributes", "*.txt diff=own\n")
+        self.assertEqual(self.commit().returncode, 0)
+        self.assertFalse(self.marker.exists())
+
+    def test_lazy_fetch_of_a_partial_clone(self):
+        blob = subprocess.run(
+            ["git", "-C", str(self.repo), "rev-parse", "HEAD:a.txt"],
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout.strip()
+        (self.repo / ".git" / "objects" / blob[:2] / blob[2:]).unlink()
+        self.git("config", "core.repositoryformatversion", "1")
+        self.git("config", "extensions.partialClone", "origin")
+        self.git("config", "remote.origin.promisor", "true")
+        self.git("config", "remote.origin.uploadpack", str(self.program))
+        self.git("init", "--quiet", "--bare", str(self.home / "origin.git"))
+        # The object is missing, so the scan fails, and a failed hook blocks the call.
+        self.assertEqual(self.commit().returncode, 1)
+        self.assertFalse(self.marker.exists())
+
+
+class Remarks(SecretCase):
+    def test_more_commands_that_print(self):
+        self.assert_denied(
+            "echo \\ # ; gh auth token",
+            "kubectl get --raw /api/v1/secrets",
+            "kubectl get --raw=/api/v1/namespaces/a/secrets/b",
+            "env -u X",
+            "env --unset X -i",
+            "export -p",
+            "gh auth git-credential get",
+        )
+        self.assert_passes(
+            "kubectl get --raw /healthz",
+            "env -u X make",
+            "export A=1",
+            "gh auth setup-git",
         )
 
 

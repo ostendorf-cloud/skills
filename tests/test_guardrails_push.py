@@ -202,6 +202,18 @@ class HiddenShapes(PushCase):
         self.assert_denied("cd $X && git push", "`cd <path>`")
 
 
+class Remarks(PushCase):
+    def test_options_that_name_a_program(self):
+        for option in ("--receive-pack=x", "--exec=x", "--receive-pack x", "--exec x", "--rece=x"):
+            with self.subTest(option=option):
+                self.assert_denied(f"git push {option} origin feat/x", "is denied")
+        self.assert_passes("git push --recurse-submodules=check origin feat/x")
+
+    def test_an_escaped_character_starts_no_comment(self):
+        self.assert_denied("echo \\ # ; git push --force origin main", "is denied")
+        self.assert_passes("echo \\# git push origin main", "ls # ; git push origin main")
+
+
 class Parser(unittest.TestCase):
     def test_commands_heredocs_and_redirections(self):
         parsed = _command.parse("cat <<-A >out\n\tit's\n\tA\nls && wc -l <in")

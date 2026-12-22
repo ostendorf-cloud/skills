@@ -8,6 +8,7 @@ the call is then blocked.
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 from collections.abc import Callable
@@ -59,11 +60,18 @@ def answer(name: str, verdict: Verdict) -> str:
     return json.dumps(output) if output else ""
 
 
+# The hooks only read a repository: they run no program that it configures and fetch nothing.
+SAFE_CONFIG = ("-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null")
+# GIT_ALLOW_PROTOCOL also holds for a git that does not know GIT_NO_LAZY_FETCH.
+SAFE_ENVIRONMENT = {"GIT_NO_LAZY_FETCH": "1", "GIT_ALLOW_PROTOCOL": "none"}
+
+
 def git_output(directory: str, *args: str) -> str | None:
     """Returns what a git command prints, or None when it fails."""
     try:
         result = subprocess.run(
-            ["git", "-C", directory, *args],
+            ["git", "-C", directory, *SAFE_CONFIG, *args],
+            env={**os.environ, **SAFE_ENVIRONMENT},
             capture_output=True,
             text=True,
             errors="replace",

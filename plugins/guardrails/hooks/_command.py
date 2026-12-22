@@ -141,7 +141,8 @@ def lift_heredocs(text: str, bodies: list[str]) -> str:
                 frame[1] = int(str(frame[1])) - 1
             elif len(stack) > 1:
                 stack.pop()
-        elif char == "#" and (index == 0 or text[index - 1] in " \t\n;&|("):
+        # An escaped space is part of a word, so the `#` after it starts no comment.
+        elif char == "#" and (not out or out[-1] in (" ", "\t", "\n", ";", "&", "|", "(", "$(")):
             end = text.find("\n", index)
             index = len(text) if end < 0 else end
             continue

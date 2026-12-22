@@ -25,6 +25,9 @@ DENIED = {
     "--mirror": "--mir",
     "--no-verify": "--no-veri",
     "--force": "--forc",
+    # Both name a program for git to run.
+    "--receive-pack": "--rece",
+    "--exec": "--e",
 }
 VALUE_OPTIONS = ("-o", "--push-option", "--repo", "--receive-pack", "--exec")
 ALWAYS_DEFAULT = ("main", "master")
@@ -112,6 +115,8 @@ def target_problems(git: _command.Git, path: str) -> list[str]:
             problems.append(
                 f"{option} is denied. On a feature branch use `git push --force-with-lease`."
             )
+        elif option in ("--receive-pack", "--exec"):
+            problems.append(f"{option} is denied, because it names a program to run. Leave it out.")
         elif option:
             problems.append(f"{option} is denied. Push one branch: `git push origin HEAD`.")
     # The shell expands braces into several words. `@{…}` is a name of git.
