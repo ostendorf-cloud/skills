@@ -38,6 +38,7 @@
     "./skills/ops/service-operations",
     "./skills/ops/metrics",
     "./skills/ops/alerts",
+    "./skills/ops/dashboards",
     "./skills/ops/releases",
     "./skills/ops/release-candidate",
     "./skills/repo/dependency-updates",
