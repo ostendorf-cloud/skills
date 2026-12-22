@@ -21,7 +21,8 @@ license: Apache-2.0
 - Where the provider allows only one, it lies at the path of the one who rotates it. The others get `read` on that path. Never a copy.
 - Fields say what they hold: `token`, `username` and `password`. Never `value`, `key` or `secret` alone.
 - What describes a secret is custom metadata, not a field: `owner`, `rotation`, `permissions`, `account_id`.
-- Mounts, policies and logins are code. Values are written by a person or by a tool that created them, never committed.
+- Mounts, policies and logins are code, values never committed.
+- By hand only what a third party issues. Generate the rest in code: skill `opentofu`.
 
 ## Policies and logins
 

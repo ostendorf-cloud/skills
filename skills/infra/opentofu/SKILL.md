@@ -9,10 +9,10 @@ license: Apache-2.0
 
 ## Layout
 
-- One directory per root module, for example `github/`, `cloudflare/`, `hetzner/`. Each has its own state.
-- Every root module has `providers.tf`, `variables.tf` and `outputs.tf`, also when one is empty.
+- One directory and one state per root module, for example `github/`.
+- Every root module has `providers.tf`, `variables.tf` and `outputs.tf`, even when empty.
 - `providers.tf` holds the `terraform` block (`required_version`, `required_providers`, backend) and the provider blocks.
-- Resources live in files named by topic: `repository.tf`, `ruleset.tf`, `dns_record.tf`.
+- Resources live in files named by topic: `repository.tf`, `dns_record.tf`.
 - Commit `.terraform.lock.hcl`.
 - An `import` block that only adopts a resource lives in `IMPORT.tf` of its module. Delete it once applied.
 
@@ -23,22 +23,23 @@ license: Apache-2.0
 - Every variable and output has a `description` and a `type`.
 - Many alike resources come from one `for_each` over a map, never from `count`.
 - Tools and states share values only through the secret store: `references/values.md`.
-- A secret is a variable with `sensitive = true`, fed from the environment or the secret store.
+- Generate a secret that no third party issues, and write it to the secret store: `references/generated-secrets.md`.
+- Any other secret is a `sensitive` variable, fed from the environment or the secret store.
 
 ## Who does what
 
-- An agent writes code and runs `tofu fmt`, `tofu init -backend=false`, `tofu validate` and `tflint`.
-- It runs `tofu plan` with credentials in its environment, else asks the user for the plan.
+- An agent runs `tofu fmt`, `tofu init -backend=false`, `tofu validate` and `tflint`.
+- It runs `tofu plan` when its environment has credentials, else asks the user.
 - Only the user runs `tofu apply`.
 
 ## Never
 
 - `main.tf`, `versions.tf`.
 - `terraform_remote_state`.
-- `tofu apply`, `tofu destroy`, `tofu state rm`, `tofu import` without the user asking for that command.
-- A state file, a plan file or a `.tfvars` file with a secret in the repository.
-- A secret as a literal.
-- A setting changed by hand in a web console or with a CLI that a resource can hold.
+- `tofu apply`, `tofu destroy`, `tofu state rm`, `tofu import` unless the user asks for it.
+- A state, plan or `.tfvars` file with a secret in the repository.
+- A secret as a literal, or in a state without encryption and limited access.
+- A setting changed by hand that a resource can hold.
 - `-target` as a habit. `-auto-approve`.
 
 ## Check
