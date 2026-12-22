@@ -14,12 +14,12 @@ license: Apache-2.0
 - Every job has `timeout-minutes`.
 - Checkout uses `persist-credentials: false`.
 - Tools come from `mise.toml` through the mise action.
-- One job per check, written out and named like the check. It runs `task check:<name>` and nothing else. Exception: the dependency review of the skill `code-scanning`.
-- A first job computes the affected checks. A check job has an `if` on its result.
+- One written-out job per check, named like the check. It runs only `task check:<name>`. Exception: the dependency review of the skill `code-scanning`.
+- A first job computes the affected checks. A check job runs when that job lists the check or did not succeed: its `if` starts with `!cancelled() &&`.
 - Every check job is a required status of the default branch, set in infrastructure code. A new check comes with that change.
-- A value from an event, such as a title or a branch name, reaches a script through `env`, never through `${{ }}` inside `run`.
-- A value several repositories share is an organization variable or secret. Other values are set on the repository.
-- Every variable and secret a workflow reads is listed in a comment at the top and in the Reference: name, kind, content, where set.
+- An event value, such as a title or branch name, reaches a script through `env`, never through `${{ }}` inside `run`.
+- A variable or secret several repositories share is set on the organization, any other on the repository.
+- A comment at the top and the Reference list every variable and secret a workflow reads: name, kind, content, where set.
 
 ## Never
 

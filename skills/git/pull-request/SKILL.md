@@ -25,7 +25,7 @@ license: Apache-2.0
 
 ## Merge
 
-- Only when every required check is green and no finding is open.
+- Only when no finding is open and every required check is green, or skipped because the affected-checks job succeeded without listing it.
 - Squash. Pass subject and body yourself. The body ends with the `Signed-off-by:` of the user.
 - Pin the merge to the reviewed head commit.
 - Delete the branch.
@@ -33,10 +33,10 @@ license: Apache-2.0
 ## Never
 
 - Push to the default branch.
-- Merge the base into a branch ("Merge branch 'main' into ...").
+- Merge the base into a branch.
 - Force push with plain `--force`, or force push the default branch.
 - Merge your own pull request without the fresh review.
-- Merge with a red, pending or skipped required check.
+- Merge with a red, pending or otherwise skipped required check.
 - A pull request that mixes a feature with unrelated clean-up.
 - An AI attribution line in title, description or merge commit.
 - Rerun a failed check until it passes. Find the cause.
