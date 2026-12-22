@@ -19,6 +19,7 @@
     "./skills/repo/repo-files",
     "./skills/repo/agents-md",
     "./skills/repo/concept",
+    "./skills/repo/compatibility",
     "./skills/git/commit",
     "./skills/git/pull-request",
     "./skills/bash/bash",
