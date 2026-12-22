@@ -22,7 +22,7 @@
 
 ## ✨ What it is
 
-skills is a collection of 41 skills in 12 groups. A skill is a Markdown file with the rules for one topic, such as commits, Go tests, Helm charts or Postgres. A coding agent reads the name and description of every installed skill and loads the body of a skill when a task or a file matches it.
+skills is a collection of 52 skills in 12 groups. A skill is a Markdown file with the rules for one topic, such as commits, Go tests, Helm charts or Postgres. A coding agent reads the name and description of every installed skill and loads the body of a skill when a task or a file matches it.
 
 ## 💡 Why use it
 

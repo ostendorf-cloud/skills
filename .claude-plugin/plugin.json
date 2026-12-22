@@ -8,6 +8,7 @@
   "license": "Apache-2.0",
   "skills": [
     "./skills/meta/write-skill",
+    "./skills/work/ask-user",
     "./skills/work/grill-me",
     "./skills/work/orchestrator",
     "./skills/work/windkraft",
