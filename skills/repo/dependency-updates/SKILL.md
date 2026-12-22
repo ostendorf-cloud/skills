@@ -12,6 +12,7 @@ license: Apache-2.0
 - The shared preset is `renovate/default.json` in the repository that ships these skills. Extend it as `github><owner>/<repo>//renovate/default`, without a ref.
 - Every repository extends only this preset. A preset in another repository or at a ref that does not exist is wrong: replace it.
 - Only its own managers and rules are added locally.
+- The preset shortens package names in subjects to `owner/name`. Too long: set `commitMessageTopic` locally.
 - Patch and minor updates are grouped.
 - Patch, minor, digest and pin updates merge by themselves once the required checks pass.
 - Major updates and updates with failing checks stay open in the dependency dashboard.
