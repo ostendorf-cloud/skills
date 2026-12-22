@@ -31,6 +31,7 @@ tasks:
       - check:spelling
       - check:wording
       - check:lint
+      - check:typecheck
       - check:test
       - check:commit-signatures
       - check:commit-signoff
@@ -234,6 +235,11 @@ tasks:
     cmds:
       - ruff check .
       - ruff format --check .
+
+  check:typecheck:
+    desc: Strict type check of the Python code
+    cmds:
+      - mypy
 
   check:test:
     desc: Unit tests of the hooks and the checks
