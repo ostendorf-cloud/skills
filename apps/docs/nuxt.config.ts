@@ -20,8 +20,10 @@ export default defineNuxtConfig({
   devtools: { enabled: false },
   telemetry: false,
 
-  // The preview picture of a page is 1200 by 630 pixels, the size that link previews ask for.
-  ogImage: { defaults: { width: 1200, height: 630 } },
+  // The preview picture of a page is 1200 by 630 pixels, the size that link previews ask for. The
+  // build has 120 s for each picture: the default of 15 s runs out when the build shares the CPU
+  // with the other checks.
+  ogImage: { defaults: { width: 1200, height: 630 }, security: { renderTimeout: 120_000 } },
 
   // The brand tokens, loaded after the layer.
   css: ['~/assets/css/main.css'],
