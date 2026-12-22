@@ -313,6 +313,31 @@ class Subcommands(SecretCase):
         )
 
 
+class UnknownOptions(SecretCase):
+    def test_the_value_of_any_option_hides_nothing(self):
+        self.assert_denied(
+            "bw --session abc get password x",
+            "gcloud --verbosity error secrets versions access latest",
+            "gcloud --impersonate-service-account a secrets versions access latest",
+            "gcloud secrets --verbosity error versions access latest",
+            "aws --ca-bundle f secretsmanager get-secret-value",
+            "aws --cli-read-timeout 5 secretsmanager get-secret-value",
+            "sops --input-type yaml decrypt f",
+            "gh --some-option x auth status --show-token",
+            "bao -non-interactive read secret/a",
+        )
+
+    def test_similar_commands_pass(self):
+        self.assert_passes(
+            "bw --session abc list folders",
+            "gcloud --verbosity error secrets list",
+            "aws --ca-bundle f secretsmanager list-secrets",
+            "sops --input-type yaml encrypt f",
+            "bao -namespace x policy list",
+            "tofu -chdir=infra workspace show",
+        )
+
+
 class Program(RepositoryCase):
     def test_deny_a_file_tool(self):
         result = run_hook(

@@ -37,32 +37,6 @@ PRINTS: dict[str, tuple[tuple[str, ...], ...]] = {
     "gcloud": (("secrets", "versions", "access"),),
     "az": (("keyvault", "secret", "show"),),
 }
-# Global options that take a value and may stand in front of the subcommand.
-VAULT_VALUES = ("-address", "-namespace", "-ns")
-GLOBAL_VALUES: dict[str, tuple[str, ...]] = {
-    "bao": VAULT_VALUES,
-    "vault": VAULT_VALUES,
-    "aws": ("--profile", "--region", "--output", "--endpoint-url", "--query", "--color"),
-    "gcloud": ("--project", "--account", "--configuration", "--format"),
-    "az": ("--subscription", "--output", "-o", "--query"),
-    "op": ("--account", "--config", "--format", "--session"),
-    "bws": (
-        "-t",
-        "--access-token",
-        "-o",
-        "--output",
-        "-c",
-        "--color",
-        "-u",
-        "--server-url",
-        "-f",
-        "--config-file",
-        "-p",
-        "--profile",
-    ),
-    "gh": ("-R", "--repo"),
-    "sops": ("--config",),
-}
 KUBECTL_VALUES = (
     "-n",
     "--namespace",
@@ -143,22 +117,24 @@ def secret_path(path: str, cwd: str) -> bool:
     return False
 
 
-def subcommand_words(program: str, args: list[str]) -> list[str]:
-    """Returns the words from the subcommand on, without options and their values."""
-    words: list[str] = []
-    skip = False
+def runs(args: list[str], wanted: tuple[str, ...]) -> bool:
+    """True when the subcommand of `args` starts with the wanted words.
+
+    No list says which options take a value, so the word after an option without `=` is read
+    both ways: as its value and as a word of the subcommand.
+    """
+    matched = {0}
+    optional = False
     for word in args:
-        if skip:
-            skip = False
-        elif word.startswith("-"):
-            skip = not words and word in GLOBAL_VALUES.get(program, ())
-        else:
-            words.append(word)
-    return words
-
-
-def starts_with(words: list[str], wanted: tuple[str, ...]) -> bool:
-    return tuple(words[: len(wanted)]) == wanted
+        if word.startswith("-"):
+            optional = "=" not in word
+            continue
+        advanced = {count + 1 for count in matched if wanted[count] == word}
+        matched = advanced | matched if optional else advanced
+        if len(wanted) in matched:
+            return True
+        optional = False
+    return False
 
 
 def kubectl_prints(args: list[str]) -> bool:
@@ -192,25 +168,21 @@ def kubectl_prints(args: list[str]) -> bool:
 def prints_secret(command: _command.Command) -> str | None:
     """Returns why a command prints a secret, with the way that works."""
     program, args = command.program, command.words[1:]
-    plain = subcommand_words(program, args)
+    plain = [word for word in args if not word.startswith("-")]
     printed = f"`{program}` prints a secret here, which is denied."
     hand = "Pass the secret to the program that needs it without printing it, or ask the person."
     if program == "kubectl" and kubectl_prints(args):
         return f"{printed} `kubectl get secret -o name` lists the secrets."
-    if any(starts_with(plain, wanted) for wanted in PRINTS.get(program, ())):
+    if any(runs(args, wanted) for wanted in PRINTS.get(program, ())):
         return f"{printed} {hand}"
     flags = (
         (
             program == "gh"
-            and starts_with(plain, ("auth", "status"))
+            and runs(args, ("auth", "status"))
             and bool({"--show-token", "-t"} & set(args))
         )
         or (program == "sops" and bool({"-d", "--decrypt"} & set(args)))
-        or (
-            program == "security"
-            and starts_with(plain, ("find-generic-password",))
-            and "-w" in args
-        )
+        or (program == "security" and runs(args, ("find-generic-password",)) and "-w" in args)
     )
     if flags:
         return f"{printed} {hand}"
