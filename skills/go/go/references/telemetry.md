@@ -27,27 +27,10 @@ As of 2026-12-22, from the [documentation](https://opentelemetry.io/docs/languag
 
 ## HTTP
 
-- `otelhttp` is the outermost middleware.
-- A middleware directly around the mux adds `http.route` to the `Labeler` of `otelhttp`, after the call and without the method:
-
-```go
-func route(mux *http.ServeMux) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		defer func() {
-			if r.Pattern == "" {
-				return
-			}
-			path := r.Pattern[strings.Index(r.Pattern, "/"):]
-			if l, ok := otelhttp.LabelerFromContext(r.Context()); ok {
-				l.Add(attribute.String("http.route", path))
-			}
-		}()
-		mux.ServeHTTP(w, r)
-	})
-}
-```
-
-- A request that a middleware rejects before the mux has no `http.route`.
+- `otelhttp` v0.73.0 or later.
+- `otelhttp.NewHandler(…, otelhttp.WithRouteTracking())` is the outermost middleware.
+- `otelhttp.RouteMiddleware(mux)` is directly around the mux. It records `http.route`, also when a middleware between the two copies the request. Without the option it does nothing.
+- A 404, a 405 and a request that a middleware rejects before the mux have no `http.route`.
 - `otelhttp` also adds `url.scheme`, `network.protocol.name` and `network.protocol.version`.
 
 ## Logs

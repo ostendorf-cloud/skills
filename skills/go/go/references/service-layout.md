@@ -19,7 +19,7 @@
 
 ## `internal/telemetry`
 
-- Sets up metrics, the log handler and the shutdown of both: `telemetry.md`.
+- Sets up metrics and the log handler, and returns the shutdown function of the provider: `telemetry.md`.
 
 ## `internal/api/gen`
 
