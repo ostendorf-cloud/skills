@@ -1,11 +1,18 @@
 {
-  "skills": 52,
+  "skills": 55,
   "groups": [
     {
       "name": "api",
       "count": 1,
       "skills": [
         "http-api"
+      ]
+    },
+    {
+      "name": "bash",
+      "count": 1,
+      "skills": [
+        "bash"
       ]
     },
     {
@@ -73,6 +80,14 @@
         "release-candidate",
         "releases",
         "service-operations"
+      ]
+    },
+    {
+      "name": "python",
+      "count": 2,
+      "skills": [
+        "python",
+        "python-package"
       ]
     },
     {
