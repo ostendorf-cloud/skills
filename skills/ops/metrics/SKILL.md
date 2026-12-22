@@ -10,16 +10,16 @@ Which metrics a service exposes and what never goes into a label: `service-opera
 
 ## Names
 
-- An instrument is `<application>.<what>`, with a unit and a description. The prefix is one word. A shared metric keeps its OpenTelemetry name: `http.server.request.duration`.
+- An instrument is `<application>.<what>`, with a description and, except `_info`, a unit. The prefix is one word. A shared metric keeps its OpenTelemetry name: `http.server.request.duration`.
 - One quantity and one unit per metric.
-- Base units, plural, as suffix: `seconds`, `bytes`. A percentage is a `ratio` from 0 to 1.
+- Exported names use plural base units: `seconds`, `bytes`. A percentage is a `ratio` from 0 to 1.
 - The translation adds unit and `_total`. Never write them into the instrument: `references/opentelemetry.md`.
-- Export the time of an event as `_timestamp_seconds`, not the time since it.
+- Export an event's time as `_timestamp_seconds`, not the time since it.
 - Version data: a gauge with value 1 and suffix `_info`.
 
 ## Labels
 
-- A dimension is a label, not a part of the name.
+- A dimension is a label, not part of the name.
 - Split a metric whose sum and average over all labels mean nothing.
 - Set every series known at start to 0.
 - Cardinality: label combinations of one metric on one target, without `le`.
