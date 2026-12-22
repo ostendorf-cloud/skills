@@ -19,9 +19,10 @@ license: Apache-2.0
 
 ## Migrations
 
-- Numbered SQL files, forward only (example: `goose`).
+- Numbered SQL files (example: `goose`), each with an up and a down section. Down restores the schema and keeps the data.
 - A merged migration is never edited. Fix forward with a new one.
-- A migration works with the previous version of the program: add first, remove in a later release.
+- A migration works with the previous version of the program.
+- A change that would lose data, such as a dropped or renamed column, takes two releases: `references/expand-contract.md`.
 - Long locks are avoided: create an index `CONCURRENTLY`, add a constraint `NOT VALID` and validate after.
 
 ## Queries
@@ -37,10 +38,11 @@ license: Apache-2.0
 - `SELECT *`.
 - SQL built by string concatenation.
 - `timestamp` without time zone, `serial`, an enum type.
-- A down migration.
+- A migration without a down section, or one that was not run.
 - A query inside a loop when one query does it.
 
 ## Check
 
 - Generating the query code again changes no file.
 - Migrations apply to an empty database and to the schema of the last release.
+- A test with rows in the tables runs each new migration up, down and up, and compares schema and data.
