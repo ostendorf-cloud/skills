@@ -1,26 +1,26 @@
 ---
 name: openbao
-description: "Rules for the secret store OpenBao: how secret engines are named and mounted, what a secret holds, policies, logins. Use when adding a mount, a secret path, a policy or a login, or when code reads a secret."
+description: "Rules for the secret store OpenBao: how mounts and paths are named, what a secret holds, policies, logins. Use when adding a mount, a secret path, a policy or a login, or when code reads a secret."
 paths: "**/openbao/**, **/*.hcl"
 license: Apache-2.0
 ---
 
 # openbao
 
-## Mounts
+## Mounts and paths
 
-- A secret engine is mounted at `<domain>/<topic>`, for example `hetzner.cloud/api-tokens`, `github.com/apps`, `example.org/ips`.
-- The domain is the registrable domain of the service the secret belongs to, in lower case.
-- Things of the own infrastructure use the own infrastructure domain. Things of an own product use the domain of the product.
-- The topic is a plural noun in kebab-case: `api-tokens`, `apps`, `certificates`, `ips`, `runners`.
-- One engine per topic. Static values use KV version 2.
-- A shared value that is not secret lies there too, for example an address.
+- Every secret lies at `<where it is valid>/<kind>/<account there>/<who uses it>`, for example `hetzner.cloud/api-tokens/admin@example.com/nas.example.com`. Read `references/naming.md` before naming one.
+- The first two parts are the mount, the rest is the path.
+- The kind is a plural noun in kebab-case, the word of the provider. Never a collective word: `logins`, `secrets`, `credentials`, `tokens`.
+- Static values use KV version 2.
+- A shared value that is not secret follows the same schema.
 
 ## Secrets
 
-- The path inside a mount names the one who uses the secret or the thing it belongs to: `hetzner.cloud/api-tokens/infrastructure`, `example.org/runners/<host>`.
-- One secret is one credential. Its keys are snake_case and named in the documentation.
-- A secret carries custom metadata `owner` and `rotation`.
+- One secret is one credential, and every user has its own.
+- Where the provider allows only one, it lies at the path of the one who rotates it. The others get `read` on that path. Never a copy.
+- Fields say what they hold: `token`, `username` and `password`. Never `value`, `key` or `secret` alone.
+- What describes a secret is custom metadata, not a field: `owner`, `rotation`, `permissions`, `account_id`.
 - Mounts, policies and logins are code. Values are written by a person or by a tool that created them, never committed.
 
 ## Policies and logins
@@ -33,11 +33,10 @@ license: Apache-2.0
 ## Never
 
 - A mount named `secret`, `kv` or after a team.
-- A secret in a path of another service's domain.
 - A value in a variable default, a log line or a plan output.
 - A policy with `path "*"` outside the one admin policy.
 
 ## Check
 
-- Every mount in code matches `<domain>/<topic>`.
+- Every mount in code passes the precondition in `references/mount-check.md`.
 - Every reader has exactly one policy, and every policy has a reader.
