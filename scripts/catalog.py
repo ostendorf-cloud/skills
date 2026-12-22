@@ -24,7 +24,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from checks import frontmatter, skill_files  # noqa: E402
+from checks import frontmatter, skill_files
 
 ROOT = Path(__file__).resolve().parent.parent
 

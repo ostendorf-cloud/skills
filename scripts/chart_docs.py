@@ -92,7 +92,8 @@ def compare(expected: Sequence[Row], found: Sequence[Row], name: str) -> list[st
 def schema_findings(schema: dict[str, object], rows: Sequence[Row]) -> list[str]:
     """Findings when the schema names other keys than values.yaml."""
     properties = schema.get("properties")
-    assert isinstance(properties, dict)
+    if not isinstance(properties, dict):
+        return ["values.schema.json: properties is not an object"]
     want_top = {key.split(".", 1)[0] for key, _, _ in rows if not key.startswith("<component>.")}
     want_top |= set(COMPONENTS)
     findings = []
@@ -101,7 +102,9 @@ def schema_findings(schema: dict[str, object], rows: Sequence[Row]) -> list[str]
         findings.append(f"values.schema.json: the key {key} is only in {side}")
     for component in COMPONENTS:
         sub = properties.get(component)
-        assert isinstance(sub, dict)
+        if not isinstance(sub, dict):
+            findings.append(f"values.schema.json: the entry of {component} is not an object")
+            continue
         have = set(sub.get("properties", {}))
         want = {key.split(".", 1)[1] for key, _, _ in rows if key.startswith(component + ".")}
         for key in sorted(want ^ have):
@@ -112,7 +115,7 @@ def schema_findings(schema: dict[str, object], rows: Sequence[Row]) -> list[str]
 
 def values_table() -> str:
     """The README that helm-docs writes for the chart, without writing it."""
-    result = subprocess.run(  # noqa: S603
+    result = subprocess.run(
         ["helm-docs", "--chart-search-root", "charts", "--log-level", "error", "--dry-run"],
         cwd=ROOT,
         check=True,

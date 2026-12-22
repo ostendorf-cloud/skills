@@ -200,9 +200,9 @@ Fetch = Callable[[str], tuple[int, dict[str, str], bytes]]
 
 
 def fetch(url: str) -> tuple[int, dict[str, str], bytes]:
-    request = urllib.request.Request(url, headers={"Accept-Encoding": "identity"})  # noqa: S310
+    request = urllib.request.Request(url, headers={"Accept-Encoding": "identity"})  # noqa: S310 - addresses of the own servers
     try:
-        with urllib.request.urlopen(request, timeout=10) as response:  # noqa: S310
+        with urllib.request.urlopen(request, timeout=10) as response:  # noqa: S310 - addresses of the own servers
             return response.status, dict(response.headers), response.read()
     except urllib.error.HTTPError as error:
         return error.code, dict(error.headers), error.read()
@@ -317,9 +317,7 @@ def start_site(
         "STATIC_SERVER_LOG_LEVEL": "warn",
         **{f"STATIC_SERVER_VAR_{key.upper()}": value for key, value in variables.items()},
     }
-    process = subprocess.Popen(  # noqa: S603
-        [sys.executable, str(SERVER)], env=env, stdout=subprocess.DEVNULL
-    )
+    process = subprocess.Popen([sys.executable, str(SERVER)], env=env, stdout=subprocess.DEVNULL)
     deadline = time.monotonic() + 15
     while time.monotonic() < deadline:
         try:
@@ -335,7 +333,7 @@ def front_server(port: int, routes: Mapping[str, int]) -> ThreadingHTTPServer:
     """Sends a path prefix to a backend, like an ingress. The longest prefix wins."""
 
     class Handler(BaseHTTPRequestHandler):
-        def do_GET(self) -> None:  # noqa: N802
+        def do_GET(self) -> None:
             prefix = max((p for p in routes if self.path.startswith(p)), key=len)
             url = f"http://127.0.0.1:{routes[prefix]}{self.path}"
             status, headers, body = fetch(url)
@@ -347,7 +345,7 @@ def front_server(port: int, routes: Mapping[str, int]) -> ThreadingHTTPServer:
             self.end_headers()
             self.wfile.write(body)
 
-        def log_message(self, format: str, *args: object) -> None:  # noqa: A002
+        def log_message(self, format: str, *args: object) -> None:  # noqa: A002 - the name of the base method
             return
 
     server = ThreadingHTTPServer(("127.0.0.1", port), Handler)

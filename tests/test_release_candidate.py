@@ -7,21 +7,21 @@ import io
 import json
 import sys
 import unittest
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
-import release_candidate  # noqa: E402
+import release_candidate  # noqa: E402 - after the path above
 
 TAG = "candidate-0123456789ab"
-TOKEN = "s3cret-token-value"
+TOKEN = "s3cret-token-value"  # noqa: S105 - made up, the tests look for it
 ENV = {
     "RELEASE_TAG": TAG,
     "REPO_OWNER": "Owner",
     "CANDIDATE_NAMESPACE": "test-ns",
-    "KUBECONFIG": "/tmp/kubeconfig",
+    "KUBECONFIG": "/tmp/kubeconfig",  # noqa: S108 - never opened
 }
 
 
@@ -121,7 +121,13 @@ class Settings(unittest.TestCase):
 
 
 class Run(unittest.TestCase):
-    def go(self, run: Fake, token: str = "", pages=no_pages, diagnose=None) -> list[str]:
+    def go(
+        self,
+        run: Fake,
+        token: str = "",
+        pages: Callable[[str], list[str]] = no_pages,
+        diagnose: Diagnoses | None = None,
+    ) -> list[str]:
         return release_candidate.candidate(
             run, "test-ns", TAG, "Owner", token, pages, diagnose or Diagnoses()
         )

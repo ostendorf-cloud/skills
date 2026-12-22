@@ -7,7 +7,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 
-import catalog  # noqa: E402
+import catalog
 
 # The folder name is the URL path of the pages and stays as published.
 FOLDER = catalog.FOLDER

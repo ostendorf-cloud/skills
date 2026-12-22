@@ -92,7 +92,7 @@ IMAGE_STEPS = ("image-platform", "image-manifest")
 Runner = Callable[[Sequence[str], Mapping[str, str] | None, str | None], str]
 
 
-class Missing(Exception):
+class MissingError(Exception):
     """A lookup found nothing."""
 
 
@@ -201,7 +201,7 @@ def manifest_command(reference: str, version: str, digests: Sequence[str]) -> li
 def digest_from_metadata(text: str) -> str:
     """Reads the digest of the pushed image from the metadata file of buildx."""
     digest = json.loads(text).get("containerimage.digest", "")
-    if not DIGEST_PATTERN.fullmatch(digest):
+    if not isinstance(digest, str) or not DIGEST_PATTERN.fullmatch(digest):
         raise ValueError("the build metadata has no image digest")
     return digest
 
@@ -224,7 +224,7 @@ def lookup(
     package_exists_check: Callable[[], bool] | None = None,
     env: Mapping[str, str] | None = None,
 ) -> str:
-    """Runs a lookup. Only "not found" raises Missing. Any other error stops the run.
+    """Runs a lookup. Only "not found" raises MissingError. Any other error stops the run.
 
     The registry answers "denied" for a package that does not exist yet. That counts as absent
     only when the GitHub API confirms that the package does not exist. A denied answer for a
@@ -236,9 +236,9 @@ def lookup(
     except subprocess.CalledProcessError as error:
         output = error.output or ""
         if NOT_FOUND.search(output):
-            raise Missing from error
+            raise MissingError from error
         if DENIED.search(output) and package_exists_check and not package_exists_check():
-            raise Missing from error
+            raise MissingError from error
         raise
 
 
@@ -252,7 +252,7 @@ def published_digest(run: Runner, owner: str, image: str, version: str) -> str |
             [*command, "--format", "{{.Manifest.Digest}}"],
             lambda: package_exists(run, owner, image),
         )
-    except Missing:
+    except MissingError:
         print(f"release: {reference}:{version} is not in the registry yet", file=sys.stderr)
         return None
     found = DIGEST_PATTERN.findall(output)
@@ -409,7 +409,7 @@ def release_chart(
                     run, pull, lambda: package_exists(run, owner, f"charts/{CHART_NAME}"), env
                 )
                 break
-            except Missing:
+            except MissingError:
                 pass
         try:
             output = run(
@@ -446,7 +446,7 @@ def candidate_tag(run: Runner, output_file: str | None) -> str:
         raise ValueError("HEAD is not the head of origin/main")
     tag = f"candidate-{head[:12]}"
     if output_file:
-        with open(output_file, "a", encoding="utf-8") as handle:
+        with Path(output_file).open("a", encoding="utf-8") as handle:
             handle.write(f"tag={tag}\n")
     print(tag)
     return tag
@@ -463,7 +463,7 @@ def subprocess_runner(
 ) -> str:
     """Runs a command, lets its output through and returns it. A failure keeps the output."""
     merged = {**os.environ, **(env or {})}
-    result = subprocess.run(  # noqa: S603
+    result = subprocess.run(
         list(command),
         check=False,
         env=merged,

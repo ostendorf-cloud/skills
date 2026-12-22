@@ -51,8 +51,21 @@ TEXT_SUFFIXES = (
 )
 LINE_SUFFIXES = (".txt", ".md")
 VOID_ELEMENTS = frozenset(
-    ("area", "base", "br", "col", "embed", "hr", "img", "input")
-    + ("link", "meta", "source", "track", "wbr")
+    (
+        "area",
+        "base",
+        "br",
+        "col",
+        "embed",
+        "hr",
+        "img",
+        "input",
+        "link",
+        "meta",
+        "source",
+        "track",
+        "wbr",
+    )
 )
 SLASHES = ("/", "\\u002F", "\\/")
 
@@ -225,20 +238,22 @@ def handler(site: Site, base: str) -> type[BaseHTTPRequestHandler]:
         def respond(self, send_body: bool) -> None:
             path = urlsplit(self.path).path
             if path == "/healthz":
-                return self.send_answer(200, "text/plain", b"ok", send_body)
+                self.send_answer(200, "text/plain", b"ok", send_body)
+                return
             if base and path != base and not path.startswith(base + "/"):
-                return self.not_found(send_body)
+                self.not_found(send_body)
+                return
             key = resolve(site, path[len(base) :] or "/index.html")
             if key is None:
-                return self.not_found(send_body)
+                self.not_found(send_body)
+                return
             kind, body = site[key]
             self.send_answer(200, kind, body, send_body)
 
         def not_found(self, send_body: bool) -> None:
             if "/404.html" in site:
-                return self.send_answer(
-                    404, "text/html; charset=utf-8", site["/404.html"][1], send_body
-                )
+                self.send_answer(404, "text/html; charset=utf-8", site["/404.html"][1], send_body)
+                return
             self.send_answer(404, "text/plain", b"not found", send_body)
 
         def send_answer(self, status: int, kind: str, body: bytes, send_body: bool) -> None:
@@ -249,13 +264,13 @@ def handler(site: Site, base: str) -> type[BaseHTTPRequestHandler]:
             if send_body:
                 self.wfile.write(body)
 
-        def do_GET(self) -> None:  # noqa: N802
+        def do_GET(self) -> None:
             self.respond(True)
 
-        def do_HEAD(self) -> None:  # noqa: N802
+        def do_HEAD(self) -> None:
             self.respond(False)
 
-        def log_message(self, format: str, *args: object) -> None:  # noqa: A002
+        def log_message(self, format: str, *args: object) -> None:  # noqa: A002 - the name of the base method
             return
 
     return Handler

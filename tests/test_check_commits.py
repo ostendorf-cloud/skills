@@ -10,7 +10,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
-import check_commits  # noqa: E402
+import check_commits  # noqa: E402 - after the path above
 
 IDENTITY = [
     "-c",
@@ -40,14 +40,14 @@ class Range(unittest.TestCase):
         git(root, "branch", "base")
         return root
 
-    def test_a_good_commit_has_no_problem(self):
+    def test_a_good_commit_has_no_problem(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = self.repository(directory)
             commit(root, "feat: add a thing\n\nSigned-off-by: Jane Doe <jane@example.com>")
             for rule in check_commits.RULES.values():
                 self.assertEqual(check_commits.check_range(root, "base", "HEAD", rule), [])
 
-    def test_a_bad_subject_is_named_with_its_hash(self):
+    def test_a_bad_subject_is_named_with_its_hash(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = self.repository(directory)
             commit(root, "add a thing\n\nSigned-off-by: Jane Doe <jane@example.com>")
@@ -61,7 +61,7 @@ class Range(unittest.TestCase):
         self.assertIn("Conventional Commit", subjects[0])
         self.assertEqual(signoff, [])
 
-    def test_a_commit_without_a_sign_off_fails_only_the_sign_off_rule(self):
+    def test_a_commit_without_a_sign_off_fails_only_the_sign_off_rule(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = self.repository(directory)
             commit(root, "feat: add a thing")
@@ -75,7 +75,7 @@ class Range(unittest.TestCase):
         self.assertIn("Signed-off-by", signoff[0])
         self.assertEqual(subjects, [])
 
-    def test_an_unknown_base_is_a_finding(self):
+    def test_an_unknown_base_is_a_finding(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = self.repository(directory)
             problems = check_commits.check_range(

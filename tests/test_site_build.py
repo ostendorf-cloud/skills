@@ -7,7 +7,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
-import site_build  # noqa: E402
+import site_build  # noqa: E402 - after the path above
 
 
 class ParseEnvironment(unittest.TestCase):

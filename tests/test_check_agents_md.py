@@ -12,7 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
-import check_agents_md  # noqa: E402
+import check_agents_md  # noqa: E402 - after the path above
 
 GOOD = {"AGENTS.md": "# x\n\nThe skills apply.\n", "CLAUDE.md": "@AGENTS.md\n"}
 
@@ -36,52 +36,52 @@ def run_main(files: dict[str, str], argv: list[str] | None = None) -> tuple[int,
 
 
 class Run(unittest.TestCase):
-    def test_both_files_correct_pass(self):
+    def test_both_files_correct_pass(self) -> None:
         code, out, _ = run_main(GOOD)
         self.assertEqual(code, 0)
         self.assertIn("in order", out)
 
-    def test_missing_agents_md(self):
+    def test_missing_agents_md(self) -> None:
         code, _, err = run_main({"CLAUDE.md": "@AGENTS.md\n"})
         self.assertEqual(code, 1)
         self.assertIn("AGENTS.md: missing at the root", err)
 
-    def test_missing_claude_md(self):
+    def test_missing_claude_md(self) -> None:
         code, _, err = run_main({"AGENTS.md": "# x\n"})
         self.assertEqual(code, 1)
         self.assertIn("CLAUDE.md: missing at the root", err)
 
-    def test_claude_md_with_a_second_line(self):
+    def test_claude_md_with_a_second_line(self) -> None:
         code, _, err = run_main({**GOOD, "CLAUDE.md": "@AGENTS.md\nmore\n"})
         self.assertEqual(code, 1)
         self.assertIn("CLAUDE.md: must be the single line @AGENTS.md", err)
 
-    def test_claude_md_without_final_newline(self):
+    def test_claude_md_without_final_newline(self) -> None:
         code, _, _ = run_main({**GOOD, "CLAUDE.md": "@AGENTS.md"})
         self.assertEqual(code, 1)
 
-    def test_nested_claude_md_without_agents_md(self):
+    def test_nested_claude_md_without_agents_md(self) -> None:
         code, _, err = run_main({**GOOD, "apps/web/CLAUDE.md": "@AGENTS.md\n"})
         self.assertEqual(code, 1)
         self.assertIn("apps/web/CLAUDE.md: no AGENTS.md in the same directory", err)
 
-    def test_nested_pair_passes(self):
+    def test_nested_pair_passes(self) -> None:
         files = {**GOOD, "apps/web/CLAUDE.md": "@AGENTS.md\n", "apps/web/AGENTS.md": "# web\n"}
         self.assertEqual(run_main(files)[0], 0)
 
-    def test_limit_is_400_words(self):
+    def test_limit_is_400_words(self) -> None:
         self.assertEqual(run_main({**GOOD, "AGENTS.md": words(400)})[0], 0)
         code, _, err = run_main({**GOOD, "AGENTS.md": words(401)})
         self.assertEqual(code, 1)
         self.assertIn("AGENTS.md: 401 words, max 400", err)
 
-    def test_nested_agents_md_is_checked_too(self):
+    def test_nested_agents_md_is_checked_too(self) -> None:
         files = {**GOOD, "apps/web/CLAUDE.md": "@AGENTS.md\n", "apps/web/AGENTS.md": words(401)}
         code, _, err = run_main(files)
         self.assertEqual(code, 1)
         self.assertIn("apps/web/AGENTS.md: 401 words", err)
 
-    def test_usage_error(self):
+    def test_usage_error(self) -> None:
         code, _, err = run_main(GOOD, argv=["--fix"])
         self.assertEqual(code, 2)
         self.assertIn("usage", err)

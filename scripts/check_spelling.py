@@ -90,8 +90,7 @@ OUR = tuple(
         *("ite", "ites", "al", "ally", "ist", "ists", "y", "hood", "hoods", "ary"),
     )
 )
-ISE_ENDINGS = ("e", "es", "ed", "ing", "ation", "ations")
-ISE_ENDINGS += ("er", "ers", "able", "ability")
+ISE_ENDINGS = ("e", "es", "ed", "ing", "ation", "ations", "er", "ers", "able", "ability")
 ISE = tuple((s, s) for s in ISE_ENDINGS)
 YSE = tuple((s, s) for s in ("e", "ed", "ing", "er", "ers"))
 LL = tuple((s, s) for s in ("ed", "ing", "er", "ers"))

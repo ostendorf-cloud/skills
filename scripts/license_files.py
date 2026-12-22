@@ -143,7 +143,7 @@ def listed_files(root: Path) -> list[str]:
         text=True,
         encoding="utf-8",
     )
-    return sorted(set(path for path in result.stdout.split("\0") if path))
+    return sorted({path for path in result.stdout.split("\0") if path})
 
 
 def covered_files(root: Path) -> list[str]:

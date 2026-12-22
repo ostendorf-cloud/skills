@@ -37,7 +37,7 @@ NAMESPACE = "skills"
 RELEASE = "site"
 DOCS = "localhost/skills-docs:local"
 LANDING = "localhost/skills-landing:local"
-K3S_IMAGE = "docker.io/rancher/k3s:v1.37.3-k3s1@sha256:80bfd663457d6bab8f12c97a6023bd681ceca2a3e9de8279e995665a33a2b956"  # noqa: E501
+K3S_IMAGE = "docker.io/rancher/k3s:v1.37.3-k3s1@sha256:80bfd663457d6bab8f12c97a6023bd681ceca2a3e9de8279e995665a33a2b956"  # noqa: E501 - an image reference with its digest
 # The namespace of the allowed client, and the namespace of a pod that the policy must refuse.
 CLIENT_NAMESPACE = "skills-client"
 OTHER_NAMESPACE = "skills-other"
@@ -162,7 +162,7 @@ def missing(expectations: Sequence[Expectation], answers: dict[Expectation, str]
 
 def run(command: Sequence[str], check: bool = True) -> str:
     print("+", " ".join(command), flush=True)
-    result = subprocess.run(  # noqa: S603
+    result = subprocess.run(
         list(command),
         cwd=ROOT,
         check=False,
@@ -252,8 +252,8 @@ def load_image(engine: str, image: str) -> None:
     load = [engine, "exec", "--interactive", CLUSTER, "ctr", "--namespace", "k8s.io",
             "images", "import", "-"]  # fmt: skip
     print("+", " ".join(save), "|", " ".join(load), flush=True)
-    with subprocess.Popen(save, cwd=ROOT, stdout=subprocess.PIPE) as saver:  # noqa: S603
-        loaded = subprocess.run(  # noqa: S603
+    with subprocess.Popen(save, cwd=ROOT, stdout=subprocess.PIPE) as saver:
+        loaded = subprocess.run(
             load, cwd=ROOT, check=False, stdin=saver.stdout, capture_output=True, text=True
         )
         if saver.stdout is not None:

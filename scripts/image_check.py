@@ -79,15 +79,25 @@ def image_findings(config: Mapping[str, object]) -> list[str]:
     if config.get("Entrypoint") != ["/static-server"]:
         findings.append(f"the entrypoint is {config.get('Entrypoint')!r}, want ['/static-server']")
     labels = config.get("Labels") or {}
-    assert isinstance(labels, dict)
+    if not isinstance(labels, dict):
+        return [*findings, "Labels is not an object"]
     findings += [f"the label {name} is missing" for name in REQUIRED_LABELS if not labels.get(name)]
     return findings
+
+
+def config_findings(inspect: Mapping[str, object]) -> list[str]:
+    """Findings in the `Config` of what `podman image inspect` shows."""
+    config = inspect.get("Config")
+    if not isinstance(config, dict):
+        return ["Config is not an object"]
+    return image_findings(config)
 
 
 def container_findings(inspect: Mapping[str, object], isolated: bool) -> list[str]:
     """Findings in the way a container was started. Dropped capabilities leave none in the sets."""
     host = inspect.get("HostConfig")
-    assert isinstance(host, dict)
+    if not isinstance(host, dict):
+        return ["HostConfig is not an object"]
     findings = []
     if host.get("ReadonlyRootfs") is not True:
         findings.append("the root file system is writable")
@@ -127,18 +137,17 @@ def header_findings(headers: Mapping[str, str]) -> list[str]:
 def run(command: Sequence[str], check: bool = True) -> subprocess.CompletedProcess[str]:
     """Runs a command in the repository and returns its output."""
     print("+", " ".join(command), flush=True)
-    result = subprocess.run(  # noqa: S603
-        list(command), cwd=ROOT, check=False, text=True, capture_output=True
-    )
+    result = subprocess.run(list(command), cwd=ROOT, check=False, text=True, capture_output=True)
     if check and result.returncode != 0:
         raise RuntimeError(f"{command[0]} failed ({result.returncode}): {result.stderr.strip()}")
     return result
 
 
 def inspect_json(engine: str, kind: str, name: str) -> dict[str, object]:
-    out = run([engine, kind, "inspect", name]).stdout
-    data = json.loads(out)
-    assert isinstance(data, list) and data
+    command = [engine, kind, "inspect", name]
+    data = json.loads(run(command).stdout)
+    if not isinstance(data, list) or not data or not isinstance(data[0], dict):
+        raise RuntimeError(f"{' '.join(command)} returned no list of objects")
     return data[0]
 
 
@@ -161,9 +170,9 @@ def wait_healthy(engine: str, container: str) -> None:
 
 
 def fetch(url: str, method: str = "GET") -> tuple[int, dict[str, str], str]:
-    request = urllib.request.Request(url, method=method)  # noqa: S310
+    request = urllib.request.Request(url, method=method)  # noqa: S310 - the loopback port of the own container
     try:
-        with urllib.request.urlopen(request, timeout=5) as response:  # noqa: S310
+        with urllib.request.urlopen(request, timeout=5) as response:  # noqa: S310 - the loopback port of the own container
             return response.status, dict(response.headers), response.read().decode()
     except urllib.error.HTTPError as error:
         return error.code, dict(error.headers), error.read().decode()
@@ -175,12 +184,13 @@ def published_address(engine: str, container: str) -> str:
 
 def stop_and_check_exit(engine: str, container: str) -> list[str]:
     run([engine, "stop", "--time", "15", container])
-    code = inspect_json(engine, "container", container)["State"]
-    assert isinstance(code, dict)
+    state = inspect_json(engine, "container", container).get("State")
+    if not isinstance(state, dict):
+        return [f"{container}: State is not an object"]
     return (
         []
-        if code.get("ExitCode") == 0
-        else [f"{container} exited with {code.get('ExitCode')} on SIGTERM"]
+        if state.get("ExitCode") == 0
+        else [f"{container} exited with {state.get('ExitCode')} on SIGTERM"]
     )
 
 
@@ -237,10 +247,8 @@ def check_published(engine: str, name: str, container: str) -> list[str]:
 
 def check_image(engine: str, name: str, image: str) -> list[str]:
     """Runs one image without network and then with a published port."""
-    findings = [
-        f"{name}: {finding}"
-        for finding in image_findings(inspect_json(engine, "image", image)["Config"])
-    ]  # type: ignore[arg-type]
+    inspect = inspect_json(engine, "image", image)
+    findings = [f"{name}: {finding}" for finding in config_findings(inspect)]
     shell = run(
         [engine, "run", "--rm", "--entrypoint", "/bin/sh", image, "-c", "true"], check=False
     )

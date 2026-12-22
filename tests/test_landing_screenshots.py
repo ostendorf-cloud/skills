@@ -6,7 +6,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
-import landing_screenshots  # noqa: E402
+import landing_screenshots  # noqa: E402 - after the path above
 
 
 class ServerEnvironment(unittest.TestCase):

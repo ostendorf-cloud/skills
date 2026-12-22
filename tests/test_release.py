@@ -18,7 +18,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
-import release  # noqa: E402
+import release  # noqa: E402 - after the path above
 
 DIGEST = "sha256:" + "a" * 64
 DIGEST2 = "sha256:" + "c" * 64
@@ -113,9 +113,11 @@ MATRIX_INCLUDE = re.compile(r"^\s+- \{(.*)\}\s*$")
 def expand_matrix(text: str, job: str) -> list[dict[str, str]]:
     """The combinations of the flow style `matrix:` block of a job, by the GitHub rules."""
     block = re.search(rf"^  {job}:\n(.*?)(?=^  \S|\Z)", text, re.M | re.S)
-    assert block, job
+    if not block:
+        raise AssertionError(f"the workflow has no job {job}")
     matrix = re.search(r"^ +matrix:\n((?:^ {8,}.*\n?)+)", block.group(1), re.M)
-    assert matrix, job
+    if not matrix:
+        raise AssertionError(f"the job {job} has no matrix")
     axes: dict[str, list[str]] = {}
     includes: list[dict[str, str]] = []
     for line in matrix.group(1).splitlines():
@@ -166,7 +168,7 @@ class Tags(unittest.TestCase):
             release.signer_identity("not a repository")
 
 
-def metadata_writer(recorder: Recorder, unsigned: bool = False):
+def metadata_writer(recorder: Recorder, unsigned: bool = False) -> release.Runner:
     """A runner that has no published version, writes the metadata of a build and, when
     `unsigned`, finds no signature."""
 

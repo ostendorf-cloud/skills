@@ -19,13 +19,22 @@ import sys
 import urllib.error
 import urllib.request
 from collections.abc import Callable, Mapping
+from pathlib import Path
 
 PAGE = 100
-Fetch = Callable[[str], list[dict]]
+Commit = dict[str, object]
+Fetch = Callable[[str], list[Commit]]
 
 
-def fetch_page(url: str, token: str) -> list[dict]:
-    request = urllib.request.Request(
+def commit_list(data: object) -> list[Commit]:
+    """The answer of the API, when it is a list of objects."""
+    if not isinstance(data, list) or not all(isinstance(entry, dict) for entry in data):
+        raise ValueError("the answer is not a list of objects")
+    return data
+
+
+def fetch_page(url: str, token: str) -> list[Commit]:
+    request = urllib.request.Request(  # noqa: S310 - api.github.com or the runner's GITHUB_API_URL
         url,
         headers={
             "Authorization": f"Bearer {token}",
@@ -33,13 +42,13 @@ def fetch_page(url: str, token: str) -> list[dict]:
             "X-GitHub-Api-Version": "2022-11-28",
         },
     )
-    with urllib.request.urlopen(request, timeout=30) as response:
-        return json.load(response)
+    with urllib.request.urlopen(request, timeout=30) as response:  # noqa: S310 - see above
+        return commit_list(json.load(response))
 
 
-def list_commits(api: str, repository: str, number: int, fetch: Fetch) -> list[dict]:
+def list_commits(api: str, repository: str, number: int, fetch: Fetch) -> list[Commit]:
     """Returns every commit of the pull request, page by page."""
-    commits: list[dict] = []
+    commits: list[Commit] = []
     page = 1
     while True:
         url = f"{api}/repos/{repository}/pulls/{number}/commits?per_page={PAGE}&page={page}"
@@ -50,15 +59,18 @@ def list_commits(api: str, repository: str, number: int, fetch: Fetch) -> list[d
         page += 1
 
 
-def unverified(commits: list[dict]) -> list[str]:
+def unverified(commits: list[Commit]) -> list[str]:
     """Returns one line per commit GitHub does not report as verified."""
     problems = []
     for entry in commits:
-        verification = entry.get("commit", {}).get("verification") or {}
+        commit = entry.get("commit")
+        verification = commit.get("verification") if isinstance(commit, dict) else None
+        if not isinstance(verification, dict):
+            verification = {}
         if verification.get("verified") is True:
             continue
         reason = verification.get("reason", "unknown")
-        problems.append(f"{entry.get('sha', '')[:12]}: not verified, GitHub says {reason}")
+        problems.append(f"{str(entry.get('sha', ''))[:12]}: not verified, GitHub says {reason}")
     return problems
 
 
@@ -67,7 +79,7 @@ def pull_request_number(environment: Mapping[str, str]) -> int | None:
     if environment.get("GITHUB_EVENT_NAME") != "pull_request" or not path:
         return None
     try:
-        with open(path, encoding="utf-8") as handle:
+        with Path(path).open(encoding="utf-8") as handle:
             return int(json.load(handle)["pull_request"]["number"])
     except OSError, ValueError, KeyError, TypeError:
         return None
@@ -86,7 +98,7 @@ def run(environment: Mapping[str, str], fetch: Fetch | None = None) -> int:
     api = environment.get("GITHUB_API_URL", "https://api.github.com").rstrip("/")
     if fetch is None:
 
-        def fetch(url: str) -> list[dict]:
+        def fetch(url: str) -> list[Commit]:
             return fetch_page(url, token)
 
     try:

@@ -4,11 +4,12 @@
 import sys
 import unittest
 from pathlib import Path
+from typing import ClassVar
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
-import chart_docs  # noqa: E402
+import chart_docs  # noqa: E402 - after the path above
 
 README = """\
 | Key | Type | Default | Description |
@@ -43,7 +44,7 @@ class Rows(unittest.TestCase):
 
 
 class Compare(unittest.TestCase):
-    expected = [("a", "bool", "`true`"), ("b", "string", '`""`')]
+    expected: ClassVar = [("a", "bool", "`true`"), ("b", "string", '`""`')]
 
     def test_equal_lists_have_no_finding(self) -> None:
         self.assertEqual(chart_docs.compare(self.expected, self.expected, "p"), [])
@@ -61,7 +62,7 @@ class Compare(unittest.TestCase):
 
 
 class Schema(unittest.TestCase):
-    schema = {
+    schema: ClassVar[dict[str, object]] = {
         "properties": {
             "imprintUrl": {},
             "landing": {"properties": {"enabled": {}}},
@@ -82,6 +83,15 @@ class Schema(unittest.TestCase):
         ]
         result = chart_docs.schema_findings(self.schema, rows)
         self.assertEqual(result, ["values.schema.json: landing.extra is only in values.yaml"])
+
+    def test_properties_that_are_no_object_are_found(self) -> None:
+        result = chart_docs.schema_findings({"properties": []}, [])
+        self.assertEqual(result, ["values.schema.json: properties is not an object"])
+
+    def test_a_component_that_is_no_object_is_found(self) -> None:
+        schema: dict[str, object] = {"properties": {"landing": True, "docs": {"properties": {}}}}
+        result = chart_docs.schema_findings(schema, [])
+        self.assertEqual(result, ["values.schema.json: the entry of landing is not an object"])
 
 
 class RealFiles(unittest.TestCase):

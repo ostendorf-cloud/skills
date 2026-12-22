@@ -135,7 +135,7 @@ def port_forward(component: str, namespace: str) -> Iterator[int]:
     network policy, so the forward through the kubelet reaches the Service."""
     port = chart_install.free_port()
     service = f"service/{chart_install.service_name(component, RELEASE)}"
-    process = subprocess.Popen(  # noqa: S603
+    process = subprocess.Popen(
         ["kubectl", "--namespace", namespace, "port-forward", service, f"{port}:3000"],
         stdout=subprocess.DEVNULL,
     )
@@ -159,8 +159,9 @@ def get(port: int, path: str) -> str:
     deadline = time.monotonic() + 30
     while True:
         try:
-            with urllib.request.urlopen(f"http://127.0.0.1:{port}{path}", timeout=5) as response:  # noqa: S310
-                return response.read().decode("utf-8", "replace")
+            with urllib.request.urlopen(f"http://127.0.0.1:{port}{path}", timeout=5) as response:
+                body: bytes = response.read()
+                return body.decode("utf-8", "replace")
         except urllib.error.URLError, OSError:
             if time.monotonic() > deadline:
                 raise
@@ -238,7 +239,7 @@ def command_runner(command: Sequence[str], stdin: str | None) -> str:
     """Runs a command in the repository, with a stdin that `chart_install.run` has no place for.
     A failure raises with the output of the command."""
     print("+", " ".join(command), flush=True)
-    result = subprocess.run(  # noqa: S603
+    result = subprocess.run(
         list(command),
         cwd=chart_install.ROOT,
         check=False,

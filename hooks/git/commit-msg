@@ -7,6 +7,6 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent / "scripts"))
 
-from commit_msg import main  # noqa: E402
+from commit_msg import main
 
 sys.exit(main(sys.argv))

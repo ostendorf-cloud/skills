@@ -93,7 +93,7 @@ QUOTED = (
 )
 ESCAPED_QUOTED = re.compile(r'\\"(?:[^"\\]|\\[^"])*\\"')
 
-EMOJI = re.compile("[\U0001f000-\U0001faff☀-⛿✅✨❌❎❓-❗➕-➗⭐⭕]")
+EMOJI = re.compile("[\U0001f000-\U0001faff☀-⛿✅✨❌❎❓-❗➕-➗⭐⭕]")  # noqa: RUF001 - what the check searches for
 
 
 @dataclass(frozen=True)
@@ -117,7 +117,7 @@ def shape(name: str, advice: str, pattern: str, flags: int = re.IGNORECASE) -> R
 
 
 PUNCTUATION: tuple[Rule, ...] = (
-    shape("dash", "no dash as punctuation: two sentences, or a comma", r"—|(?<=\S) – (?=\S)"),
+    shape("dash", "no dash as punctuation: two sentences, or a comma", r"—|(?<=\S) – (?=\S)"),  # noqa: RUF001 - what the check searches for
     shape("dash", "no hyphen as a dash: two sentences, or a comma", r"(?<=\w) - (?=\w)"),
     shape("semicolon", "no semicolon: two sentences", r"(?<=[\w)]);(?=\s|$)"),
     shape(
