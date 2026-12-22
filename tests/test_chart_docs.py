@@ -83,6 +83,15 @@ class Schema(unittest.TestCase):
         result = chart_docs.schema_findings(self.schema, rows)
         self.assertEqual(result, ["values.schema.json: landing.extra is only in values.yaml"])
 
+    def test_properties_that_are_no_object_are_found(self) -> None:
+        result = chart_docs.schema_findings({"properties": []}, [])
+        self.assertEqual(result, ["values.schema.json: properties is not an object"])
+
+    def test_a_component_that_is_no_object_is_found(self) -> None:
+        schema = {"properties": {"landing": True, "docs": {"properties": {}}}}
+        result = chart_docs.schema_findings(schema, [])
+        self.assertEqual(result, ["values.schema.json: the entry of landing is not an object"])
+
 
 class RealFiles(unittest.TestCase):
     def test_the_pages_exist(self) -> None:

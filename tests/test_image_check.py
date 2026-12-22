@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Tests of the findings of the image check. They run without a container engine."""
 
+import subprocess
 import sys
 import unittest
 from pathlib import Path
@@ -14,7 +15,7 @@ import image_check  # noqa: E402
 GOOD_CONFIG = {
     "User": "65532:65532",
     "Entrypoint": ["/static-server"],
-    "Labels": {name: "x" for name in image_check.REQUIRED_LABELS},
+    "Labels": dict.fromkeys(image_check.REQUIRED_LABELS, "x"),
 }
 GOOD_CONTAINER = {
     "HostConfig": {
@@ -52,6 +53,14 @@ class ImageFindings(unittest.TestCase):
         findings = image_check.image_findings({**GOOD_CONFIG, "Labels": labels})
         self.assertEqual(findings, ["the label org.opencontainers.image.licenses is missing"])
 
+    def test_labels_that_are_no_object_are_found(self) -> None:
+        findings = image_check.image_findings({**GOOD_CONFIG, "Labels": ["a"]})
+        self.assertEqual(findings, ["Labels is not an object"])
+
+    def test_a_config_that_is_no_object_is_found(self) -> None:
+        self.assertEqual(image_check.config_findings({}), ["Config is not an object"])
+        self.assertEqual(image_check.config_findings({"Config": GOOD_CONFIG}), [])
+
 
 class ContainerFindings(unittest.TestCase):
     def test_a_hardened_container_has_none(self) -> None:
@@ -78,6 +87,30 @@ class ContainerFindings(unittest.TestCase):
         container = {**GOOD_CONTAINER, "HostConfig": host}
         self.assertEqual(len(image_check.container_findings(container, True)), 1)
         self.assertEqual(image_check.container_findings(container, False), [])
+
+    def test_a_host_config_that_is_no_object_is_found(self) -> None:
+        findings = image_check.container_findings({**GOOD_CONTAINER, "HostConfig": None}, True)
+        self.assertEqual(findings, ["HostConfig is not an object"])
+
+    def test_a_state_that_is_no_object_is_found(self) -> None:
+        with (
+            mock.patch.object(image_check, "run"),
+            mock.patch.object(image_check, "inspect_json", return_value={"State": None}),
+        ):
+            findings = image_check.stop_and_check_exit("podman", "c")
+        self.assertEqual(findings, ["c: State is not an object"])
+
+
+class Inspect(unittest.TestCase):
+    def test_an_answer_without_an_object_raises_with_the_command(self) -> None:
+        for answer in ("{}", "[]", "[1]"):
+            done = subprocess.CompletedProcess([], 0, answer, "")
+            with (
+                self.subTest(answer),
+                mock.patch.object(image_check, "run", return_value=done),
+                self.assertRaisesRegex(RuntimeError, "podman image inspect img"),
+            ):
+                image_check.inspect_json("podman", "image", "img")
 
 
 class HeaderFindings(unittest.TestCase):

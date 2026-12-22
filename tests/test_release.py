@@ -113,9 +113,11 @@ MATRIX_INCLUDE = re.compile(r"^\s+- \{(.*)\}\s*$")
 def expand_matrix(text: str, job: str) -> list[dict[str, str]]:
     """The combinations of the flow style `matrix:` block of a job, by the GitHub rules."""
     block = re.search(rf"^  {job}:\n(.*?)(?=^  \S|\Z)", text, re.M | re.S)
-    assert block, job
+    if not block:
+        raise AssertionError(f"the workflow has no job {job}")
     matrix = re.search(r"^ +matrix:\n((?:^ {8,}.*\n?)+)", block.group(1), re.M)
-    assert matrix, job
+    if not matrix:
+        raise AssertionError(f"the job {job} has no matrix")
     axes: dict[str, list[str]] = {}
     includes: list[dict[str, str]] = []
     for line in matrix.group(1).splitlines():
