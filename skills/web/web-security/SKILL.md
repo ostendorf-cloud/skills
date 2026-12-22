@@ -20,6 +20,7 @@ license: Apache-2.0
 - Every input is validated at the edge against the schema, with a size limit.
 - Authorization is checked per object, not only per route.
 - Sign-in and token endpoints have a rate limit.
+- Visitor statistics: skill `statistics`. Its collect endpoint needs no session.
 
 ## Browser
 

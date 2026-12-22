@@ -39,9 +39,13 @@ license: Apache-2.0
 
 - Set the title, the logo and the tokens in `app.config.ts` and a stylesheet. No font or script from another origin.
 
+## Statistics
+
+- Skill `statistics`.
+
 ## Never
 
-- Tracking, a CDN, an external font.
+- A CDN, an external font.
 - `unsafe-inline` in the policy of the served site.
 
 ## Check

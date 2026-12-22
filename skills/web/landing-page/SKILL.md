@@ -11,7 +11,7 @@ license: Apache-2.0
 
 - Own app, prerendered to HTML, on the shared UI library only.
 - Locale and color mode: skills `i18n` and `theming`, controls included.
-- Own mark and own accent color per product, never borrowed from another.
+- Own mark and own accent color per product.
 - A background with depth (grid, glow or pattern) in pure CSS or SVG, with checked contrast and `prefers-reduced-motion` respected.
 - Tight headlines and eyebrow labels.
 - Text follows skill `writing`.
@@ -38,6 +38,7 @@ license: Apache-2.0
 
 - Links and legal addresses are run-time settings. An empty legal address shows no link.
 - Canonical links, sitemap and `robots.txt` stay build-time.
+- Statistics: skill `statistics`.
 
 ## Never
 

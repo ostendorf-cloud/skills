@@ -15,6 +15,7 @@ license: Apache-2.0
 - A destructive action asks in a dialog of the app and names what is lost.
 - A save shows its result. A failed save keeps the input.
 - Live data arrives by server-sent events or a websocket.
+- Visitor statistics: skill `statistics`.
 
 ## Shell
 
