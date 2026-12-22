@@ -22,19 +22,19 @@ license: Apache-2.0
 - A module over `command` or `shell`. When a command is needed: `changed_when` and `creates` or a check first.
 - A second run of a playbook reports `changed=0`.
 - Variables of a role start with the role name.
-- A handler restarts a service. A task never does.
+- Only a handler restarts a service.
 - Versions of installed software are variables in the inventory, pinned exactly.
 
 ## Secrets
 
-- A secret comes from the secret store at run time through a lookup.
-- What the store itself needs to start comes from the environment of the user, never from a file.
+- Recommend the secret store, read at run time by lookup. The project may choose files encrypted with SOPS or Ansible Vault.
+- What the store or decryption needs comes from the user's environment, never from the repository.
 - A task that handles a secret has `no_log: true`.
 
 ## Kubernetes
 
 - Deploy a chart with `kubernetes.core.helm` from its OCI reference at a pinned `chart_version`, with `wait` and a rollback on failure.
-- The `helm-diff` plugin is installed, so a run without a change reports none.
+- Install the `helm-diff` plugin, so an unchanged run reports none.
 
 ## Who does what
 
@@ -43,7 +43,7 @@ license: Apache-2.0
 
 ## Never
 
-- A secret in the repository, also not encrypted.
+- A secret in plain text in the repository.
 - `ignore_errors: true` without a reason in a comment.
 - `latest` as a version or `state: latest`.
 - A task that only works on the first run.
