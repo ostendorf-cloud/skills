@@ -16,12 +16,13 @@ A skill costs context every time it loads. Write the least that changes behavior
 - No examples, unless the rule is unclear without one. Then one, short.
 - No history, no credits in the body, no praise, no summary.
 - A rule lives in one skill. Refer to another skill by name, never repeat it.
+- Tool names of agent programs: in references/, for every program.
 - Exact values over adjectives: `max 72 characters`, not "short".
 - American English spelling: color, organize, license, center. `task check:spelling` checks it.
 
 ## Neutral
 
-- No name of a person, an organization, a domain or a host.
+- No name of a person, organization, domain or host.
 - A product, tool or its repository may be named by its own name. Never its owner.
 - A product may be the only example when it is a good one.
 - Say "the user", not a name or "the owner".
@@ -45,4 +46,4 @@ A skill costs context every time it loads. Write the least that changes behavior
 ## Check
 
 - `task check` passes: layout, size, neutral, licenses.
-- Read it once as the model: is every line needed to act? Delete what is not.
+- Delete every line the model does not need.

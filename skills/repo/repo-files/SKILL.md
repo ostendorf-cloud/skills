@@ -9,15 +9,16 @@ license: Apache-2.0
 ## Every repository
 
 - `README.md`: what it is, quick start, link to the documentation. Nothing more.
+- Ships skills: README and docs show plugin and CLI install for Claude Code, Codex and Antigravity.
 - `CONCEPT.md`: what the product is and is not (skill `concept`).
 - `LICENSE`.
-- `SECURITY.md`: how to report a vulnerability.
+- `SECURITY.md`: reporting a vulnerability.
 - `CONTRIBUTING.md`: set-up, checks, commit rules.
 - `.editorconfig`, `.gitignore` (skill `gitignore`).
 - `AGENTS.md` and `CLAUDE.md` (skill `agents-md`).
 - `decisions/`, only once a record exists (skill `decisions`).
 - `mise.toml`, `Taskfile.yaml`.
-- `renovate.json`: extends the shared preset (skill `dependency-updates`) and holds only its own additions.
+- `renovate.json`: extends the shared preset (skill `dependency-updates`), holds only its additions.
 - `.github/workflows/`. Public: with `codeql.yaml`.
 
 ## Source files
@@ -31,9 +32,9 @@ license: Apache-2.0
 - Go at the root: `go.mod`, `cmd/`, `internal/`.
 - `api/openapi.yaml`.
 - Frontends in a `pnpm` workspace: `apps/<name>`.
-- Shared frontend code: `packages/<name>`, for example the generated `packages/api-client`.
-- `compose.yaml` for the local environment.
-- User documentation as Markdown in `docs/`, built by the app in `apps/docs` (skill `duxt`).
+- Shared frontend code: `packages/<name>`.
+- `compose.yaml`: local environment.
+- User documentation: Markdown in `docs/`, built by `apps/docs` (skill `duxt`).
 - Image builds: `build/<image>/Containerfile`.
 - Helm chart: `charts/<name>/`.
 - Scripts: `scripts/`, their tests in `tests/`.
