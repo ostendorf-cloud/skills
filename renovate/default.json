@@ -21,6 +21,11 @@
       "description": "Major updates stay open for a person or an agent.",
       "matchUpdateTypes": ["major"],
       "automerge": false
+    },
+    {
+      "description": "The commit subject names a package by its owner and name, so that it stays within 72 characters. The full name is in the pull request.",
+      "matchPackageNames": ["*"],
+      "commitMessageTopic": "{{{replace '^([^/]+)/.+/([^/]+)$' '$1/$2' (replace '^[^@/]*[.][^/]*/(.+/.+)$' '$1' (replace '/v[0-9]+$' '' (replace '^[a-z]+:' '' depName)))}}}"
     }
   ]
 }
