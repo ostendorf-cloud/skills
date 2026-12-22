@@ -184,7 +184,7 @@ def published_address(engine: str, container: str) -> str:
 
 def stop_and_check_exit(engine: str, container: str) -> list[str]:
     run([engine, "stop", "--time", "15", container])
-    state = inspect_json(engine, "container", container)["State"]
+    state = inspect_json(engine, "container", container).get("State")
     if not isinstance(state, dict):
         return [f"{container}: State is not an object"]
     return (

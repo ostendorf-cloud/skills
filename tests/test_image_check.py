@@ -94,13 +94,16 @@ class ContainerFindings(unittest.TestCase):
         findings = image_check.container_findings({**GOOD_CONTAINER, "HostConfig": None}, True)
         self.assertEqual(findings, ["HostConfig is not an object"])
 
-    def test_a_state_that_is_no_object_is_found(self) -> None:
-        with (
-            mock.patch.object(image_check, "run"),
-            mock.patch.object(image_check, "inspect_json", return_value={"State": None}),
-        ):
-            findings = image_check.stop_and_check_exit("podman", "c")
-        self.assertEqual(findings, ["c: State is not an object"])
+    def test_a_state_that_is_no_object_or_missing_is_found(self) -> None:
+        answers: tuple[dict[str, object], ...] = ({"State": None}, {})
+        for answer in answers:
+            with (
+                self.subTest(answer),
+                mock.patch.object(image_check, "run"),
+                mock.patch.object(image_check, "inspect_json", return_value=answer),
+            ):
+                findings = image_check.stop_and_check_exit("podman", "c")
+                self.assertEqual(findings, ["c: State is not an object"])
 
 
 class Inspect(unittest.TestCase):
