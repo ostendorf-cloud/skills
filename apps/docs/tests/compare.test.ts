@@ -65,6 +65,6 @@ test('both languages have the same sections and link the same addresses', () => 
 })
 
 test('both languages name the same date of the check', () => {
-  assert.match(pages.en, /2026-12-18/)
-  assert.match(pages.de, /18\.12\.2026/)
+  assert.match(pages.en, /2026-12-22/)
+  assert.match(pages.de, /22\.12\.2026/)
 })

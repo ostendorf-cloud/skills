@@ -17,8 +17,8 @@
   },
   "meta": {
     "title": "skills: Konventionen für Coding-Agenten",
-    "description": "Kurze Konventions-Skills für Coding-Agenten, einer pro Thema, von Commits bis Helm-Charts. Installiere sie als Claude-Code-Plugin oder mit der skills CLI. Apache-2.0.",
-    "imageAlt": "Der Name skills, die Überschrift der Seite und die zwei Befehle, die die Skills als Claude-Code-Plugin installieren"
+    "description": "Kurze Konventions-Skills für Claude Code, Codex und Antigravity, einer pro Thema, von Commits bis Helm-Charts. Als Plugin oder mit der skills CLI. Apache-2.0.",
+    "imageAlt": "Der Name skills, die Überschrift der Seite, die Namen Claude Code, Codex und Antigravity und der Befehl der skills CLI"
   },
   "nav": {
     "label": "Hauptnavigation",
@@ -35,30 +35,35 @@
   },
   "install": {
     "label": "Installationsweg",
-    "plugin": {
-      "tab": "Plugin",
+    "claude": {
+      "tab": "Claude Code",
       "title": "Claude-Code-Plugin",
-      "note": "Für dich, in jedem Projekt. Updates laufen von selbst, wenn du sie einschaltest."
+      "note": "Für dich, in jedem Projekt. Für ein Repository hängst du an beide Befehle --scope project an und committest .claude/settings.json."
     },
-    "repository": {
-      "tab": "Repository",
-      "title": "Plugin für ein Repository",
-      "note": "Schreibt .claude/settings.json. Committe die Datei, dann führt jede Person im Team den Installationsbefehl einmal pro Klon aus."
+    "codex": {
+      "tab": "Codex",
+      "title": "Codex-Plugin",
+      "note": "Setze omit_skill_descriptions = false unter [features] in ~/.codex/config.toml. Ohne das wählt Codex einen Skill allein nach seinem Namen."
+    },
+    "antigravity": {
+      "tab": "Antigravity",
+      "title": "Antigravity-Plugin",
+      "note": "Für dich, in jedem Projekt. Zum Aktualisieren führst du den Befehl erneut aus."
     },
     "cli": {
       "tab": "skills CLI",
       "title": "skills CLI",
-      "note": "Braucht Node.js 22.20 oder neuer. Mit -g installierst du in dein Benutzerverzeichnis. Aktualisiere mit npx skills update."
+      "note": "Für ein Repository. Braucht Node.js 22.20 oder neuer. Mit -g und -a antigravity-cli installierst du für dich. Aktualisiere mit npx skills update."
     },
     "copy": {
       "tab": "Kopie",
       "title": "Einen Skill kopieren",
-      "note": "Claude Code liest einen Skill aus .claude/skills. Wiederhole die Kopie nach jeder Änderung im Repository."
+      "note": "Claude Code liest einen Skill aus .claude/skills, Codex und Antigravity aus .agents/skills. Wiederhole die Kopie nach jeder Änderung im Repository."
     },
     "link": {
       "tab": "Link",
       "title": "Einen Skill verlinken",
-      "note": "Ein symbolischer Link bleibt mit git pull in deinem Klon aktuell."
+      "note": "Ein Link bleibt mit git pull in deinem Klon aktuell. Für Codex und Antigravity verlinkst du nach ~/.agents/skills."
     }
   },
   "copy": {
@@ -69,12 +74,12 @@
     "eyebrow": "So funktioniert es",
     "title": "Was nach der Installation passiert",
     "step1": {
-      "title": "Nur die Namen laden",
-      "text": "Der Agent kennt Name und Beschreibung jedes Skills. Der Text eines Skills bleibt aus dem Kontext."
+      "title": "Nur die Liste lädt",
+      "text": "Der Agent kennt den Namen jedes Skills und, wenn das Programm sie nicht weglässt, die Beschreibung. Der Text eines Skills bleibt aus dem Kontext."
     },
     "step2": {
       "title": "Eine Aufgabe passt",
-      "text": "Die Aufgabe passt zu einer Beschreibung oder eine Datei zu den Pfaden eines Skills. Der Agent lädt den Rumpf dieses Skills."
+      "text": "Die Aufgabe passt zu einer Beschreibung oder, in Claude Code, eine Datei zu den Pfaden eines Skills. Der Agent lädt den Rumpf dieses Skills."
     },
     "step3": {
       "title": "Der Agent befolgt ihn",
@@ -101,7 +106,7 @@
     "intro": "Eine selbst geschriebene CLAUDE.md oder AGENTS.md, die Skills von Anthropic und obra/superpowers erledigen einen Teil derselben Aufgabe. Die Dokumentation vergleicht sie Merkmal für Merkmal, mit einer Quelle für jede Zelle, und sagt, wann welche die bessere Wahl ist.",
     "link": "Den Vergleich lesen",
     "notTitle": "Wann das nichts für dich ist",
-    "not1": "Dein Agent liest keine SKILL.md-Dateien. Die hier dokumentierten Installationswege gelten für Claude Code.",
+    "not1": "Dein Agent liest keine SKILL.md-Dateien. Die hier dokumentierten Installationswege gelten für Claude Code, Codex und Antigravity.",
     "not2": "Die Regeln gehören zu einem einzigen Projekt. Befehle, Aufbau und Namen eines Projekts stehen in dessen CLAUDE.md oder AGENTS.md.",
     "not3": "Du bist mit den Konventionen nicht einverstanden. Sie sind eigenwillig, zum Beispiel signierte Commits mit Sign-off. Kopiere die Skills, die du willst, und ändere sie."
   },

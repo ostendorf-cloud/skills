@@ -43,6 +43,23 @@ for (const locale of locales) {
       expect(result.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([])
     })
 
+    test('shows the commands of each program on its tab', async ({ page }) => {
+      await page.goto(`/${locale.code}`)
+      const programs = [
+        ['Claude Code', 'claude plugin install ostendorf-cloud-skills@ostendorf-cloud-skills'],
+        ['Codex', 'codex plugin add ostendorf-cloud-skills@ostendorf-cloud-skills'],
+        ['Antigravity', 'agy plugin install https://github.com/ostendorf-cloud/skills'],
+      ] as const
+      for (const [name, command] of programs) {
+        const tab = page.getByRole('tab', { name, exact: true })
+        await expect(async () => {
+          await tab.click()
+          await expect(tab).toHaveAttribute('aria-selected', 'true', { timeout: 1000 })
+        }).toPass({ timeout: 15_000 })
+        await expect(page.getByRole('tabpanel').locator('pre')).toContainText(command)
+      }
+    })
+
     test('switches the way to install and keeps the choice', async ({ page }) => {
       await page.goto(`/${locale.code}`)
       await expect(async () => {

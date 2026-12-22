@@ -17,8 +17,8 @@
   },
   "meta": {
     "title": "skills: conventions for coding agents",
-    "description": "Short convention skills for coding agents, one per topic, from commits to Helm charts. Install them as a Claude Code plugin or with the skills CLI. Apache-2.0.",
-    "imageAlt": "The name skills, the headline of the page and the two commands that install the skills as a Claude Code plugin"
+    "description": "Short convention skills for Claude Code, Codex and Antigravity, one per topic, from commits to Helm charts. Install them as a plugin or with the skills CLI. Apache-2.0.",
+    "imageAlt": "The name skills, the headline of the page, the names Claude Code, Codex and Antigravity and the command of the skills CLI"
   },
   "nav": {
     "label": "Main",
@@ -35,30 +35,35 @@
   },
   "install": {
     "label": "Way to install",
-    "plugin": {
-      "tab": "Plugin",
+    "claude": {
+      "tab": "Claude Code",
       "title": "Claude Code plugin",
-      "note": "For you, in every project. Updates run by themselves when you turn them on."
+      "note": "For you, in every project. For a repository, add --scope project to both commands and commit .claude/settings.json."
     },
-    "repository": {
-      "tab": "Repository",
-      "title": "Plugin for a repository",
-      "note": "Writes .claude/settings.json. Commit it, and each collaborator runs the install command once per clone."
+    "codex": {
+      "tab": "Codex",
+      "title": "Codex plugin",
+      "note": "Set omit_skill_descriptions = false under [features] in ~/.codex/config.toml. Without it, Codex picks a skill by its name alone."
+    },
+    "antigravity": {
+      "tab": "Antigravity",
+      "title": "Antigravity plugin",
+      "note": "For you, in every project. Run the command again to update."
     },
     "cli": {
       "tab": "skills CLI",
       "title": "skills CLI",
-      "note": "Needs Node.js 22.20 or newer. Add -g to install into your user directory. Update with npx skills update."
+      "note": "For one repository. Needs Node.js 22.20 or newer. Add -g and -a antigravity-cli to install for yourself. Update with npx skills update."
     },
     "copy": {
       "tab": "Copy",
       "title": "Copy one skill",
-      "note": "Claude Code reads a skill from .claude/skills. Repeat the copy after every change in the repository."
+      "note": "Claude Code reads a skill from .claude/skills, Codex and Antigravity from .agents/skills. Repeat the copy after every change in the repository."
     },
     "link": {
       "tab": "Link",
       "title": "Link one skill",
-      "note": "A symbolic link stays current with git pull in your clone."
+      "note": "A link stays current with git pull in your clone. For Codex and Antigravity, link into ~/.agents/skills."
     }
   },
   "copy": {
@@ -69,12 +74,12 @@
     "eyebrow": "How it works",
     "title": "What happens after the install",
     "step1": {
-      "title": "Only the names load",
-      "text": "The agent holds the name and the description of each skill. The text of a skill stays out of the context."
+      "title": "Only the list loads",
+      "text": "The agent holds the name of each skill and, unless the program leaves it out, the description. The text of a skill stays out of the context."
     },
     "step2": {
       "title": "A task matches",
-      "text": "The task fits a description, or a file fits the paths of a skill. The agent loads the body of that skill."
+      "text": "The task fits a description, or, in Claude Code, a file fits the paths of a skill. The agent loads the body of that skill."
     },
     "step3": {
       "title": "The agent follows it",
@@ -101,7 +106,7 @@
     "intro": "A CLAUDE.md or AGENTS.md you write yourself, the skills of Anthropic and obra/superpowers do part of the same job. The documentation compares them feature by feature, with a source for every cell, and says when each one is the better choice.",
     "link": "Read the comparison",
     "notTitle": "When this is not for you",
-    "not1": "Your agent does not read SKILL.md files. The ways to install documented here are for Claude Code.",
+    "not1": "Your agent does not read SKILL.md files. The ways to install documented here are for Claude Code, Codex and Antigravity.",
     "not2": "The rules belong to one project. Its commands, layout and names go into its CLAUDE.md or AGENTS.md.",
     "not3": "You disagree with the conventions. They are opinionated, for example signed commits with a sign-off. Copy the skills you want and change them."
   },

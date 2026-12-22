@@ -1,6 +1,6 @@
 ---
 title: skills
-description: A public collection of short convention skills for coding agents, installable as a Claude Code plugin or with the skills CLI.
+description: A public collection of short convention skills for coding agents, installable in Claude Code, Codex and Antigravity, as a plugin or with the skills CLI.
 icon: lucide:library
 ---
 
