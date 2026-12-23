@@ -21,26 +21,23 @@ Usage:
 from __future__ import annotations
 
 import json
-import os
 import re
-import signal
-import socket
 import struct
-import subprocess
 import sys
 import threading
-import time
 import urllib.error
 import urllib.request
 from collections.abc import Callable, Mapping, Sequence
+from contextlib import AbstractContextManager
 from dataclasses import dataclass, field
 from html.parser import HTMLParser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
 
+import site_process
+
 ROOT = Path(__file__).resolve().parent.parent
-SERVER = ROOT / "scripts" / "site_server.py"
 LOCALES = ("en-US", "de-DE")
 DEFAULT_LOCALE = "en-US"
 MARKER = "__ss_"
@@ -299,37 +296,32 @@ def check_site(
     return findings
 
 
-def free_port() -> int:
-    with socket.socket() as sock:
-        sock.bind(("127.0.0.1", 0))
-        return int(sock.getsockname()[1])
-
-
-def start_site(
-    name: str, port: int, public_url: str, variables: Mapping[str, str]
-) -> subprocess.Popen[bytes]:
-    env = {
-        **os.environ,
+def site_settings(name: str, public_url: str, variables: Mapping[str, str]) -> dict[str, str]:
+    """The settings of the server of a site, without the address to listen on."""
+    return {
         "STATIC_SERVER_DIR": str(ROOT / "apps" / name / ".output" / "public"),
         "STATIC_SERVER_MANIFEST": str(ROOT / "build" / name / "static-server.yaml"),
-        "STATIC_SERVER_LISTEN_ADDR": f"127.0.0.1:{port}",
         "STATIC_SERVER_PUBLIC_URL": public_url,
         "STATIC_SERVER_LOG_LEVEL": "warn",
         **{f"STATIC_SERVER_VAR_{key.upper()}": value for key, value in variables.items()},
     }
-    process = subprocess.Popen([sys.executable, str(SERVER)], env=env, stdout=subprocess.DEVNULL)
-    deadline = time.monotonic() + 15
-    while time.monotonic() < deadline:
-        try:
-            if fetch(f"http://127.0.0.1:{port}/healthz")[0] == 200:
-                return process
-        except OSError:
-            time.sleep(0.1)
-    process.kill()
-    raise RuntimeError(f"{name} did not start")
 
 
-def front_server(port: int, routes: Mapping[str, int]) -> ThreadingHTTPServer:
+def serve_site(
+    name: str, public_url: Callable[[int], str], variables: Mapping[str, str]
+) -> AbstractContextManager[int]:
+    """Runs the server of a site. `public_url` gives the public address for the port."""
+
+    def settings(port: int) -> dict[str, str]:
+        return {
+            **site_settings(name, public_url(port), variables),
+            "STATIC_SERVER_LISTEN_ADDR": f"127.0.0.1:{port}",
+        }
+
+    return site_process.serve(name, settings)
+
+
+def front_server(routes: Mapping[str, int]) -> ThreadingHTTPServer:
     """Sends a path prefix to a backend, like an ingress. The longest prefix wins."""
 
     class Handler(BaseHTTPRequestHandler):
@@ -348,47 +340,46 @@ def front_server(port: int, routes: Mapping[str, int]) -> ThreadingHTTPServer:
         def log_message(self, format: str, *args: object) -> None:  # noqa: A002 - the name of the base method
             return
 
-    server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     return server
 
 
 def run_layout(layout: str) -> list[str]:
-    processes: list[subprocess.Popen[bytes]] = []
-    server: ThreadingHTTPServer | None = None
+    # The front server gets its own port and starts with no route. The routes are filled when the
+    # sites run, and no request reaches it before that.
+    routes: dict[str, int] = {}
+    server = front_server(routes) if layout == "one origin" else None
     try:
-        landing_port, docs_port = free_port(), free_port()
-        if layout == "one origin":
-            front = free_port()
-            origin = f"http://127.0.0.1:{front}"
-            landing = (origin, "")
-            docs = (origin, "/docs")
-            server = front_server(front, {"": landing_port, "/docs": docs_port})
-        else:
-            landing = (f"http://127.0.0.1:{landing_port}", "")
-            docs = (f"http://127.0.0.1:{docs_port}", "")
-        docs_url = docs[0] + docs[1]
-        processes.append(
-            start_site(
-                "landing",
-                landing_port,
-                landing[0] + landing[1],
-                {"docs_url": docs_url, "repository_url": "https://github.com/example/skills"},
-            )
-        )
-        processes.append(start_site("docs", docs_port, docs_url, {}))
-        # When the docs share the host, the landing page names their sitemap in its robots.txt: a
-        # robots.txt counts only at the root of a host.
-        shared = [docs_url + "/sitemap_index.xml"] if layout == "one origin" else []
-        findings = check_site("landing", landing[0], landing[1], "/sitemap.xml", shared)
-        findings += check_site("docs", docs[0], docs[1], "/sitemap_index.xml")
+        front = f"http://127.0.0.1:{server.server_address[1]}" if server else ""
+
+        def docs_url(port: int) -> str:
+            return f"{front}/docs" if front else f"http://127.0.0.1:{port}"
+
+        def landing_url(port: int) -> str:
+            return front or f"http://127.0.0.1:{port}"
+
+        # The docs start first, because the landing page needs their address.
+        with serve_site("docs", docs_url, {}) as docs_port:
+            variables = {
+                "docs_url": docs_url(docs_port),
+                "repository_url": "https://github.com/example/skills",
+            }
+            with serve_site("landing", landing_url, variables) as landing_port:
+                routes.update({"": landing_port, "/docs": docs_port})
+                docs = (front, "/docs") if front else (docs_url(docs_port), "")
+                # When the docs share the host, the landing page names their sitemap in its
+                # robots.txt: a robots.txt counts only at the root of a host.
+                shared = [docs_url(docs_port) + "/sitemap_index.xml"] if front else []
+                findings = check_site(
+                    "landing", landing_url(landing_port), "", "/sitemap.xml", shared
+                )
+                findings += check_site("docs", docs[0], docs[1], "/sitemap_index.xml")
         return [f"{layout}: {finding}" for finding in findings]
     finally:
         if server:
             server.shutdown()
-        for process in processes:
-            process.send_signal(signal.SIGTERM)
-            process.wait(timeout=20)
+            server.server_close()
 
 
 def main(argv: Sequence[str]) -> int:

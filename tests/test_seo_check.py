@@ -3,7 +3,10 @@
 
 import struct
 import sys
+import threading
 import unittest
+import urllib.request
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -155,6 +158,42 @@ class CheckSite(unittest.TestCase):
             "s", "https://a", "", "/sitemap.xml", ["https://a/docs/sitemap_index.xml"], get=get
         )
         self.assertTrue(any("robots.txt does not name https://a/docs" in item for item in result))
+
+
+def backend(name: str) -> ThreadingHTTPServer:
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self) -> None:
+            body = f"{name} {self.path}".encode()
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, format: str, *args: object) -> None:  # noqa: A002
+            return
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return server
+
+
+class FrontServer(unittest.TestCase):
+    def close(self, server: ThreadingHTTPServer) -> None:
+        server.shutdown()
+        server.server_close()
+
+    def test_it_binds_its_own_port_and_takes_routes_after_the_start(self) -> None:
+        routes: dict[str, int] = {}
+        front = seo_check.front_server(routes)
+        self.addCleanup(self.close, front)
+        landing, docs = backend("landing"), backend("docs")
+        for server in (landing, docs):
+            self.addCleanup(self.close, server)
+        routes.update({"": landing.server_address[1], "/docs": docs.server_address[1]})
+        origin = f"http://127.0.0.1:{front.server_address[1]}"
+        for path, want in (("/docs/x", b"docs /docs/x"), ("/", b"landing /")):
+            with urllib.request.urlopen(origin + path, timeout=5) as response:  # noqa: S310
+                self.assertEqual(response.read(), want)
 
 
 if __name__ == "__main__":
