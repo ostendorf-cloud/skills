@@ -18,13 +18,12 @@ license: Apache-2.0
 - Every repository has the check `spelling`: English text uses American spelling. The script `scripts/check_spelling.py` is the same everywhere, only its exempt paths differ. It has no fix mode.
 - Every repository has the check `wording`: prose has none of the patterns of skill `writing` that a script finds. `scripts/check_wording.py`, kept like the spelling script.
 - A private repository without `LICENSE` has no license checks.
+- Every repository with workflows has the check `actions-lint`: it runs `actionlint`. `mise.toml` pins `shellcheck` too, else `actionlint` skips the `run` blocks silently.
+- Checks of a Go module: `references/go.md`.
 - The fixing task `fix:license-headers` adds the missing headers.
 
 ## Never
 
-- One task or one job that runs several checks in sequence.
-- Check logic that exists only in CI.
-- A check that changes files.
 - A check that passes when it found nothing to look at.
 - A disabled or skipped check without a linked reason.
 

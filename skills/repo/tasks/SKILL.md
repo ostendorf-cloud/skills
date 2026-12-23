@@ -20,6 +20,7 @@ license: Apache-2.0
 - `task` without a name lists the tasks.
 - A task takes its input as a variable with a default.
 - A task that needs another one names it in `deps`. An ordered sequence calls `task:` inside `cmds`.
+- `task` runs `sh:` variables with the same command text once and shares the output. A temporary directory therefore has its own text per task: `mktemp -d -t <task>.XXXXXX`.
 - Documentation and CI name the task, never the command behind it.
 
 ## Never

@@ -12,11 +12,11 @@ license: Apache-2.0
 - `permissions: contents: read` at the top. A job adds only what it needs.
 - `concurrency` cancels only superseded pull request runs. In a check or scan workflow, the group of a push to the default branch holds the commit SHA. Release workflows keep a fixed group.
 - Every job has `timeout-minutes`.
+- Public repository: hosted runner. Private: the user's own runner, its label listed in `.github/actionlint.yaml` under `self-hosted-runner.labels`.
 - Checkout uses `persist-credentials: false`.
 - Tools come from `mise.toml` through the mise action.
 - One written-out job per check, named like the check. It runs only `task check:<name>`. Exception: the dependency review of the skill `code-scanning`.
-- A first job computes the affected checks. A check job runs when that job lists the check or did not succeed: its `if` starts with `!cancelled() &&`.
-- A test fails when the first job cannot list a check job.
+- A first job computes the affected checks from a map: `references/affected-checks.md`. A check job runs when that job lists the check or did not succeed: its `if` starts with `!cancelled() &&`.
 - Infrastructure code makes every check job a required status of the default branch, also a new one.
 - An event value (title, branch name) reaches a script through `env`, never through `${{ }}` inside `run`.
 - A variable or secret shared by repositories is set on the organization, else on the repository.
@@ -28,8 +28,6 @@ license: Apache-2.0
 - A matrix for check jobs. An aggregate job that only collects results.
 - `paths` on the trigger of a workflow with a required job.
 - A secret in a job running fork code.
-- `permissions: write-all`.
-- Workflow logic a task could hold.
 - `continue-on-error` on a check.
 - A secret stored as a variable.
 
