@@ -1,12 +1,25 @@
 // SPDX-License-Identifier: Apache-2.0
 
+import { once } from 'node:events'
+import { createServer, type AddressInfo } from 'node:net'
 import { defineConfig, devices } from '@playwright/test'
 
 // The suite runs against a file server that serves the build with the placeholders of the image,
 // as the container does: `scripts/site_server.py` reads the settings of the base image
 // (STATIC_SERVER_*) and writes the values into the files when it starts. `task check:landing-e2e`
 // builds the site first.
-const port = 4273
+async function freePort(): Promise<number> {
+  const server = createServer().listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  const { port } = server.address() as AddressInfo
+  await once(server.close(), 'close')
+  return port
+}
+
+// The workers load this config again and must get the same port, so it goes through the
+// environment.
+process.env.LANDING_E2E_PORT ||= String(await freePort())
+const port = process.env.LANDING_E2E_PORT
 
 export default defineConfig({
   testDir: 'e2e',
