@@ -16,6 +16,7 @@ license: Apache-2.0
 
 - Every route needs a session unless it is on a short exception list.
 - A writing request checks `Origin` against the allowed origins.
+- A web app on the same origin as the API needs no CORS. For a web app on another origin, for example in development, the server answers CORS with credentials, only for the configured allowed origins, and sends `Vary: Origin`.
 - The `Host` header is checked against the allowed hosts.
 - Every input is validated at the edge against the schema, with a size limit.
 - Authorization is checked per object, not only per route.
