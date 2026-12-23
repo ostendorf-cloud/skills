@@ -11,6 +11,7 @@ license: Apache-2.0
 
 - Pages are Markdown in `docs/` at the repository root. Nothing but content lives there.
 - The site is an app beside it, `apps/docs`, that extends the duxt layer. Do not fork the layer.
+- Preview pictures: set `ogImage.security.renderTimeout` to `120_000` in `apps/docs/nuxt.config.ts`.
 - `docs/index.md`, then numbered folders `01.getting-started`, `02.guides` and so on.
 - Files are numbered `1.name.md`. The number orders the sidebar and is not in the URL.
 - Every folder has `.navigation.yml` with `title` and `icon`.
