@@ -18,7 +18,7 @@ A skill costs context every time it loads. Write the least that changes behavior
 - A rule lives in one skill. Refer to another skill by name, never repeat it.
 - Tool names of agent programs: in references/, for every program.
 - Exact values over adjectives: `max 72 characters`, not "short".
-- American English spelling: color, organize, license, center. `task check:spelling` checks it.
+- American English spelling: color, organize, license, center.
 
 ## Neutral
 
@@ -31,7 +31,7 @@ A skill costs context every time it loads. Write the least that changes behavior
 
 ## Limits
 
-- Body: max 300 words.
+- Body: max 300 words, split at whitespace, Markdown included.
 - Description: max 240 characters. What it does, then when to use it.
 - `name` equals the directory name.
 - `license` in the frontmatter.
