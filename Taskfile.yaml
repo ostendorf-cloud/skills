@@ -389,7 +389,8 @@ tasks:
   build:landing:
     desc: Build the landing page as static files in apps/landing/.output/public, with the placeholders of its image
     run: once
-    deps: [install:web]
+    # Without .nuxt, the build and nuxt prepare write the same directory, so prepare runs first.
+    deps: [prepare:landing]
     cmds:
       - python scripts/site_build.py build landing
 
@@ -425,7 +426,8 @@ tasks:
   build:docs:
     desc: Build the documentation as static files in apps/docs/.output/public, with the placeholders of its image
     run: once
-    deps: [install:web]
+    # Without .nuxt, the build and nuxt prepare write the same directory, so prepare runs first.
+    deps: [prepare:docs]
     cmds:
       - python scripts/site_build.py build docs
 
