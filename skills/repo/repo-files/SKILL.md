@@ -8,10 +8,10 @@ license: Apache-2.0
 
 ## Every repository
 
-- `README.md`: what it is, quick start, link to the documentation. Nothing more.
+- `README.md`: what it is, quick start, link to the documentation.
 - Ships skills: README and docs show plugin and CLI install for Claude Code, Codex and Antigravity.
 - `CONCEPT.md`: what the product is and is not (skill `concept`).
-- `LICENSE`.
+- `LICENSE`. A private repository may have none: no SPDX lines then, `UNLICENSED` in manifests and image labels.
 - `SECURITY.md`: reporting a vulnerability.
 - `CONTRIBUTING.md`: set-up, checks, commit rules.
 - `.editorconfig`, `.gitignore` (skill `gitignore`).
@@ -38,12 +38,11 @@ license: Apache-2.0
 - Image builds: `build/<image>/Containerfile`.
 - Helm chart: `charts/<name>/`.
 - Scripts: `scripts/`, their tests in `tests/`.
-- One `Taskfile.yaml` and one `mise.toml` for everything.
 
 ## Never
 
 - `.yml`. The extension is `.yaml`.
-- A hand-written `CHANGELOG.md`. Release notes come from the commits.
+- A hand-written `CHANGELOG.md`.
 - Plans or task lists in the repository.
 - Generated output committed without a check that it is current.
 - A second place for a thing that has a place above.

@@ -10,10 +10,10 @@ license: Apache-2.0
 
 - Renovate covers everything with a version: language manifests, `mise.toml`, base images with digest, actions with hash.
 - The shared preset is `renovate/default.json` in the repository that ships these skills. Extend it as `github><owner>/<repo>//renovate/default`, without a ref.
-- Every repository extends only this preset. A preset in another repository or at a ref that does not exist is wrong: replace it.
-- Only its own managers and rules are added locally.
+- Every repository extends only this preset. Replace any other.
+- Only its own managers and rules are added locally. A base image in an `ARG`: `references/base-image-arg.md`.
+- A security override names its advisory in a comment. Remove it once the direct dependency ships the fix.
 - The preset shortens package names in subjects to `owner/name`. Too long: set `commitMessageTopic` locally.
-- Patch and minor updates are grouped.
 - Patch, minor, digest and pin updates merge by themselves once the required checks pass.
 - Major updates and updates with failing checks stay open in the dependency dashboard.
 - A release is taken only after it is some days old.
@@ -36,7 +36,6 @@ For a pull request that stays open:
 - Merge a major update that the tests do not exercise, without saying so.
 - Pin a version back without a linked reason.
 - Ignore a new license or a new maintainer of a package. Report it.
-- Silence a failing check to get an update in.
 
 ## Check
 
