@@ -8,6 +8,9 @@ import { defineConfig, devices } from '@playwright/test'
 // as the container does: `scripts/site_server.py` reads the settings of the base image
 // (STATIC_SERVER_*) and writes the values into the files when it starts. `task check:landing-e2e`
 // builds the site first.
+
+// Another process can take the port before the server binds it. `scripts/landing_e2e.py` then
+// runs the suite again.
 async function freePort(): Promise<number> {
   const server = createServer().listen(0, '127.0.0.1')
   await once(server, 'listening')

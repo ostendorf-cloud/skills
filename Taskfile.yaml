@@ -118,7 +118,7 @@ tasks:
     desc: Browser tests of the landing page against the build, in both languages, with an accessibility scan and a test that no code block is clipped at 360 and 1440 pixels
     deps: [build:landing, install:web-browsers]
     cmds:
-      - pnpm --filter @skills/landing exec playwright test
+      - python scripts/landing_e2e.py
 
   check:landing-i18n:
     desc: Both languages of the landing page have the same keys, no key is unused and no template holds fixed text

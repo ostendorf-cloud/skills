@@ -7,18 +7,14 @@ Usage:
 
 from __future__ import annotations
 
-import os
-import signal
 import subprocess
 import sys
-import time
-import urllib.error
-import urllib.request
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 
+import site_process
+
 ROOT = Path(__file__).resolve().parent.parent
-PORT = 3299
 
 
 def server_environment(port: int) -> Mapping[str, str]:
@@ -33,38 +29,17 @@ def server_environment(port: int) -> Mapping[str, str]:
     }
 
 
-def wait_healthy(port: int) -> None:
-    deadline = time.monotonic() + 15
-    while time.monotonic() < deadline:
-        try:
-            with urllib.request.urlopen(f"http://127.0.0.1:{port}/healthz", timeout=2):
-                return
-        except urllib.error.URLError, OSError:
-            time.sleep(0.2)
-    raise RuntimeError("the server did not start")
-
-
 def main(argv: Sequence[str]) -> int:
     if len(argv) != 2:
         print("usage: landing_screenshots.py <output folder>", file=sys.stderr)
         return 2
     out = Path(argv[1]).resolve()
-    env = {**os.environ, **server_environment(PORT)}
-    server = subprocess.Popen(
-        [sys.executable, str(ROOT / "scripts" / "site_server.py")],
-        env=env,
-        stdout=subprocess.DEVNULL,
-    )
-    try:
-        wait_healthy(PORT)
+    with site_process.serve("landing", server_environment) as port:
         command = [
             "pnpm", "--filter", "@skills/landing", "exec", "node",
-            "scripts/screenshots.ts", f"http://127.0.0.1:{PORT}", str(out),
+            "scripts/screenshots.ts", f"http://127.0.0.1:{port}", str(out),
         ]  # fmt: skip
         return subprocess.run(command, check=False, cwd=ROOT).returncode
-    finally:
-        server.send_signal(signal.SIGTERM)
-        server.wait(timeout=20)
 
 
 if __name__ == "__main__":

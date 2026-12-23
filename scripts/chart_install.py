@@ -21,7 +21,6 @@ import argparse
 import json
 import os
 import re
-import socket
 import subprocess
 import sys
 import tempfile
@@ -174,12 +173,6 @@ def run(command: Sequence[str], check: bool = True) -> str:
     return result.stdout
 
 
-def free_port() -> int:
-    with socket.socket() as sock:
-        sock.bind(("127.0.0.1", 0))
-        return int(sock.getsockname()[1])
-
-
 def retry(command: Sequence[str], timeout: float = 120, until: Callable[[str], bool] = bool) -> str:
     """Runs a command until it succeeds and its output satisfies `until`. After the timeout it
     raises the last error, or says that the output never satisfied `until`."""
@@ -197,13 +190,14 @@ def retry(command: Sequence[str], timeout: float = 120, until: Callable[[str], b
         time.sleep(2)
 
 
-def cluster_command(engine: str, port: int) -> list[str]:
+def cluster_command(engine: str) -> list[str]:
     """The container of k3s. It keeps the NetworkPolicy controller, and leaves out what the test
-    does not need. The API answers on the loopback address only."""
+    does not need. The API answers on the loopback address only, on a port that the engine
+    chooses."""
     return [
         engine, "run", "--detach", "--name", CLUSTER, "--privileged",
         "--tmpfs", "/run", "--tmpfs", "/var/run",
-        "--publish", f"127.0.0.1:{port}:6443", K3S_IMAGE,
+        "--publish", "127.0.0.1::6443", K3S_IMAGE,
         "server", "--disable", "traefik", "--disable", "servicelb",
         "--disable", "metrics-server", "--tls-san", "127.0.0.1",
     ]  # fmt: skip
@@ -227,11 +221,11 @@ def test_image() -> str:
 
 def start_cluster(engine: str, kubeconfig: Path) -> None:
     """Starts k3s and writes a kubeconfig that points at the published port."""
-    port = free_port()
     run([engine, "rm", "--force", CLUSTER], check=False)
-    run(cluster_command(engine, port))
+    run(cluster_command(engine))
+    address = run([engine, "port", CLUSTER, "6443/tcp"]).split()[0]
     config = retry([engine, "exec", CLUSTER, "cat", "/etc/rancher/k3s/k3s.yaml"])
-    kubeconfig.write_text(config.replace("https://127.0.0.1:6443", f"https://127.0.0.1:{port}"))
+    kubeconfig.write_text(config.replace("https://127.0.0.1:6443", f"https://{address}"))
     kubeconfig.chmod(0o600)
     os.environ["KUBECONFIG"] = str(kubeconfig)
     # k3s writes the kubeconfig before the node registers and before CoreDNS exists, and a wait
