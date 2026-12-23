@@ -10,6 +10,7 @@ license: Apache-2.0
 
 - JSON lines on stdout.
 - Every request gets an ID. It is in every log line of the request and in the response header `X-Request-ID`.
+- Caller's request ID, request log levels, shutdown details: `references/http-server.md`.
 - With a trace context, log lines carry top-level `trace_id` and `span_id`.
 - Levels: `error` needs a person, `warn` may need one, `info` is a state change, `debug` is off by default.
 
@@ -29,10 +30,10 @@ license: Apache-2.0
 
 ## Life cycle
 
-- On `SIGTERM`: stop accepting, finish running requests within a deadline, flush telemetry, close connections, exit 0.
+- On `SIGTERM`: fail `/readyz`, wait a drain delay, stop accepting, finish running requests within a deadline, flush telemetry, close connections, exit 0.
 - The process is stateless. State lives in the database or a declared volume.
 - Every outgoing call has a timeout.
-- At start the process waits for its dependencies, such as the database, with a bounded retry and a pause between tries. It does not exit on the first failed connection. It exits with an error when the deadline passes.
+- At start the process retries its dependencies with a pause between tries. It exits with an error only when a deadline passes.
 - Everything stateful has a documented backup and restore.
 
 ## Never
