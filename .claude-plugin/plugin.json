@@ -37,6 +37,7 @@
     "./skills/web/web-design",
     "./skills/web/web-app",
     "./skills/web/web-security",
+    "./skills/web/security-test",
     "./skills/web/statistics",
     "./skills/web/cookie-consent",
     "./skills/build/container-images",
