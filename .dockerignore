@@ -16,3 +16,4 @@
 **/.nitro
 **/test-results
 **/playwright-report
+**/.env*
