@@ -1,5 +1,51 @@
 # Changelog
 
+## [v0.3.0](https://github.com/ostendorf-cloud/skills/compare/v0.2.0...v0.3.0) (2026-12-23)
+
+### Features
+
+- **skills:** add the security-test skill ([#136](https://github.com/ostendorf-cloud/skills/pull/136))
+- **checks:** clear inherited GIT_* variables in tests that run git ([#135](https://github.com/ostendorf-cloud/skills/pull/135))
+- **helm-chart:** add service defaults and install test proofs ([#134](https://github.com/ostendorf-cloud/skills/pull/134))
+- **skills:** add the repository rules of the template ([#133](https://github.com/ostendorf-cloud/skills/pull/133))
+- **skills:** add server and check rules of the Go service template ([#132](https://github.com/ostendorf-cloud/skills/pull/132))
+- **container-images:** add prerendered site and ignore file rules ([#131](https://github.com/ostendorf-cloud/skills/pull/131))
+- **nuxt:** give Playwright test servers free ports ([#128](https://github.com/ostendorf-cloud/skills/pull/128))
+- **skills:** add compatibility and give migrations a way back ([#121](https://github.com/ostendorf-cloud/skills/pull/121))
+- **skills:** export telemetry with OpenTelemetry ([#123](https://github.com/ostendorf-cloud/skills/pull/123))
+- **skills:** add rules for visitor statistics and cookie consent ([#122](https://github.com/ostendorf-cloud/skills/pull/122))
+- document the install for Claude Code, Codex and Antigravity ([#119](https://github.com/ostendorf-cloud/skills/pull/119))
+- **skills:** add standard chart values and prefer the Gateway API ([#120](https://github.com/ostendorf-cloud/skills/pull/120))
+- **guardrails:** add a Claude Code plugin and a sandbox script ([#117](https://github.com/ostendorf-cloud/skills/pull/117))
+- **concept:** add CONCEPT.md and raise the bar for decision records ([#113](https://github.com/ostendorf-cloud/skills/pull/113))
+- **skills:** generate secrets that no third party issues ([#115](https://github.com/ostendorf-cloud/skills/pull/115))
+- **skills:** add kubernetes and talos ([#114](https://github.com/ostendorf-cloud/skills/pull/114))
+- **openbao:** name mounts and paths by validity, kind, account and user ([#112](https://github.com/ostendorf-cloud/skills/pull/112))
+- **skills:** add bash, python and python-package ([#111](https://github.com/ostendorf-cloud/skills/pull/111))
+- **ask-user:** add the skill for questions to the user ([#110](https://github.com/ostendorf-cloud/skills/pull/110))
+- **ops:** add skills for metrics, alerts and dashboards ([#109](https://github.com/ostendorf-cloud/skills/pull/109))
+- **github-actions:** require a test for the affected job's list ([#108](https://github.com/ostendorf-cloud/skills/pull/108))
+- **agents-md:** add the skill, its check and this repository's files ([#105](https://github.com/ostendorf-cloud/skills/pull/105))
+- **release:** install a release candidate into a test namespace ([#92](https://github.com/ostendorf-cloud/skills/pull/92))
+- **web:** add the website skill ([#98](https://github.com/ostendorf-cloud/skills/pull/98))
+- **decisions:** add the decision record skill ([#97](https://github.com/ostendorf-cloud/skills/pull/97))
+- **nuxt:** add the app layout reference ([#96](https://github.com/ostendorf-cloud/skills/pull/96))
+- **renovate:** add a shared preset and extend it here ([#95](https://github.com/ostendorf-cloud/skills/pull/95))
+- **work:** add skills orchestrator and windkraft ([#93](https://github.com/ostendorf-cloud/skills/pull/93))
+- **go:** add the service layout reference ([#87](https://github.com/ostendorf-cloud/skills/pull/87))
+
+### Bug Fixes
+
+- **duxt:** give preview pictures 120 s to render ([#127](https://github.com/ostendorf-cloud/skills/pull/127))
+- **renovate:** shorten package names in commit subjects ([#124](https://github.com/ostendorf-cloud/skills/pull/124))
+- **landing:** take the narrow screenshots at 360 pixels ([#118](https://github.com/ostendorf-cloud/skills/pull/118))
+- **docs:** give preview image renders 120 s ([#116](https://github.com/ostendorf-cloud/skills/pull/116))
+- **github-actions:** never drop a run of the default branch ([#107](https://github.com/ostendorf-cloud/skills/pull/107))
+- **github-actions:** run check jobs when the affected job fails ([#106](https://github.com/ostendorf-cloud/skills/pull/106))
+- **website:** drop the privacy report ([#104](https://github.com/ostendorf-cloud/skills/pull/104))
+- **i18n:** name locales by the full tag everywhere ([#102](https://github.com/ostendorf-cloud/skills/pull/102))
+- **release:** build every image for both platforms ([#100](https://github.com/ostendorf-cloud/skills/pull/100))
+
 ## [v0.2.0](https://github.com/ostendorf-cloud/skills/compare/v0.1.0...v0.2.0) (2026-12-20)
 
 ### Features
