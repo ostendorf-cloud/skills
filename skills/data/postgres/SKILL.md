@@ -19,7 +19,9 @@ license: Apache-2.0
 
 ## Migrations
 
-- Numbered SQL files (example: `goose`), each with an up and a down section. Down restores the schema and keeps the data.
+- SQL files (example: `goose`), each with an up and a down section. Down restores the schema and keeps the data.
+- Name a new migration `YYYYMMDDHHMMSS_name.sql` (UTC). Existing files keep their names.
+- Allow out-of-order application (`goose`: `WithAllowOutofOrder(true)`).
 - A merged migration is never edited. Fix forward with a new one.
 - A migration works with the previous version of the program.
 - A change that would lose data, such as a dropped or renamed column, takes two releases: `references/expand-contract.md`.
