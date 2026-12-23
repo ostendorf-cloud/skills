@@ -15,6 +15,7 @@ HOOKS = ROOT / "plugins" / "guardrails" / "hooks"
 sys.path.insert(0, str(HOOKS))
 
 import _hook  # noqa: E402 - after the path above
+import git_repository  # noqa: E402
 
 
 class RepositoryCase(unittest.TestCase):
@@ -24,6 +25,7 @@ class RepositoryCase(unittest.TestCase):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         self.home = Path(temporary.name).resolve()
+        self.enterContext(git_repository.clean_environment())
         environment = mock.patch.dict(
             os.environ,
             {
