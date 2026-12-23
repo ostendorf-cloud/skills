@@ -22,8 +22,9 @@ license: Apache-2.0
 - Lists: `limit` and `cursor` in, `items` and `next_cursor` out.
 - An action that is not CRUD is a `POST` on a sub-resource: `/tasks/{id}/approve`.
 - Errors are `application/problem+json` with a stable `code` from a list in the spec.
+- An unknown path gets 404. A known path with a wrong method gets 405 with `Allow`. Both are such errors.
 - Every operation has `operationId`, summary, description and an example.
-- Authentication, validation and limits: skill `web-security`.
+- Authentication, validation, limits and CORS: skill `web-security`.
 
 ## Never
 
@@ -37,3 +38,4 @@ license: Apache-2.0
 ## Check
 
 - Generating again changes no file.
+- A linter for OpenAPI passes on the spec (example: `vacuum`, with its rule `camel-case-properties` off).
