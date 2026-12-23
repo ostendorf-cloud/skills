@@ -12,6 +12,7 @@
 | `imageDigest` | string, `""` | Same container. Overrides the tag |
 | `imagePullPolicy` | string, `"IfNotPresent"` | Same container |
 | `replicaCount` | int, `1` | Deployment or StatefulSet |
+| `shutdownDrainSeconds` | int, `5` | Container and grace period, see `service.md` |
 | `podLabels` | map, `{}` | Pod template only |
 | `podAnnotations` | map, `{}` | Pod template only, for example for a secret injector |
 | `serviceAccountCreate` | bool, `true` | Whether the chart creates the ServiceAccount |
@@ -25,6 +26,9 @@
 | `httpRouteEnabled` | bool, `false` | Whether the chart creates the HTTPRoute |
 | `httpRouteParentRefs` | list, `[]` | HTTPRoute |
 | `httpRouteAnnotations` | map, `{}` | HTTPRoute only |
+| `networkPolicyEnabled` | bool, `false` | Whether the chart creates the NetworkPolicy, see `service.md` |
+| `networkPolicyIngressFrom` | list, `[]` | HTTP port. Empty allows every source |
+| `networkPolicyMetricsFrom` | list, `[]` | Metrics port. Empty allows none |
 | `resources` | map, `{}` | Container. Examples in the comment |
 | `extraEnv` | list, `[]` | Container |
 | `extraVolumes` | list, `[]` | Pod |
@@ -41,7 +45,7 @@
 ## Rules
 
 - A value for a resource exists only when the chart has that resource.
-- `nameOverride`, `fullnameOverride`, `additionalLabels`, `additionalAnnotations` and `imagePullSecrets` stay at the top level.
+- `nameOverride`, `fullnameOverride`, `additionalLabels`, `additionalAnnotations`, `imagePullSecrets`, `networkPolicyEnabled`, `networkPolicyIngressFrom` and `networkPolicyMetricsFrom` stay at the top level.
 - In a chart with several components, every other value belongs to each component: `<component>.podLabels`.
 - On the same key, the value for the pod or the resource wins over the additional one. The chart's own labels win over both.
 - `volumeClaimTemplates` of a StatefulSet get only the selector labels, because they are immutable.
