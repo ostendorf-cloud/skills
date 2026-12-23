@@ -10,7 +10,7 @@ license: Apache-2.0
 ## Place
 
 - One chart per application at `charts/<name>/`, named as in `Chart.yaml`.
-- Tests in `tests/`, values for CI in `ci/`.
+- Tests in `tests/`, values for CI in `ci/`: `references/checks.md`.
 
 ## Values
 
@@ -28,6 +28,7 @@ license: Apache-2.0
 - Selectors use `name`, `instance` and `component` only, never an additional label.
 - Hardening is on by default: non-root, read-only root file system, no capabilities, no privilege escalation, seccomp `RuntimeDefault`. `hardeningEnabled` switches it off: `references/hardening.md`.
 - Every container has both probes.
+- Shutdown, NetworkPolicy and test pod: `references/service.md`.
 - Offer an Ingress and a Gateway API HTTPRoute, both off by default. Never a Gateway.
 - Host and path of each component are values.
 
@@ -48,6 +49,6 @@ license: Apache-2.0
 
 ## Check
 
-- Each its own `check:<name>`: `ct lint` without version increment check, `helm unittest`, `kubeconform` on rendered output, `helm-docs` changing no file.
-- A CI job installs the chart into a cluster: `references/install-test.md`.
+- Each its own `check:<name>`: `ct lint` without version increment check, `helm unittest`, `kubeconform`, `helm-docs` changing no file.
+- Installation test in CI: `references/install-test.md`.
 - Install into a real cluster before the first release.
