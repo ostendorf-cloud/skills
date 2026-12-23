@@ -235,5 +235,20 @@ class Token(unittest.TestCase):
         self.assertTrue(all(i is None for _, i in run.calls))
 
 
+class PortForward(unittest.TestCase):
+    def test_the_port_is_read_from_the_line_of_kubectl(self) -> None:
+        output = "Forwarding from 127.0.0.1:40123 -> 3000\nHandling connection for 40123\n"
+        self.assertEqual(release_candidate.forwarded_port(output), 40123)
+
+    def test_output_without_the_whole_line_gives_no_port(self) -> None:
+        for output in ("", "error: unable to listen\n", "Forwarding from 127.0.0.1:401"):
+            self.assertIsNone(release_candidate.forwarded_port(output), output)
+
+    def test_kubectl_chooses_the_port_on_the_loopback(self) -> None:
+        command = release_candidate.forward_command("docs", "ns")
+        self.assertEqual(command[-1], ":3000")
+        self.assertEqual(command[command.index("--address") + 1], "127.0.0.1")
+
+
 if __name__ == "__main__":
     unittest.main()

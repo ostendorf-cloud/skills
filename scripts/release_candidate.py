@@ -23,16 +23,17 @@ from __future__ import annotations
 
 import base64
 import contextlib
+import http.client
 import json
 import os
 import re
-import socket
 import subprocess
 import sys
+import tempfile
 import time
-import urllib.error
 import urllib.request
 from collections.abc import Callable, Iterator, Mapping, Sequence
+from pathlib import Path
 
 import chart_install
 from release import CANDIDATE_PATTERN, IMAGES, registry_path
@@ -129,29 +130,45 @@ def leftover_command(namespace: str) -> list[str]:
     ]  # fmt: skip
 
 
+def forward_command(component: str, namespace: str) -> list[str]:
+    """The port forward to the Service of a component. kubectl chooses the local port."""
+    service = f"service/{chart_install.service_name(component, RELEASE)}"
+    return [
+        "kubectl", "--namespace", namespace, "port-forward", "--address", "127.0.0.1",
+        service, ":3000",
+    ]  # fmt: skip
+
+
+def forwarded_port(output: str) -> int | None:
+    """The local port in what kubectl prints when the forward is ready, or None."""
+    found = re.search(r"^Forwarding from 127\.0\.0\.1:(\d+) -> ", output, re.M)
+    return int(found.group(1)) if found else None
+
+
 @contextlib.contextmanager
 def port_forward(component: str, namespace: str) -> Iterator[int]:
     """A local port that forwards to the Service of a component. The chart of the candidate has no
     network policy, so the forward through the kubelet reaches the Service."""
-    port = chart_install.free_port()
-    service = f"service/{chart_install.service_name(component, RELEASE)}"
-    process = subprocess.Popen(
-        ["kubectl", "--namespace", namespace, "port-forward", service, f"{port}:3000"],
-        stdout=subprocess.DEVNULL,
-    )
-    try:
-        deadline = time.monotonic() + 30
-        while time.monotonic() < deadline:
-            with (
-                contextlib.suppress(OSError),
-                socket.create_connection(("127.0.0.1", port), timeout=1),
-            ):
-                break
-            time.sleep(0.3)
-        yield port
-    finally:
-        process.terminate()
-        process.wait(timeout=10)
+    with tempfile.NamedTemporaryFile() as log:
+        process = subprocess.Popen(
+            forward_command(component, namespace), stdout=log, stderr=subprocess.STDOUT
+        )
+        # Read by name: a read through `log` would move the position that kubectl writes at.
+        output = Path(log.name)
+        try:
+            deadline = time.monotonic() + 30
+            while (port := forwarded_port(output.read_text(errors="replace"))) is None:
+                if process.poll() is not None or time.monotonic() > deadline:
+                    raise RuntimeError(
+                        f"no port forward to {component}: {output.read_text(errors='replace')}"
+                    )
+                time.sleep(0.3)
+            yield port
+        finally:
+            process.terminate()
+            process.wait(timeout=10)
+            # What kubectl wrote, for example why a request through the forward failed.
+            print(output.read_text(errors="replace"), end="", file=sys.stderr)
 
 
 def get(port: int, path: str) -> str:
@@ -162,9 +179,9 @@ def get(port: int, path: str) -> str:
             with urllib.request.urlopen(f"http://127.0.0.1:{port}{path}", timeout=5) as response:
                 body: bytes = response.read()
                 return body.decode("utf-8", "replace")
-        except urllib.error.URLError, OSError:
+        except (OSError, http.client.HTTPException) as error:
             if time.monotonic() > deadline:
-                raise
+                raise RuntimeError(f"no answer for {path}: {error!r}") from error
             time.sleep(0.5)
 
 

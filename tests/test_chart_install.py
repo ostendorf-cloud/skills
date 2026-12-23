@@ -63,9 +63,9 @@ class Cluster(unittest.TestCase):
         self.assertRegex(chart_install.K3S_IMAGE, pattern)
 
     def test_the_cluster_keeps_the_policy_controller_and_stays_on_the_loopback(self) -> None:
-        command = chart_install.cluster_command("docker", 6500)
+        command = chart_install.cluster_command("docker")
         self.assertIn("--privileged", command)
-        self.assertIn("127.0.0.1:6500:6443", command)
+        self.assertIn("127.0.0.1::6443", command)
         disabled = [command[i + 1] for i, c in enumerate(command) if c == "--disable"]
         self.assertIn("traefik", disabled)
         self.assertNotIn("--disable-network-policy", command)
