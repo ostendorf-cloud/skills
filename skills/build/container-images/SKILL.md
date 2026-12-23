@@ -10,15 +10,16 @@ license: Apache-2.0
 ## Files
 
 - The file is named `Containerfile`.
-- The ignore file is `.dockerignore` at the context root, because every engine reads it.
+- The ignore file is `.dockerignore` at the context root. It is an allow list: `*`, then `!<path>` per build input, then `**/.env*` last.
 - A registry token reaches a build as a secret mount.
 - One image per component: `build/<image>/Containerfile`. One process per image.
-- API and every frontend are separate images: `build/api`, `build/app`, `build/site`, `build/landing`, `build/docs`. A frontend never ships inside the API image.
+- API and every frontend are separate images: `build/api`, `build/app`, `build/site`, `build/landing`, `build/docs`.
 
 ## Build
 
 - Multi-stage. The build stage holds the tools, the runtime stage only the result.
 - Copy dependency manifests and download before copying the source.
+- Prerendered site: `references/static-site.md`.
 
 ## Runtime stage
 
@@ -37,12 +38,11 @@ license: Apache-2.0
 ## Never
 
 - `Dockerfile`, `.containerignore`.
-- `latest` or a tag without digest.
 - A secret in the image, in `ARG` or in `ENV`.
-- Root at runtime.
 - A shell, a package manager or build tools in the runtime stage without need.
 - `curl | sh` in a build.
 
 ## Check
 
 - The image builds, starts as user 65532 with a read-only file system and answers its health endpoint.
+- Podman needs `--read-only-tmpfs=false` for this, else `/tmp` is writable.
