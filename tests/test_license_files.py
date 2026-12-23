@@ -11,7 +11,13 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
+import git_repository  # noqa: E402
 import license_files  # noqa: E402 - after the path above
+
+
+def setUpModule() -> None:
+    unittest.enterModuleContext(git_repository.clean_environment())
+
 
 ID = "Apache-2.0"
 

@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 """Tests of the commit range check, on a repository in a temporary directory."""
 
-import subprocess
 import sys
 import tempfile
 import unittest
@@ -11,21 +10,12 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
 import check_commits  # noqa: E402 - after the path above
-
-IDENTITY = [
-    "-c",
-    "user.name=Jane Doe",
-    "-c",
-    "user.email=jane@example.com",
-    "-c",
-    "commit.gpgsign=false",
-    "-c",
-    "core.hooksPath=/dev/null",
-]
+import git_repository  # noqa: E402
+from git_repository import git  # noqa: E402
 
 
-def git(root: Path, *arguments: str) -> None:
-    subprocess.run(["git", *IDENTITY, *arguments], cwd=root, check=True, capture_output=True)
+def setUpModule() -> None:
+    unittest.enterModuleContext(git_repository.clean_environment())
 
 
 def commit(root: Path, message: str) -> None:

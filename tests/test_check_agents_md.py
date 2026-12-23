@@ -13,6 +13,12 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
 import check_agents_md  # noqa: E402 - after the path above
+import git_repository  # noqa: E402
+
+
+def setUpModule() -> None:
+    unittest.enterModuleContext(git_repository.clean_environment())
+
 
 GOOD = {"AGENTS.md": "# x\n\nThe skills apply.\n", "CLAUDE.md": "@AGENTS.md\n"}
 

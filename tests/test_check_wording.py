@@ -14,6 +14,12 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
 import check_wording  # noqa: E402 - after the path above
+import git_repository  # noqa: E402
+
+
+def setUpModule() -> None:
+    unittest.enterModuleContext(git_repository.clean_environment())
+
 
 # The exempt paths differ per repository. The tests use their own list.
 TEST_EXEMPT = ("docs/patterns.md", "notes/", "apps/*/legacy.md")
