@@ -16,7 +16,7 @@ license: Apache-2.0
 - Time, randomness and IDs are injected, not read from the system.
 - `t.Helper()` in every helper. `t.Cleanup` instead of `defer` for shared set-up.
 - `t.Parallel()` when the test shares no state.
-- Run with `-race`.
+- Run with `-race`. It needs cgo and a C compiler such as `gcc`.
 
 ## Never
 

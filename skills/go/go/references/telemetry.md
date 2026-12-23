@@ -22,7 +22,8 @@ As of 2026-12-22, from the [documentation](https://opentelemetry.io/docs/languag
 - One `MeterProvider`.
 - Reader: the Prometheus exporter with `WithoutScopeInfo()`.
 - A second reader for OTLP, only when an endpoint variable is set.
-- Return the shutdown function of the provider.
+- Return the shutdown function of the provider. Call it with `context.WithoutCancel` and a timeout, because the signal has canceled the context.
+- `otel.SetErrorHandler` writes errors of the SDK to the JSON log as `warn`. Without it they are plain text on stderr.
 - Resource: `resource.New` with `WithService()`, then `WithAttributes` with `service.name`, then `WithFromEnv()`. The later one wins. `WithService()` brings a random `service.instance.id`.
 
 ## HTTP

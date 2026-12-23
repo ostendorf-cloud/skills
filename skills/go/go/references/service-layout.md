@@ -1,6 +1,7 @@
 # Service layout
 
 - `cmd/<program>/main.go` wires a `cobra` root with the subcommands `serve`, `migrate` and `version`.
+- `signal.NotifyContext` catches `SIGTERM` and `SIGINT`. Call its `stop` right after the first signal, so that a second one ends the process.
 
 ## `internal/config`
 
@@ -11,8 +12,8 @@
 
 ## `internal/httpserver`
 
-- `http.ServeMux` with method patterns.
-- Middleware from outside in: `otelhttp`, request ID, recover, logging, origin and host check, authentication, body limit, route, mux.
+- `http.ServeMux` with method patterns. It answers 404 and 405 as plain text: write a problem instead and keep its `Allow` header.
+- Middleware from outside in: `otelhttp`, request ID, recover, logging, host check, CORS, origin check, authentication, body limit, route, mux.
 - `ReadHeaderTimeout` 10s, `IdleTimeout` 2m, and a body read timeout.
 - Mount a route by hand only for streams and websockets that the generator skips.
 - Validate requests against the embedded spec.

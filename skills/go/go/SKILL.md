@@ -19,9 +19,9 @@ license: Apache-2.0
 - `context.Context` is the first parameter of everything that does I/O.
 - Wrap an error with `%w` and context. Handle it or return it, never both.
 - Log with `log/slog` as JSON. Fields, not sentences. Pass the context (`InfoContext`): `sloglint` option `context`.
-- Interfaces are small and defined where they are used.
+- Interfaces are small, defined where used.
 - Format with `gofumpt` and `goimports`.
-- Lint with `golangci-lint`: `errcheck`, `govet`, `staticcheck`, `revive`, `gosec`, `errorlint`, `bodyclose`, `sqlclosecheck`, `contextcheck`, `gocritic`, `misspell`, `ineffassign`, `unused`, `exhaustive`, `noctx`, `sloglint`, `unconvert`, `unparam`.
+- Lint with `golangci-lint run --allow-parallel-runners`: `errcheck`, `govet`, `staticcheck`, `revive`, `gosec`, `errorlint`, `bodyclose`, `sqlclosecheck`, `contextcheck`, `gocritic`, `misspell`, `ineffassign`, `unused`, `exhaustive`, `noctx`, `sloglint`, `unconvert`, `unparam`.
 
 ## Configuration
 
