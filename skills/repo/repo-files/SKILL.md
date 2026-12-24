@@ -8,7 +8,8 @@ license: Apache-2.0
 
 ## Every repository
 
-- `README.md`: what it is, quick start, link to the documentation.
+- Start from the organization's template repository, when one exists, then match this list.
+- `README.md`: what it is, quick start, docs link.
 - Ships skills: README and docs show plugin and CLI install for Claude Code, Codex and Antigravity.
 - `CONCEPT.md`: what the product is and is not (skill `concept`).
 - `LICENSE`. A private repository may have none: no SPDX lines then, `UNLICENSED` in manifests and image labels.
@@ -25,7 +26,7 @@ license: Apache-2.0
 
 - Every source file starts with `SPDX-License-Identifier: <license of LICENSE>` as a comment of its type, after a shebang or a parser directive.
 - Exempt: generated files, lockfiles, JSON, Markdown and other content, SVG and binary assets, license texts, test data, upstream code under its own license (named in `NOTICE`).
-- One script, `scripts/license_files.py`, names the files. The checks `license-headers` and `license-spdx` read it.
+- `scripts/license_files.py` alone names the files. Checks `license-headers` and `license-spdx` read it.
 
 ## Layout with Go and web frontends
 
@@ -37,16 +38,16 @@ license: Apache-2.0
 - User documentation: Markdown in `docs/`, built by `apps/docs` (skill `duxt`).
 - Image builds: `build/<image>/Containerfile`.
 - Helm chart: `charts/<name>/`.
-- Scripts: `scripts/`, their tests in `tests/`.
+- Scripts: `scripts/`, tests: `tests/`.
 
 ## Never
 
 - `.yml`. The extension is `.yaml`.
 - A hand-written `CHANGELOG.md`.
 - Plans or task lists in the repository.
-- Generated output committed without a check that it is current.
-- A second place for a thing that has a place above.
+- Committed generated output without a freshness check.
+- A second place for anything placed above.
 
 ## Check
 
-- A new top-level entry fits this list or has a reason in the pull request.
+- A new top-level entry fits this list or the pull request says why.
