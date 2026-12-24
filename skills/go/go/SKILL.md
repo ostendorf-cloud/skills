@@ -10,6 +10,7 @@ license: Apache-2.0
 ## Layout
 
 - `cmd/<program>/main.go` wires only. Everything else lives in `internal/<domain>/`.
+- A library has another layout: `references/library.md`.
 - Packages by domain (`task`, `workflow`), never by layer (`handlers`, `models`).
 - One module per repository, at the root.
 
@@ -32,7 +33,7 @@ license: Apache-2.0
 
 ## Version
 
-- Every program has the flag `--version` and the subcommand `version`, both with output and exit code in `references/version.md`.
+- Every program has the flag `--version` and the subcommand `version`: `references/version.md`.
 
 ## Dependencies
 

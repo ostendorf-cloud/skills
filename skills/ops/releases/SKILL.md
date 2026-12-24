@@ -17,6 +17,7 @@ license: Apache-2.0
 - The user merges the release pull request. That merge is the approval. The next workflow run tags and releases it.
 - The tag builds one image per component, tagged with the full version without `v`.
 - Every image is signed and has an SBOM attached.
+- A Go library is released by its tag alone: no build job, no image, no upload.
 - The default branch is releasable at any time. A fix is a new release.
 
 ## Never
