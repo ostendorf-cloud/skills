@@ -1,7 +1,7 @@
 ---
 name: duxt
 description: "Mechanics of documentation built with duxt: folders, front matter, ordering, languages, the API reference, checks. Use when changing the docs folder or the docs app."
-paths: "docs/**,apps/docs/**"
+paths: "docs/**,apps/docs/**,build/docs/**"
 license: Apache-2.0
 ---
 
@@ -11,6 +11,7 @@ license: Apache-2.0
 
 - Pages are Markdown in `docs/` at the repository root. Nothing but content lives there.
 - The site is an app beside it, `apps/docs`, that extends the duxt layer. Do not fork the layer.
+- Static build and image: `references/static-build.md`.
 - Preview pictures: set `ogImage.security.renderTimeout` to `120_000` in `apps/docs/nuxt.config.ts`.
 - `docs/index.md`, then numbered folders `01.getting-started`, `02.guides` and so on.
 - Files are numbered `1.name.md`. The number orders the sidebar and is not in the URL.
@@ -51,5 +52,5 @@ license: Apache-2.0
 
 ## Check
 
-- `duxt report` has no error and no warning, run after a build.
+- `duxt report` has no error and no warning, run after a build. A report with zero pages fails.
 - The static export builds.
