@@ -45,6 +45,10 @@ The same module deletes the folder `devtools` with the previews of the layer fro
 
 - When the product has its own landing page, `app/pages/index.vue` replaces the page of the layer and calls `navigateTo` with code 301 to the first page, in the language of the route.
 
+## Root page
+
+- With `i18n.strategy: 'prefix'` the layer has no page for `/`. Write one in `server/routes/index.html.ts` and add `/index.html` to `nitro.prerender.routes`. What it holds: skill `seo`.
+
 ## Checks
 
 - Links: run `duxt report --json` after the build. Fail on every entry in `findings.errors` and `findings.warnings`, and when `pages` is missing or empty. The command exits with 1 on errors and still prints the report, so read the output in that case too.
