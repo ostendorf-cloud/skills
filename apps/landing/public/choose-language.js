@@ -25,7 +25,7 @@
     }
     // The site may live below a path: the script sits at the root of the site.
     var base = new URL(document.currentScript.src).pathname.replace(/choose-language\.js$/, '')
-    window.location.replace(base + target + window.location.search + window.location.hash)
+    window.location.replace(base + target + '/' + window.location.search + window.location.hash)
   } catch (error) {
     // The links on the page still work.
   }

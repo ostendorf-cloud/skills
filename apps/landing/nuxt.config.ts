@@ -28,7 +28,7 @@ export default defineNuxtConfig({
     prerender: {
       // The root page that leads to a language, the two files for search engines and the page for
       // an unknown address. The pages of the languages are found through their links.
-      routes: ['/index.html', '/en-US', '/de-DE', '/robots.txt', '/sitemap.xml', '/404.html'],
+      routes: ['/index.html', '/en-US/', '/de-DE/', '/robots.txt', '/sitemap.xml', '/404.html'],
       failOnError: true,
     },
   },
@@ -42,6 +42,7 @@ export default defineNuxtConfig({
   i18n: {
     strategy: 'prefix',
     defaultLocale,
+    trailingSlash: true,
     baseUrl: settings.siteUrl,
     locales: [
       { code: 'en-US', language: 'en-US', name: 'English', file: 'en-US.json' },

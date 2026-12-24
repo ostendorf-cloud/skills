@@ -34,7 +34,7 @@ import sys
 from collections.abc import Mapping, Sequence
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import unquote, urlsplit
+from urllib.parse import quote, unquote, urlsplit
 
 TEXT_SUFFIXES = (
     ".html",
@@ -226,6 +226,21 @@ def resolve(site: Site, path: str) -> str | None:
     return None
 
 
+def redirect_target(site: Site, path: str, base: str) -> str | None:
+    """The path with the slash when a request names a directory with an `index.html` without it.
+
+    The base image answers such a request with 301. The target is built from the key of the file,
+    never from a text of the request.
+    """
+    below = path[len(base) :]
+    if below.endswith("/") or not (below or base):
+        return None
+    clean = unquote(below)
+    if clean in site or clean + "/index.html" not in site:
+        return None
+    return quote(f"{base}{clean}/")
+
+
 def environment_variables(env: Mapping[str, str]) -> dict[str, str]:
     prefix = "STATIC_SERVER_VAR_"
     return {
@@ -236,12 +251,17 @@ def environment_variables(env: Mapping[str, str]) -> dict[str, str]:
 def handler(site: Site, base: str) -> type[BaseHTTPRequestHandler]:
     class Handler(BaseHTTPRequestHandler):
         def respond(self, send_body: bool) -> None:
-            path = urlsplit(self.path).path
+            parts = urlsplit(self.path)
+            path = parts.path
             if path == "/healthz":
                 self.send_answer(200, "text/plain", b"ok", send_body)
                 return
             if base and path != base and not path.startswith(base + "/"):
                 self.not_found(send_body)
+                return
+            target = redirect_target(site, path, base)
+            if target is not None:
+                self.redirect(target + (f"?{parts.query}" if parts.query else ""))
                 return
             key = resolve(site, path[len(base) :] or "/index.html")
             if key is None:
@@ -249,6 +269,12 @@ def handler(site: Site, base: str) -> type[BaseHTTPRequestHandler]:
                 return
             kind, body = site[key]
             self.send_answer(200, kind, body, send_body)
+
+        def redirect(self, target: str) -> None:
+            self.send_response(301)
+            self.send_header("Location", target)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
 
         def not_found(self, send_body: bool) -> None:
             if "/404.html" in site:

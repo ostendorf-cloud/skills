@@ -23,7 +23,7 @@ export function rootPage(settings: Settings): string {
   const links = languages
     .map(
       (language) =>
-        `        <li><a href="${settings.basePath}/${language.code}" lang="${language.code}">${language.name}</a></li>`,
+        `        <li><a href="${settings.basePath}/${language.code}/" lang="${language.code}">${language.name}</a></li>`,
     )
     .join('\n')
   return `<!doctype html>

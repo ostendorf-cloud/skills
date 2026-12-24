@@ -67,6 +67,6 @@ describe('docsLink', () => {
 
 describe('pageUrl', () => {
   it('puts the locale into the address of the page', () => {
-    expect(pageUrl(readSettings({}), 'de-DE')).toBe('https://example.com/de-DE')
+    expect(pageUrl(readSettings({}), 'de-DE')).toBe('https://example.com/de-DE/')
   })
 })

@@ -60,6 +60,10 @@ class CheckPage(unittest.TestCase):
     def test_two_h1_are_found(self) -> None:
         self.assertIn("2 h1 elements, want 1", findings(body="<h1>A</h1><h1>B</h1>"))
 
+    def test_a_canonical_link_that_differs_in_the_slash_is_found(self) -> None:
+        slash = f'<link rel="canonical" href="{URL}/">'
+        self.assertIn(f"the canonical link is {URL}/, want {URL}", findings(canonical=slash))
+
     def test_a_canonical_link_to_another_page_is_found(self) -> None:
         other = '<link rel="canonical" href="https://example.com/other">'
         self.assertTrue(any("canonical link is" in item for item in findings(canonical=other)))
@@ -160,11 +164,58 @@ class CheckSite(unittest.TestCase):
         self.assertTrue(any("robots.txt does not name https://a/docs" in item for item in result))
 
 
+class Redirects(unittest.TestCase):
+    PAGE = "https://a/en-US"
+
+    def check(self, location: str, slash_redirects: bool = False, picture: int = 200) -> list[str]:
+        head = (
+            f'<link rel="canonical" href="{self.PAGE}">'
+            '<meta property="og:image" content="https://a/og.png">'
+        )
+        files: dict[str, tuple[int, dict[str, str], bytes]] = {
+            "https://a/robots.txt": (200, {}, b"Sitemap: https://a/sitemap.xml\n"),
+            "https://a/sitemap.xml": (200, {}, f"<loc>{self.PAGE}</loc>".encode()),
+            self.PAGE: (301, {"Location": location}, b""),
+            self.PAGE + "/": (200, {}, f"<html><head>{head}</head></html>".encode()),
+            "https://a/og.png": (picture, {"Content-Type": "image/png"}, b""),
+        }
+
+        def get(url: str) -> tuple[int, dict[str, str], bytes]:
+            return files.get(url, (404, {}, b""))
+
+        return seo_check.check_site(
+            "s", "https://a", "", "/sitemap.xml", get=get, slash_redirects=slash_redirects
+        )
+
+    def test_a_listed_page_that_redirects_is_reported_with_its_target(self) -> None:
+        self.assertEqual(self.check("/en-US/"), [f"s: {self.PAGE} redirects to {self.PAGE}/"])
+
+    def test_an_accepted_redirect_to_the_slash_checks_the_page_behind_it(self) -> None:
+        result = self.check("/en-US/", slash_redirects=True)
+        # The page behind the redirect is read, so its own findings appear.
+        self.assertIn(f"s: {self.PAGE}: no title", result)
+        self.assertFalse([item for item in result if "redirects" in item], result)
+
+    def test_a_redirect_to_another_address_is_reported(self) -> None:
+        self.assertEqual(
+            self.check("/de-DE/", slash_redirects=True),
+            [f"s: {self.PAGE} redirects to https://a/de-DE/"],
+        )
+
+    def test_the_preview_picture_is_checked_behind_an_accepted_redirect(self) -> None:
+        result = self.check("/en-US/", slash_redirects=True, picture=404)
+        self.assertIn("s: the preview picture https://a/og.png answers 404", result)
+
+
 def backend(name: str) -> ThreadingHTTPServer:
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self) -> None:
             body = f"{name} {self.path}".encode()
-            self.send_response(200)
+            if self.path.endswith("/moved"):
+                self.send_response(301)
+                self.send_header("Location", self.path + "/")
+            else:
+                self.send_response(200)
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)
@@ -178,6 +229,14 @@ def backend(name: str) -> ThreadingHTTPServer:
 
 
 class FrontServer(unittest.TestCase):
+    def test_it_passes_a_redirect_on(self) -> None:
+        landing = backend("landing")
+        front = seo_check.front_server({"": landing.server_address[1]})
+        for server in (landing, front):
+            self.addCleanup(self.close, server)
+        status, headers, _ = seo_check.fetch(f"http://127.0.0.1:{front.server_address[1]}/moved")
+        self.assertEqual((status, headers.get("Location")), (301, "/moved/"))
+
     def close(self, server: ThreadingHTTPServer) -> None:
         server.shutdown()
         server.server_close()

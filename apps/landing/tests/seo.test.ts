@@ -11,15 +11,15 @@ const input = { settings, locale: 'de-DE', title: 'Titel', description: 'Beschre
 describe('buildHead', () => {
   it('names the canonical address of the locale', () => {
     const { link } = buildHead(input)
-    expect(link).toContainEqual({ rel: 'canonical', href: 'https://example.com/de-DE' })
+    expect(link).toContainEqual({ rel: 'canonical', href: 'https://example.com/de-DE/' })
   })
 
   it('lists every language and a default as alternates', () => {
     const { link } = buildHead(input)
     expect(link.filter((item) => item.rel === 'alternate')).toEqual([
-      { rel: 'alternate', hreflang: 'en-US', href: 'https://example.com/en-US' },
-      { rel: 'alternate', hreflang: 'de-DE', href: 'https://example.com/de-DE' },
-      { rel: 'alternate', hreflang: 'x-default', href: 'https://example.com/en-US' },
+      { rel: 'alternate', hreflang: 'en-US', href: 'https://example.com/en-US/' },
+      { rel: 'alternate', hreflang: 'de-DE', href: 'https://example.com/de-DE/' },
+      { rel: 'alternate', hreflang: 'x-default', href: 'https://example.com/en-US/' },
     ])
   })
 
@@ -30,7 +30,7 @@ describe('buildHead', () => {
     expect(head.meta).toContainEqual({ name: 'description', content: 'Beschreibung' })
     expect(head.meta).toContainEqual({ property: 'og:locale', content: 'de_DE' })
     expect(head.meta).toContainEqual({ property: 'og:locale:alternate', content: 'en_US' })
-    expect(head.meta).toContainEqual({ property: 'og:url', content: 'https://example.com/de-DE' })
+    expect(head.meta).toContainEqual({ property: 'og:url', content: 'https://example.com/de-DE/' })
   })
 
   it('adds the picture of the preview only when there is one', () => {
@@ -58,14 +58,14 @@ describe('structured data', () => {
     const [site, software] = data['@graph']
     expect(site).toMatchObject({
       '@type': 'WebSite',
-      url: 'https://example.com/de-DE',
+      url: 'https://example.com/de-DE/',
       inLanguage: 'de-DE',
     })
     expect(software).toMatchObject({
       '@type': 'SoftwareApplication',
       name: 'skills',
       description: 'Beschreibung',
-      url: 'https://example.com/de-DE',
+      url: 'https://example.com/de-DE/',
       image: image.url,
     })
   })
@@ -88,7 +88,7 @@ describe('structured data', () => {
 
   it('follows the base path of the site', () => {
     const below = readSettings({ LANDING_SITE_URL: 'https://example.com/site' })
-    expect(structuredData({ ...input, settings: below })).toContain('"url":"https://example.com/site/de-DE"')
+    expect(structuredData({ ...input, settings: below })).toContain('"url":"https://example.com/site/de-DE/"')
   })
 
   it('cannot end the script element', () => {
@@ -114,28 +114,28 @@ describe('robotsTxt and sitemapXml', () => {
 
   it('writes the base path into the links of the root page', () => {
     const page = rootPage(readSettings({ LANDING_BASE: '/site' }))
-    expect(page).toContain('href="/site/en-US"')
+    expect(page).toContain('href="/site/en-US/"')
     expect(page).toContain('src="/site/choose-language.js"')
   })
 
   it('lists each page once with the alternates', () => {
     const xml = sitemapXml(settings)
     expect(xml.split('<url>')).toHaveLength(3)
-    expect(xml).toContain('<loc>https://example.com/de-DE</loc>')
-    expect(xml).toContain('hreflang="x-default" href="https://example.com/en-US"')
+    expect(xml).toContain('<loc>https://example.com/de-DE/</loc>')
+    expect(xml).toContain('hreflang="x-default" href="https://example.com/en-US/"')
   })
 
   it('follows another address of the site', () => {
     const other = readSettings({ LANDING_SITE_URL: 'https://example.com' })
-    expect(sitemapXml(other)).toContain('<loc>https://example.com/en-US</loc>')
+    expect(sitemapXml(other)).toContain('<loc>https://example.com/en-US/</loc>')
   })
 })
 
 describe('rootPage', () => {
   it('links both languages, loads its script from a file and is not indexed', () => {
     const page = rootPage(settings)
-    expect(page).toContain('href="/en-US"')
-    expect(page).toContain('href="/de-DE"')
+    expect(page).toContain('href="/en-US/"')
+    expect(page).toContain('href="/de-DE/"')
     expect(page).toContain('<script src="/choose-language.js"></script>')
     // The browser tests parse the built page and check that it has no inline code.
     expect(page).toContain('noindex')
