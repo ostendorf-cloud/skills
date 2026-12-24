@@ -7,6 +7,8 @@ license: Apache-2.0
 # tooling
 
 - `mise.toml` at the repository root names every runtime and every tool with its exact version.
+- One version per runtime: at least the highest minimum any package or tool of the repository asks for.
+- A tool that cannot run on that version: update the tool. No release of it can: ask the user.
 - This covers languages, package managers, linters, generators, the task runner and CLIs used in checks.
 - A missing tool is added to `mise.toml`, then installed with `mise install`.
 - CI installs from the same `mise.toml`.
