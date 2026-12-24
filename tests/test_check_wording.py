@@ -242,6 +242,22 @@ class NotProse(unittest.TestCase):
         problems = check_wording.scan_text("lang/en.yaml", "title: A robust tool\n")
         self.assertEqual(len(problems), 1)
 
+    def test_formal_address_passes_only_inside_the_listed_keys(self) -> None:
+        path = "apps/web/i18n/locales/de-DE.json"
+        text = (
+            '{\n  "contact": {\n    "a": "Schreiben Sie uns",\n    "b": "Das ist robust"\n  },\n'
+            '  "home": {\n    "a": "Schreiben Sie uns"\n  }\n}\n'
+        )
+        with mock.patch.object(check_wording, "FORMAL_KEYS", {path: ("contact",)}):
+            listed = check_wording.scan_text(path, text)
+            other = check_wording.scan_text("apps/api/i18n/locales/de-DE.json", text)
+
+        def places(problems: list[str]) -> list[tuple[str, str]]:
+            return [(p.split(":")[1], p.split('"')[1]) for p in problems]
+
+        self.assertEqual(places(listed), [("4", "robust"), ("7", "Sie")])
+        self.assertEqual(places(other), [("3", "Sie"), ("4", "robust"), ("7", "Sie")])
+
 
 class Markers(unittest.TestCase):
     def test_a_marker_with_a_reason_exempts_the_line(self) -> None:
