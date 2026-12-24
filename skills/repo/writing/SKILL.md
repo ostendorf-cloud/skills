@@ -14,8 +14,8 @@ metadata:
 - Every sentence states a fact the reader can check against the docs or the behavior.
 - A sentence that fits another product goes.
 - Give the mechanism with its values: "A feat bumps the minor version", not "The entry types decide the version".
-- Name the command, file or setting, not "a command".
-- A number replaces an adjective nobody can measure: small, simple, fast.
+- Name the command, file or setting.
+- A number replaces an unmeasurable adjective: small, simple, fast.
 - A label names its thing: `app.yaml`, not "A small app.yaml and the commands that check it".
 
 ## Sentences
@@ -28,7 +28,7 @@ metadata:
 - One term per thing. Repeat it.
 - No third list item for rhythm, no second noun for balance.
 - A contrast only against what a reader would assume.
-- An effect gets its own sentence, not a tail in "-ing".
+- An effect gets its own sentence, no "-ing" tail.
 
 ## Shape
 
@@ -37,7 +37,7 @@ metadata:
 - No list of bold labels.
 - American English. No semicolon, dash as punctuation or exclamation mark.
 - No emoji, except where skill `readme` puts one.
-- German addresses "du". Write each language natively.
+- German addresses "du". "Sie" only in texts the owner chose, listed in `FORMAL_KEYS`. Write each language natively.
 
 ## Never
 
@@ -48,4 +48,4 @@ metadata:
 ## Check
 
 - `task check:wording` passes. `wording-ok: <reason>` exempts the line of a quotation.
-- Delete the last sentence of each paragraph. Keep the deletion when nothing is lost.
+- Delete the last sentence of a paragraph when nothing is lost.

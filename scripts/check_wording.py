@@ -23,11 +23,13 @@ Exemptions:
 - A path in EXEMPT_PATHS (a directory prefix, a file or a glob), each with its reason.
 - A single line with the marker `wording-ok: <reason>` in a comment. The reason is
   required. A marker without a reason is a finding and exempts nothing.
+- The top-level keys that FORMAL_KEYS lists for a German JSON locale file, indented by two
+  spaces. Only the rule for formal address is off there. A comment names the texts.
 
 Skipped without a note: files that are not UTF-8 text, license texts, change logs,
 vendored code and generated files that name themselves in their first lines.
 
-The file is the same in every repository of the owner. Only EXEMPT_PATHS differs.
+The file is the same in every repository of the owner. Only EXEMPT_PATHS and FORMAL_KEYS differ.
 
 What it cannot catch: a sentence that fits any product, a sentence without a verb, a
 list of three that is one item with two fillers, a pair of nouns where one says it, a
@@ -50,6 +52,11 @@ EXEMPT_PATHS: tuple[str, ...] = (
     "skills/repo/writing/references/patterns.md",  # lists the patterns with examples
 )
 
+# Top-level keys of a German locale file whose texts keep the formal "Sie", because the owner
+# decided so for these texts. A comment names the texts. Only the rule for formal address is
+# off, and only inside these keys. Example: "apps/web/i18n/locales/de-DE.json": ("contact",)
+FORMAL_KEYS: dict[str, tuple[str, ...]] = {}
+
 PROSE_SUFFIXES = frozenset({".md", ".mdx"})
 LOCALE_SUFFIXES = frozenset({".json", ".yaml", ".yml"})
 LOCALE_DIRECTORIES = frozenset({"locales", "i18n", "lang"})
@@ -71,6 +78,7 @@ HEAD_LINES = 5
 MARKER = re.compile(r"wording-ok:(.*)$")
 COMMENT_CLOSINGS = ("-->", "*/", "}}")
 LOCALE_KEY = re.compile(r"""\s*(?:-\s+)?(?:"[^"]*"|'[^']*'|[\w.\-]+)\s*:""")
+TOP_LEVEL_KEY = re.compile(r'^ {2}"([^"]+)"\s*:')
 FENCE = re.compile(r"^\s*(```|~~~)")
 HEADING = re.compile(r"^\s{0,3}#{1,6}\s+(.*?)\s*#*\s*$")
 FRONT_MATTER_KEY = re.compile(r"^[\w\-]+:\s*")
@@ -663,15 +671,32 @@ def prose_lines(path: str, text: str) -> list[tuple[int, int, str]]:
     return result
 
 
+def formal_lines(path: str, text: str) -> set[int]:
+    """Line numbers inside the top-level keys that FORMAL_KEYS lists for this locale file."""
+    keys = FORMAL_KEYS.get(path, ())
+    inside: set[int] = set()
+    current = False
+    for number, line in enumerate(text.splitlines(), start=1):
+        top = TOP_LEVEL_KEY.match(line)
+        if top:
+            current = top.group(1) in keys
+        if current:
+            inside.add(number)
+    return inside
+
+
 def scan_text(path: str, text: str) -> list[str]:
     """Returns one message per finding in the text of one file."""
     problems = []
     german, locale = is_german(path), is_locale(path)
     readme = path.split("/")[-1].lower() == "readme.md"
+    formal = formal_lines(path, text)
     for number, offset, line in prose_lines(path, text):
         if marker_without_reason(line):
             problems.append(f"{path}:{number}: wording-ok needs a reason")
         for column, found, advice in find_in_line(line, german, locale, readme):
+            if advice == FORMAL_ADVICE and number in formal:
+                continue
             problems.append(f'{path}:{number}:{column + offset}: "{found}": {advice}')
     return problems
 

@@ -82,7 +82,7 @@ Three rewrites:
 | Wörtlich übersetzt | macht Sinn, in 2026 | ist sinnvoll, 2026 |
 | Vage Quelle | Studien zeigen, Experten empfehlen, weit verbreitet | Nenne die Quelle mit Link. |
 | Gestapelte Einschränkung | kann möglicherweise, könnte eventuell | Sag, was wann passiert. |
-| Förmliche Anrede | Sie, Ihnen, Ihr, Ihre im Satz | du, dir, dein |
+| Förmliche Anrede | Sie, Ihnen, Ihr, Ihre im Satz, außer in Texten aus `FORMAL_KEYS` | du, dir, dein |
 | Chat | Ich hoffe, das hilft, Gute Frage | Streichen. |
 
 Zwei Umformungen:
@@ -93,3 +93,5 @@ Zwei Umformungen:
 ## What the check does not read
 
 Code blocks, inline code, link targets, HTML tags and text in double quotes. A line with `wording-ok: <reason>` in a comment is exempt.
+
+`FORMAL_KEYS` in `scripts/check_wording.py` maps a JSON locale file to top-level keys. The check allows "Sie" inside these keys and still applies every other rule. The owner decides for each text whether it keeps or gets the formal address, and a comment at the entry names the texts. A new text under a listed key also passes, so ask the owner before writing it with "Sie".
