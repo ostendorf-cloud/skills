@@ -1,0 +1,36 @@
+{
+  "guardrails": {
+    "PreToolUse": [
+      {
+        "matcher": "^run_command$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 hooks/push_guard.py antigravity || printf '%s' '{\"decision\":\"deny\",\"reason\":\"guardrails: the hook failed, so the call is blocked.\"}'",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "^(run_command|read_file|write_file|edit_file)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 hooks/secret_guard.py antigravity || printf '%s' '{\"decision\":\"deny\",\"reason\":\"guardrails: the hook failed, so the call is blocked.\"}'",
+            "timeout": 20
+          }
+        ]
+      },
+      {
+        "matcher": "^run_command$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 hooks/commit_guard.py antigravity",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

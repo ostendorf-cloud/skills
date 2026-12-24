@@ -1,0 +1,207 @@
+# SPDX-License-Identifier: Apache-2.0
+"""Runs the hook commands of Codex and Antigravity as each program does, with its input."""
+
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from collections.abc import Iterable
+from pathlib import Path
+from typing import ClassVar
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "plugins/guardrails/hooks"))
+
+import _hook
+from guardrails_case import (
+    ROOT,
+    RepositoryCase,
+    antigravity_payload,
+    codex_payload,
+    patch,
+)
+
+PLUGIN = ROOT / "plugins" / "guardrails"
+BLOCKING = ("push_guard.py", "secret_guard.py")
+
+
+class ProgramCase(RepositoryCase):
+    """One program: its hook file, its input and how it reads the answer of a hook."""
+
+    hook_file: ClassVar[str]
+
+    def payload(self, kind: str, value: str) -> tuple[str, str]:
+        """Returns the tool name and the input for a `shell`, `write` or `read` call."""
+        raise NotImplementedError
+
+    def denial(self, result: subprocess.CompletedProcess[str]) -> str:
+        """Returns why the program refuses the call, or nothing when the call runs."""
+        raise NotImplementedError
+
+    def hooks(self) -> list[tuple[str, str]]:
+        """Returns matcher and command of every hook in the file of the program."""
+        data = json.loads((PLUGIN / self.hook_file).read_text(encoding="utf-8"))
+        groups = data.get("hooks") or data["guardrails"]
+        return [(entry["matcher"], entry["hooks"][0]["command"]) for entry in groups["PreToolUse"]]
+
+    def run_command(
+        self, command: str, text: str, plugin: Path = PLUGIN, path: str = ""
+    ) -> subprocess.CompletedProcess[str]:
+        path = path or os.pathsep.join([str(Path(sys.executable).parent), os.environ["PATH"]])
+        return subprocess.run(
+            ["/bin/sh", "-c", command],
+            input=text,
+            env={**os.environ, "PATH": path, "PLUGIN_ROOT": str(plugin)},
+            cwd=plugin if self.hook_file == "hooks.json" else self.repo,
+            capture_output=True,
+            text=True,
+            timeout=30,
+            check=False,
+        )
+
+    def reasons(self, kind: str, value: str) -> str:
+        tool, text = self.payload(kind, value)
+        found = [
+            self.denial(self.run_command(command, text))
+            for matcher, command in self.hooks()
+            if re.search(matcher, tool)
+        ]
+        self.assertTrue(found, f"no hook matches {tool}")
+        return "\n".join(filter(None, found))
+
+    def assert_refused(self, calls: Iterable[tuple[str, str]]) -> None:
+        for kind, value in calls:
+            with self.subTest(kind=kind, value=value):
+                self.assertIn("guardrails:", self.reasons(kind, value))
+
+    def assert_passes(self, calls: Iterable[tuple[str, str]]) -> None:
+        for kind, value in calls:
+            with self.subTest(kind=kind, value=value):
+                self.assertEqual(self.reasons(kind, value), "")
+
+    def assert_failures(self, text: str, plugin: Path = PLUGIN, path: str = "") -> None:
+        """A failing push or secret guard blocks the call, a failing commit guard does not."""
+        for _, command in self.hooks():
+            with self.subTest(command=command):
+                result = self.run_command(command, text, plugin, path)
+                if any(name in command for name in BLOCKING):
+                    self.assertIn("the hook failed", self.denial(result))
+                else:
+                    self.assertEqual(self.denial(result), "")
+
+
+class Shared:
+    """The tests that both programs run. A mixin, so that unittest runs no bare base class."""
+
+    def test_refused(self: ProgramCase) -> None:  # type: ignore[misc]
+        self.assert_refused(
+            [
+                ("shell", "git push origin trunk"),
+                ("shell", "gh auth token"),
+                ("shell", "git commit --no-verify -m 'chore: x'"),
+                ("write", ".env"),
+            ]
+        )
+
+    def test_let_through(self: ProgramCase) -> None:  # type: ignore[misc]
+        self.assert_passes(
+            [("shell", "ls"), ("shell", "git push -u origin HEAD"), ("write", "a.txt")]
+        )
+
+    def test_broken_input(self: ProgramCase) -> None:  # type: ignore[misc]
+        for text in ("", "null", "{}"):
+            self.assert_failures(text)
+
+    def test_missing_script(self: ProgramCase) -> None:  # type: ignore[misc]
+        with tempfile.TemporaryDirectory() as folder:
+            plugin = Path(folder) / "guardrails"
+            shutil.copytree(PLUGIN, plugin)
+            for script in (plugin / "hooks").glob("*_guard.py"):
+                script.unlink()
+            self.assert_failures(self.payload("shell", "ls")[1], plugin=plugin)
+
+    def test_no_python(self: ProgramCase) -> None:  # type: ignore[misc]
+        with tempfile.TemporaryDirectory() as folder:
+            self.assert_failures(self.payload("shell", "ls")[1], path=folder)
+
+
+class Codex(Shared, ProgramCase):
+    hook_file = "hooks/codex.json"
+
+    def payload(self, kind: str, value: str) -> tuple[str, str]:
+        if kind == "shell":
+            return "Bash", codex_payload("Bash", str(self.repo), value)
+        if kind == "write":
+            value = patch(f"*** Add File: {value}", "+x")
+        return "apply_patch", codex_payload("apply_patch", str(self.repo), value)
+
+    def denial(self, result: subprocess.CompletedProcess[str]) -> str:
+        if result.returncode == 2:
+            return result.stderr
+        if result.returncode != 0 or not result.stdout:
+            return ""
+        output = json.loads(result.stdout).get("hookSpecificOutput", {})
+        return str(output.get("permissionDecisionReason", ""))
+
+    def test_every_file_of_a_patch(self) -> None:
+        self.assert_refused(
+            [
+                ("patch", patch("*** Add File: a.txt", "+x", "*** Update File: .env", "@@", "+x")),
+                ("patch", patch("*** Update File: a.txt", "*** Move to: .env", "@@", "+x")),
+                ("patch", patch("*** Delete File: .env")),
+                ("patch", patch("  *** Add File: .env  ", "+x")),
+            ]
+        )
+
+
+class Antigravity(Shared, ProgramCase):
+    hook_file = "hooks.json"
+
+    def payload(self, kind: str, value: str) -> tuple[str, str]:
+        if kind == "shell":
+            return "run_command", antigravity_payload(
+                "run_command", str(self.repo), CommandLine=value
+            )
+        tool = {"write": "write_file", "read": "read_file", "edit": "edit_file"}[kind]
+        return tool, antigravity_payload(tool, str(self.repo), Path=str(self.repo / value))
+
+    def denial(self, result: subprocess.CompletedProcess[str]) -> str:
+        # Antigravity lets the call run after a crash and after output that it cannot read.
+        if result.returncode != 0 or not result.stdout:
+            return ""
+        output = json.loads(result.stdout)
+        return str(output["reason"]) if output["decision"] == "deny" else ""
+
+    def test_file_tools(self) -> None:
+        self.assert_refused([("read", ".env"), ("edit", ".env")])
+        self.assert_passes([("read", "a.txt"), ("edit", "a.txt")])
+
+
+class ReadCall(unittest.TestCase):
+    def test_what_a_guard_cannot_judge_raises(self) -> None:
+        cases = [
+            ("codex", codex_payload("Bash", ".", "")),
+            ("codex", codex_payload("apply_patch", ".", patch("+x"))),
+            ("codex", codex_payload("view_image", ".", "a")),
+            ("antigravity", antigravity_payload("run_command", ".")),
+            ("antigravity", antigravity_payload("write_file", ".", File="a")),
+            ("antigravity", antigravity_payload("manage_task", ".", Input="a")),
+            ("copilot", codex_payload("Bash", ".", "ls")),
+        ]
+        for program, text in cases:
+            with self.subTest(program=program, text=text), self.assertRaises(ValueError):
+                _hook.read_call(text, program)
+
+    def test_note_of_antigravity(self) -> None:
+        verdict = _hook.Verdict(notes=["a note"])
+        self.assertEqual(
+            json.loads(_hook.answer("secret guard", verdict, "antigravity")),
+            {"decision": "allow", "reason": "guardrails: a note"},
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()

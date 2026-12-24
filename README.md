@@ -24,7 +24,7 @@
 
 skills is a collection of 64 skills in 14 groups. A skill is a Markdown file with the rules for one topic, such as commits, Go tests, Helm charts or Postgres. A coding agent reads the name and description of every installed skill and loads the body of a skill when a task matches it. Claude Code also loads it when a file matches.
 
-A second plugin in the same marketplace, [guardrails](docs/02.guides/5.guardrails.md), blocks a printed or committed secret, a push to the default branch and a commit against the rules. The skills plugin brings no hooks.
+A second plugin in the same marketplace, [guardrails](docs/02.guides/5.guardrails.md), blocks a printed or committed secret, a push to the default branch and a commit against the rules in Claude Code, Codex and Antigravity. The skills plugin brings no hooks.
 
 ## 💡 Why use it
 

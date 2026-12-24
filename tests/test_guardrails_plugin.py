@@ -2,6 +2,7 @@
 """Tests of the layout of the plugin `guardrails` beside the skills plugin."""
 
 import json
+import re
 import unittest
 from typing import Any
 
@@ -47,6 +48,57 @@ class Layout(unittest.TestCase):
                 "commit_guard.py": ("Bash|Monitor", 10, "continue"),
             },
         )
+
+    def test_hooks_of_codex_and_antigravity(self) -> None:
+        for path, program, group, shell, files, script_path in (
+            (
+                "hooks/codex.json",
+                "codex",
+                "hooks",
+                "^Bash$",
+                "^(Bash|apply_patch)$",
+                '"$PLUGIN_ROOT/hooks/{}"',
+            ),
+            (
+                "hooks.json",
+                "antigravity",
+                "guardrails",
+                "^run_command$",
+                "^(run_command|read_file|write_file|edit_file)$",
+                "hooks/{}",
+            ),
+        ):
+            data = read(f"plugins/guardrails/{path}")
+            self.assertEqual(list(data), [group])
+            found = {}
+            for entry in data[group]["PreToolUse"]:
+                (hook,) = entry["hooks"]
+                command, _, failure = hook["command"].partition(" || ")
+                (name,) = re.findall(r"\w+_guard\.py", command)
+                self.assertTrue((HOOKS / name).is_file(), name)
+                self.assertEqual(command, f"python3 {script_path.format(name)} {program}")
+                # Python exits with 2 for a missing script, and Codex reads 2 as a denial.
+                blocks = "the hook failed, so the call is blocked." in failure
+                if not blocks:
+                    self.assertEqual(failure, "exit 1" if program == "codex" else "")
+                found[name] = (entry["matcher"], hook["timeout"], blocks)
+            self.assertEqual(
+                found,
+                {
+                    "push_guard.py": (shell, 10, True),
+                    "secret_guard.py": (files, 20, True),
+                    "commit_guard.py": (shell, 10, False),
+                },
+                program,
+            )
+
+    def test_the_manifests_agree(self) -> None:
+        folder = "plugins/guardrails"
+        claude = read(f"{folder}/.claude-plugin/plugin.json")
+        codex = read(f"{folder}/.codex-plugin/plugin.json")
+        self.assertEqual(codex.pop("hooks"), "./hooks/codex.json")
+        self.assertEqual(codex, claude)
+        self.assertEqual(read(f"{folder}/.antigravity-plugin/plugin.json"), claude)
 
     def test_the_commit_rules_are_the_same_file(self) -> None:
         self.assertEqual(
