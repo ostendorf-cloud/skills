@@ -11,14 +11,14 @@ license: Apache-2.0
 
 - Own app, prerendered to HTML, on the shared UI library only.
 - Locale and color mode: skills `i18n` and `theming`, controls included.
-- Own mark and own accent color per product.
+- Own mark and accent color per product.
 - A background with depth (grid, glow or pattern) in pure CSS or SVG, with checked contrast and `prefers-reduced-motion` respected.
 - Tight headlines and eyebrow labels.
-- Text follows skill `writing`.
+- Text: skill `writing`.
 
 ## Header
 
-- Left: the product name.
+- Left: product name.
 - Right, in order: documentation link, language control, color mode control, repository link as the mark of its forge, not a code symbol.
 
 ## Sections, in order
@@ -33,6 +33,7 @@ license: Apache-2.0
 
 - A switch lists only ways that exist. An example with variants gets a switch too.
 - A planned hosted service: a note without date, price or form.
+- A product without a user interface: `references/no-interface.md`.
 
 ## Settings
 
@@ -45,7 +46,7 @@ license: Apache-2.0
 - Invented numbers, customers, testimonials or prices.
 - A request to another origin.
 - A script or style that needs `unsafe-inline`.
-- A hand-drawn mock-up in place of a screenshot.
+- A hand-drawn mock-up.
 - Layout shift from images or late settings.
 
 ## Check
