@@ -29,7 +29,8 @@ license: Apache-2.0
 ## Languages
 
 - English is in `docs/`. German is in `docs/de/` with the same names and numbers.
-- Languages are set in `app.config.ts` through `duxt.locales` and the `locales` of the source.
+- Set languages in `app.config.ts`: `duxt.locales` and the source's `locales`.
+- `i18n.defaultLocale` and `duxt.sourceOptions.defaultLocale` are `en-US`, the language of `docs/`, whichever language `/` leads to.
 - A German folder file carries the German title.
 
 ## API reference
