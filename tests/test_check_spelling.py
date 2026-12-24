@@ -106,6 +106,29 @@ class Lines(unittest.TestCase):
         self.assertEqual(suggestions("COLOUR"), [("COLOUR", "COLOR")])
         self.assertEqual(suggestions("colour"), [("colour", "color")])
 
+    def test_a_british_form_with_a_prefix_is_found(self) -> None:
+        cases = {
+            "unrecognised": "unrecognized",
+            "unsynchronised": "unsynchronized",
+            "relabelled": "relabeled",
+            "millimetres": "millimeters",
+        }
+        for british, american in cases.items():
+            with self.subTest(british):
+                self.assertEqual(suggestions(british), [(british, american)])
+
+    def test_the_case_of_a_prefixed_word_is_kept(self) -> None:
+        found = suggestions("Unrecognised UNRECOGNISED isUnrecognised")
+        expected = [
+            ("Unrecognised", "Unrecognized"),
+            ("UNRECOGNISED", "UNRECOGNIZED"),
+            ("Unrecognised", "Unrecognized"),
+        ]
+        self.assertEqual(found, expected)
+
+    def test_a_prefixed_word_that_is_not_british_has_no_finding(self) -> None:
+        self.assertEqual(suggestions("unrecognized reanalyses reprogrammed"), [])
+
     def test_identifiers_are_split(self) -> None:
         self.assertEqual(suggestions("LicenceSection"), [("Licence", "License")])
         self.assertEqual(suggestions("getColour()"), [("Colour", "Color")])

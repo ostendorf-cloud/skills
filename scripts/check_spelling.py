@@ -4,7 +4,8 @@
 The table BRITISH maps a British form to its American form. Each stem is expanded with
 its inflections (-s, -ed, -ing, -ation, -er and more). The text is split into words and
 into the parts of an identifier (camelCase, snake_case, kebab-case), so a name such as
-`LicenceSection` is found too.
+`LicenceSection` is found too. A British form behind one common prefix (PREFIXES) is found
+as well, such as `unrecognised`.
 
 Output: one line per finding with file, line, column, the found form and the suggested
 form. Exit 0 when nothing is found, 1 on a finding, 2 on a usage error. There is no fix
@@ -26,7 +27,8 @@ code and generated files that name themselves in their first lines.
 The file is the same in every repository of the owner. Only EXEMPT_PATHS differs.
 
 What it cannot catch: a British word that is not in the table, an identifier written
-without a case or separator boundary, and a wrong word that is a correct American word.
+without a case or separator boundary, a British form behind a prefix that is not in
+PREFIXES or behind more than one prefix, and a wrong word that is a correct American word.
 """
 
 from __future__ import annotations
@@ -327,6 +329,23 @@ def expand() -> dict[str, str]:
 
 BRITISH: dict[str, str] = expand()
 
+# Prefixes that may stand before a British form. One per word.
+PREFIXES = (
+    *("un", "re", "pre", "non", "mis", "dis", "over", "under", "de", "co", "anti"),
+    *("milli", "centi", "kilo"),
+)
+
+
+def american(word: str) -> str | None:
+    """Returns the American form of a lower case British word, with or without a prefix."""
+    if word in BRITISH:
+        return BRITISH[word]
+    for prefix in PREFIXES:
+        rest = word.removeprefix(prefix)
+        if rest != word and rest in BRITISH:
+            return prefix + BRITISH[rest]
+    return None
+
 
 def match_case(word: str, suggestion: str) -> str:
     """Gives the suggestion the case pattern of the found word."""
@@ -358,7 +377,7 @@ def find_in_line(line: str) -> list[tuple[int, str, str]]:
     found = []
     for match in WORD.finditer(line):
         word = match.group(0)
-        suggestion = BRITISH.get(word.lower())
+        suggestion = american(word.lower())
         if suggestion is not None:
             found.append((match.start() + 1, word, match_case(word, suggestion)))
     return found
