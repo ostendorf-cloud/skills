@@ -37,7 +37,7 @@ license: Apache-2.0
 ## Settings
 
 - Links and legal addresses are run-time settings. An empty legal address shows no link.
-- Canonical links, sitemap and `robots.txt` stay build-time.
+- Canonical links, sitemap and `robots.txt`: skill `seo`.
 - Statistics: skill `statistics`.
 
 ## Never

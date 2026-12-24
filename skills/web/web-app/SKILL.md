@@ -14,19 +14,20 @@ license: Apache-2.0
 - Works from 360px width.
 - A destructive action asks in a dialog of the app and names what is lost.
 - A save shows its result. A failed save keeps the input.
-- Live data arrives by server-sent events or a websocket.
+- Live data arrives by server-sent events or a websocket, not polling.
 - Visitor statistics: skill `statistics`.
 
 ## Shell
 
 - Product name top left. Navigation in a sidebar on the left, with icons.
-- The user menu at the bottom of the sidebar holds settings, sign out and quick access to language and theme.
+- The user menu at the bottom of the sidebar holds settings, sign out, language and theme.
 - Language and theme are not in a top bar. The settings page has a section for appearance with both.
-- A page without the shell (sign-in, errors) shows both controls small, floating top right, with no bar.
+- A page without the shell (sign-in, errors) shows both controls small, floating top right.
 
 ## Accessibility, WCAG 2.2 AA
 
 - Everything works with the keyboard, in a sensible order.
+- First focus stop: a skip link to `main`. After a page change, the `h1` gets focus. Both have `tabindex="-1"`.
 - Focus is visible. A dialog traps focus and returns it.
 - Every control has a name. An icon-only control has a label.
 - A state has text or an icon, not only a color.
@@ -36,8 +37,6 @@ license: Apache-2.0
 ## Never
 
 - `alert`, `confirm` or `prompt` of the browser.
-- A spinner over the whole page.
-- Polling where the server can push.
 - State that a reload loses without warning.
 - A table that scrolls the page sideways on a phone.
 

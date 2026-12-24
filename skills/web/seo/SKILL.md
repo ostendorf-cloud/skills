@@ -9,28 +9,28 @@ license: Apache-2.0
 
 ## Pages
 
-- A public site is prerendered and indexable.
-- An app behind a sign-in is `noindex` (meta tag and `X-Robots-Tag`), disallowed in `robots.txt`, in no sitemap.
+- A public site is indexable, with its content in the prerendered HTML.
+- An app behind a sign-in is `noindex` (meta tag and `X-Robots-Tag`), in no sitemap.
+- `robots.txt` disallows no `noindex` page, else no crawler reads it.
+- The root page only leads to a language: `noindex, follow`, in no sitemap, a plain link per language.
 - An indexable page has one `h1`, a unique title and description from its content.
 - The canonical link is absolute and self-referencing.
 - Every locale has an absolute alternate link, the page's own included, plus `x-default`.
 - Open Graph and Twitter card data with an image of 1200x630 from the own origin.
 - Images have `width`, `height` and `alt`.
 - A moved page keeps its address through a permanent redirect.
-- Content of an indexable page is in the prerendered HTML.
 
-## Modules
+## Implementation
 
-- `nuxt-site-config`, `@nuxtjs/robots`, `@nuxtjs/sitemap`, `nuxt-seo-utils`, `nuxt-schema-org`, `nuxt-og-image`, `nuxt-link-checker`, pinned exactly.
-- Not the `@nuxtjs/seo` bundle.
-- A site on the `duxt` layer inherits them. Add none.
+- A site on the `duxt` layer inherits its SEO modules. OG fonts: the bundled font or repository files, `google: false`.
+- Any other site writes head, sitemaps, `robots.txt` and structured data in own code, without SEO modules. The preview picture is a committed file.
+- Its page addresses end in `/`, else the file server redirects.
 - One sitemap index, a sitemap per locale, linked from `robots.txt`.
-- OG fonts: the bundled font or repository files, `google: false`.
 
 ## Site address
 
-- `site.url` is read once, from the setting of `i18n.baseUrl`.
-- Canonical and alternate links, `og:image`, sitemap and `robots.txt` embed it at build time, not at container start.
+- One setting, also used for `i18n.baseUrl`.
+- The build writes it as a placeholder, filled at container start (skill `container-images`).
 
 ## Structured data
 
@@ -41,13 +41,9 @@ license: Apache-2.0
 ## Never
 
 - Keyword stuffing, hidden text, a canonical to another site.
-- `noindex` on a public page.
-- Duplicate titles.
-- An OG image from another origin.
+- `noindex` on a public page, except the root.
 
 ## Check
 
-- The link checker passes at build.
-- The sitemap lists exactly the indexable pages of every locale.
-- Every indexable page has title, description, canonical and alternates.
+- A check reads the built files: `references/built-files.md`.
 - A pinned SEO audit, if the repository has one. Add none unasked.

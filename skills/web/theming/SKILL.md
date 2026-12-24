@@ -13,6 +13,9 @@ license: Apache-2.0
 - The control is one icon button that shows the current setting.
 - Light, dark and system each have an icon of their own. System is not the resolved light or dark.
 - A switch updates the icon at once. After a reload the first paint has the stored icon: no flash, no hydration mismatch.
+- A prerendered page holds all three icons. An attribute on `html`, such as `data-theme-preference`, selects the visible one in CSS. Without it, system shows.
+- A script file in the head, not inline, sets the attribute from the stored choice before first paint. The control updates it on each switch.
+- The label names the current choice only after mount: the build does not know it.
 - Colors are semantic CSS variables: `background`, `foreground`, `muted`, `border`, `accent`, `destructive`.
 - Each variable has a light and a dark value, defined in one token file. The UI library gives defaults, the app overrides them.
 - A component names the role, never the color.

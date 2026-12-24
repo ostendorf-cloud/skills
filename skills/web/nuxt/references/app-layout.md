@@ -31,6 +31,6 @@
 
 ## Runtime settings
 
-- `utils/runtime-settings.ts` parses and validates `/config.json` and throws a typed error on bad input.
+- `utils/runtime-settings.ts` fetches `config.json` below `app.baseURL` with `cache: 'no-store'`, validates it and throws a typed error on bad input.
 - A plugin that runs first loads it before mount, provides the settings and builds the API client from them.
 - A load failure is a fatal error page.
