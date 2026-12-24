@@ -18,6 +18,7 @@ license: Apache-2.0
 - `t.Helper()` in every helper. `t.Cleanup` instead of `defer` for shared set-up.
 - `t.Parallel()` when the test shares no state.
 - Run with `-race`. It needs cgo and a C compiler such as `gcc`.
+- Only where no C compiler exists: run `go test -count=2 ./...`, leave the race run to CI and say so.
 
 ## Never
 
