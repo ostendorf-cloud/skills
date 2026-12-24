@@ -9,13 +9,13 @@ license: Apache-2.0
 
 ## Structure
 
-- Nuxt 4 with the `app/` directory. Package manager `pnpm`.
-- A pure frontend sets `ssr: false`. No `server/` directory, no Nitro routes.
+- Nuxt 4 with the `app/` directory. Package manager `pnpm`: `references/pnpm.md`.
+- An app sets `ssr: false`. No `server/` directory, no Nitro routes. Layout: `references/app-layout.md`.
+- A public site is prerendered: `references/prerendered-site.md`.
 - TypeScript strict. `<script setup lang="ts">` only.
 - Pages are thin. Logic lives in composables.
 - Components get data through props and report through events.
-- Runtime settings come from `/config.json` (`runtime_config` of `static-server`, skill `container-images`), never `runtimeConfig` or `NUXT_PUBLIC_*`.
-- An app follows `references/app-layout.md`.
+- Runtime settings of an app come from `config.json` (`runtime_config` of `static-server`, skill `container-images`), never `runtimeConfig` or `NUXT_PUBLIC_*`.
 
 ## Data
 
@@ -26,6 +26,7 @@ license: Apache-2.0
 ## Lint
 
 - ESLint with `@nuxt/eslint`, Prettier for format, `vue-tsc` for types.
+- Lint, type check, tests and the build run after `nuxt prepare`, which writes `.nuxt`.
 
 ## Tests
 

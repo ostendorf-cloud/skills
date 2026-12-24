@@ -45,4 +45,5 @@ license: Apache-2.0
 
 ## Check
 
-- The check for missing keys, unused keys and fixed text passes.
+- A check finds missing, unknown, unused and undefined keys, empty texts and fixed text.
+- It also finds placeholders or a number of plural forms that differ from `en-US`.

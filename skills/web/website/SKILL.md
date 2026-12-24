@@ -10,7 +10,7 @@ license: Apache-2.0
 ## Kinds
 
 - A content site is `apps/site`. A small product site takes its landing from skill `landing-page`.
-- Both are prerendered to HTML, served by `static-server`, built as the image `build/site`.
+- Both are prerendered to HTML (skill `nuxt`), served by `static-server`, built as the image `build/site`.
 
 ## Static or API
 
@@ -43,7 +43,7 @@ license: Apache-2.0
 
 ## SEO
 
-- Skill `seo`.
+- Head, sitemaps, `robots.txt`, root page and the check of the built files: skill `seo`.
 
 ## Statistics
 
