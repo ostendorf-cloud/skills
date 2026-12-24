@@ -10,6 +10,7 @@
     "./skills/meta/write-skill",
     "./skills/work/ask-user",
     "./skills/work/grill-me",
+    "./skills/work/product-name",
     "./skills/work/orchestrator",
     "./skills/work/windkraft",
     "./skills/repo/tooling",
