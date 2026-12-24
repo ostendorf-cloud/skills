@@ -15,7 +15,7 @@ license: Apache-2.0
 - A release with a break has a fenced block `release-me-notes` in the release pull request, with the steps from every `BREAKING CHANGE:` footer.
 - `release-me` opens and updates a release pull request with version and changelog.
 - The user merges the release pull request. That merge is the approval. The next workflow run tags and releases it.
-- The tag builds one image per component, tagged with the full version without `v`.
+- The tag builds one image per component, tagged with the full version without `v`. A command line tool that people download: skill `binary-releases`.
 - Every image is signed and has an SBOM attached.
 - The module of a Go library needs only its tag: no build job, image or upload for it.
 - The default branch is releasable at any time. A fix is a new release.
