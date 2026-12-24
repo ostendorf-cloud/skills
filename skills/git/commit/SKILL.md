@@ -9,8 +9,9 @@ license: Apache-2.0
 - Format: `type(scope): subject`. The scope is optional.
 - Types: `feat`, `fix`, `docs`, `test`, `refactor`, `perf`, `build`, `ci`, `chore`, `revert`.
 - Subject: imperative, max 72 characters, no full stop. A blank line follows.
+- A subject holds no `#<digits>` and does not end with a number in brackets. Only a squash subject does: `pull-request`.
 - A breaking change has `!` after the type or scope and a `BREAKING CHANGE:` footer with the steps to take. What counts as one: `compatibility`.
-- A revert: `revert: <subject of the reverted commit>`. The body names the commit hash.
+- A revert: `revert: <subject of the reverted commit>`, without its `(#<number>)`. The body names the commit hash.
 - The body says why. The diff says what.
 - Every commit is cryptographically signed.
 - Every commit has `Signed-off-by:` with the git identity of the user: `git commit -s`.
