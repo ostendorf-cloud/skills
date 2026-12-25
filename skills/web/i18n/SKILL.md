@@ -16,12 +16,13 @@ license: Apache-2.0
 
 ## Text
 
-- Every visible text is a message key. This includes `aria-label`, `title`, placeholders and error texts.
+- Every visible text is a message key, also `aria-label`, `title`, placeholders and error texts.
 - One JSON file per locale. `en-US` is the source. Every locale has every key.
 - Keys are named by place and purpose: `tasks.list.empty.title`.
 - A whole sentence is one message with named placeholders.
-- Plurals use the plural form of the library.
-- An API error shows the message of its error code. Unknown code: a generic message.
+- Plurals use the library's plural form.
+- An API error shows its error code's message. Unknown code: a generic message.
+- German: read `references/german.md` of skill `writing` first.
 
 ## Formats
 
@@ -31,7 +32,7 @@ license: Apache-2.0
 
 - The switch keeps the user on the same page.
 - A language is listed under its own name: Deutsch, English.
-- The control shows the flag of the current locale, updated at once.
+- The control shows the current locale's flag, updated at once.
 - The flag is decoration with `aria-hidden`. The language name labels the control.
 - Flags are inline SVG.
 - The stored locale shows in the first paint: no wrong flag after a reload.
@@ -46,4 +47,4 @@ license: Apache-2.0
 ## Check
 
 - A check finds missing, unknown, unused and undefined keys, empty texts and fixed text.
-- It also finds placeholders or a number of plural forms that differ from `en-US`.
+- It also finds placeholders or plural form counts that differ from `en-US`.

@@ -26,7 +26,7 @@ metadata:
 - Motion names its properties, uses one easing and has a purpose.
 - An application stays calm and flat.
 - A landing page is exempt for its background only: skill `landing-page`.
-- Text follows skill `writing`.
+- Text follows skill `writing`. German: read its `references/german.md` first.
 
 ## Never
 

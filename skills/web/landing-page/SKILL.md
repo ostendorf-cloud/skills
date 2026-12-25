@@ -12,9 +12,9 @@ license: Apache-2.0
 - Own app, prerendered to HTML, on the shared UI library only.
 - Locale and color mode: skills `i18n` and `theming`, controls included.
 - Own mark and accent color per product.
-- A background with depth (grid, glow or pattern) in pure CSS or SVG, with checked contrast and `prefers-reduced-motion` respected.
+- A background with depth (grid, glow or pattern) in pure CSS or SVG, contrast checked, `prefers-reduced-motion` respected.
 - Tight headlines and eyebrow labels.
-- Text: skill `writing`.
+- Text: skill `writing`. German: read its `references/german.md` first.
 
 ## Header
 
@@ -26,8 +26,8 @@ license: Apache-2.0
 1. Hero: headline, one sentence, install or run switch, two buttons (documentation, then repository), a real screenshot in a window frame.
 2. Features: icon cards.
 3. How it works: numbered steps.
-4. Comparison: a link only. The table is a docs page with sources and a checked-on date.
-5. Self hosting and license, with the security model in two sentences.
+4. Comparison: a link only, to a docs table with sources and a checked-on date.
+5. Self hosting, license and the security model in two sentences.
 6. Closing call to action.
 7. Footer with the legal links.
 
