@@ -66,6 +66,7 @@ MINIMUM_ANTIGRAVITY = (1, 6, 1)
 # The version whose documentation was read. No test has run Copilot.
 MINIMUM_COPILOT = (1, 0, 129)
 COPILOT_DENIED = "sandbox.userPolicy.filesystem.deniedPaths"
+COPILOT_WRITABLE = "sandbox.userPolicy.filesystem.readwritePaths"
 COPILOT_UNTRIED = (
     "Copilot is untried: before you rely on these settings, go through the check list for "
     "Copilot in docs/02.guides/5.guardrails.md."
@@ -535,6 +536,24 @@ def path_list(settings: Json, name: str) -> list[str]:
     return node
 
 
+def without_removed(settings: Json, local: Json, name: str) -> list[str]:
+    """Returns the list at a dotted name without the paths that `remove` names.
+
+    `take_out` compares the text, and the rules write `~` where a person may write the path
+    in full. A path that the local file itself adds stays.
+    """
+    removed = {
+        os.path.expanduser(path)  # noqa: PTH111 - no raise without a home
+        for path in path_list(as_object(local.get("remove", {})), name)
+    }
+    added = path_list(local, name)
+    return [
+        entry
+        for entry in path_list(settings, name)
+        if entry in added or os.path.expanduser(entry) not in removed  # noqa: PTH111
+    ]
+
+
 def existing_paths(settings: Json, local: Json) -> Json:
     """Writes the paths of the wanted settings as Copilot reads them.
 
@@ -544,7 +563,7 @@ def existing_paths(settings: Json, local: Json) -> Json:
     result = copy.deepcopy(settings)
     from_local = path_list(local, COPILOT_DENIED)
     denied = []
-    for entry in path_list(result, COPILOT_DENIED):
+    for entry in without_removed(result, local, COPILOT_DENIED):
         path = os.path.expanduser(entry)  # noqa: PTH111 - no raise without a home
         # A pattern that matches more than 100 paths stops every sandboxed command.
         if "*" not in path and os.path.isabs(path) and os.path.exists(path):  # noqa: PTH110, PTH117 - no raise without access
@@ -553,7 +572,7 @@ def existing_paths(settings: Json, local: Json) -> Json:
             print(f"left out of deniedPaths, as it is no existing path without `*`: {entry}")
     writable = [
         os.path.expanduser(entry)  # noqa: PTH111 - no raise without a home
-        for entry in path_list(result, "sandbox.userPolicy.filesystem.readwritePaths")
+        for entry in without_removed(result, local, COPILOT_WRITABLE)
     ]
     filesystem: Any = result
     for key in ("sandbox", "userPolicy", "filesystem"):

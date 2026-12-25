@@ -768,6 +768,30 @@ class Copilot(FolderCase):
         self.assertEqual(output.count("left out of deniedPaths"), len(missing))
         self.assertIn("\nactive\n", self.run_script("check")[1])
 
+    def test_remove_of_the_local_file_takes_both_forms_of_a_path(self) -> None:
+        (self.home / ".aws").mkdir()
+        for start in ("~", str(self.home)):
+            with self.subTest(start=start):
+                filesystem = {
+                    "deniedPaths": [f"{start}/.aws"],
+                    "readwritePaths": [f"{start}/go/pkg/mod"],
+                }
+                remove = {"sandbox": {"userPolicy": {"filesystem": filesystem}}}
+                self.put("guardrails.local.json", {"remove": remove})
+                self.run_script("apply")
+                self.assertEqual(self.denied(), self.at_home(".ssh", ".netrc"))
+                writable = self.filesystem()["readwritePaths"]
+                self.assertNotIn(str(self.home / "go/pkg/mod"), writable)
+                self.assertIn(str(self.home / ".cache"), writable)
+                self.assertEqual(self.run_script("check")[0], 0)
+                self.run_script("remove")
+
+    def test_a_path_of_the_local_file_wins_over_its_remove(self) -> None:
+        remove = {"sandbox": {"userPolicy": {"filesystem": {"deniedPaths": ["~/.ssh"]}}}}
+        self.local("~/.ssh", remove=remove)
+        self.run_script("apply")
+        self.assertIn(str(self.home / ".ssh"), self.denied())
+
     def test_a_home_folder_with_a_dollar(self) -> None:
         self.home = self.home.parent / "a$home"
         (self.home / ".ssh").mkdir(parents=True)
