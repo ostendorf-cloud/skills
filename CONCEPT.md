@@ -16,7 +16,7 @@ People who let coding agents work in several repositories and want the same rule
 - Lists every skill on a documentation site, in English and German.
 - Presents the collection on a landing page.
 - Offers a second plugin, `guardrails`, for Claude Code, Codex and Antigravity, whose hooks block a printed or committed secret, a push to the default branch and a commit against the rules.
-- Writes a strict sandbox and permissions for `guardrails` into one configuration folder of Claude Code with a script, on macOS, Linux and WSL2, and takes them back.
+- Writes a strict sandbox and permissions for `guardrails` into one configuration folder of Claude Code, Codex or Antigravity with a script, on macOS, Linux and WSL2, and takes them back.
 
 ## What it does not do
 
