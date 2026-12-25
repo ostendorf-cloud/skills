@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "type": "command",
+        "command": "python3 \"$PLUGIN_ROOT/hooks/push_guard.py\" copilot",
+        "timeoutSec": 10
+      },
+      {
+        "matcher": "Bash|Read|Edit|Write",
+        "type": "command",
+        "command": "python3 \"$PLUGIN_ROOT/hooks/secret_guard.py\" copilot",
+        "timeoutSec": 20
+      },
+      {
+        "matcher": "Bash",
+        "type": "command",
+        "command": "python3 \"$PLUGIN_ROOT/hooks/commit_guard.py\" copilot || true",
+        "timeoutSec": 10
+      }
+    ]
+  }
+}
