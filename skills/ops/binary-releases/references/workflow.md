@@ -14,7 +14,7 @@ The jobs follow the job `release` in the same workflow. Trigger, App token and c
   2. Run `goreleaser release --clean --skip=announce,validate,publish` with `GORELEASER_CURRENT_TAG` set to the tag.
   3. Fail when an archive, the checksums file or its `.sigstore.json` is missing.
   4. Run `gh release upload <tag> <files> --clobber`, so a second run replaces the files.
-- Then `actions/attest-build-provenance` attests the archives and the checksums file, with `continue-on-error: true`. It is skipped when the script built nothing.
+- Then `actions/attest` attests the archives and the checksums file, with `continue-on-error: true`. It is skipped when the script built nothing.
 
 ## publish
 
