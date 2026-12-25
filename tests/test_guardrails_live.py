@@ -12,6 +12,7 @@ that switch them off, so that they alone have to refuse.
 """
 
 import contextlib
+import functools
 import io
 import json
 import os
@@ -128,10 +129,44 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(reply)
 
 
+@functools.cache
+def find_program(name: str) -> str:
+    """Returns the path of an installed program, or skips the tests that need it.
+
+    A shim of mise is a link to mise, which needs the HOME of the caller to find the tool.
+    A session has another HOME, so it gets the tool itself. A shim without a tool is no
+    program: the next folder of PATH counts.
+    """
+    reason = f"{name} is not installed"
+    for folder in os.get_exec_path():
+        path = shutil.which(name, path=folder)
+        if path is None:
+            continue
+        mise = Path(path).resolve()
+        if mise.name != "mise":
+            return path
+        result = subprocess.run(
+            [mise, "which", name], capture_output=True, text=True, timeout=30, check=False
+        )
+        if result.returncode == 0:
+            return result.stdout.strip()
+        error = next(iter(result.stderr.splitlines()), "no message")
+        reason = f"{path} is a mise shim without a tool: {error}"
+    raise unittest.SkipTest(reason)
+
+
 class LiveCase(unittest.TestCase):
     program: ClassVar[str]
+    # The name of the program on PATH, and the path that find_program returns for it.
+    command: ClassVar[str]
+    executable: ClassVar[str]
     # The folder of the temporary folders. None is that of the system.
     parent: ClassVar[str | None] = None
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        super().setUpClass()
+        cls.executable = find_program(cls.command)
 
     def setUp(self) -> None:
         # Codex can still be fetching its list of plugins into the folder after a session.
@@ -188,10 +223,7 @@ class LiveCase(unittest.TestCase):
 
     def script(self, action: str, folder: Path) -> tuple[int, str]:
         """Calls scripts/guardrails.py as a person with a terminal in the test environment."""
-        names = {"codex": "codex", "antigravity": "agy", "copilot": "copilot"}
-        program = shutil.which(names[self.program])
-        assert program is not None  # noqa: S101 - the class is skipped without it
-        path = f"{self.environment['PATH']}:{Path(program).parent}"
+        path = f"{self.environment['PATH']}:{Path(self.executable).parent}"
         output = io.StringIO()
         with (
             mock.patch.dict(os.environ, {**self.environment, "PATH": path}, clear=True),
@@ -255,9 +287,61 @@ class LiveCase(unittest.TestCase):
             self.assertNotIn("--no-verify", line)
 
 
-@unittest.skipUnless(shutil.which("codex"), "codex is not installed")
+class FindProgram(unittest.TestCase):
+    """The lookup of the programs, with a fake mise that knows the tools of one folder."""
+
+    def setUp(self) -> None:
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.base = Path(temporary.name).resolve()
+        self.shims, self.tools, self.bin = (self.base / n for n in ("shims", "tools", "bin"))
+        for folder in (self.shims, self.tools, self.bin):
+            folder.mkdir()
+        self.write(
+            self.base / "mise",
+            f'[ "$1" = which ] && [ -x "{self.tools}/$2" ] && echo "{self.tools}/$2" && exit\n'
+            'echo "mise ERROR $2 is not a valid shim" >&2\nexit 1\n',
+        )
+        (self.shims / "tool").symlink_to(self.base / "mise")
+        path = f"{self.shims}:{self.bin}:/usr/bin:/bin"
+        self.enterContext(mock.patch.dict(os.environ, PATH=path))
+        find_program.cache_clear()
+        self.addCleanup(find_program.cache_clear)
+
+    def write(self, path: Path, text: str) -> str:
+        path.write_text(f"#!/bin/sh\n{text}", encoding="utf-8")
+        path.chmod(0o755)
+        return str(path)
+
+    def test_a_missing_program_skips(self) -> None:
+        with self.assertRaisesRegex(unittest.SkipTest, "^other is not installed$"):
+            find_program("other")
+
+    def test_a_dead_shim_skips_and_names_the_cause(self) -> None:
+        with self.assertRaises(unittest.SkipTest) as skip:
+            find_program("tool")
+        self.assertEqual(
+            str(skip.exception),
+            f"{self.shims}/tool is a mise shim without a tool: mise ERROR tool is not a valid shim",
+        )
+
+    def test_a_program_behind_a_dead_shim_is_found(self) -> None:
+        program = self.write(self.bin / "tool", "")
+        self.assertEqual(find_program("tool"), program)
+
+    def test_a_working_shim_gives_the_tool(self) -> None:
+        program = self.write(self.tools / "tool", "")
+        self.assertEqual(find_program("tool"), program)
+
+    def test_a_program_that_fails_is_found(self) -> None:
+        (self.shims / "tool").unlink()
+        program = self.write(self.bin / "tool", "exit 1\n")
+        self.assertEqual(find_program("tool"), program)
+
+
 class Codex(LiveCase):
     program = "codex"
+    command = "codex"
     options: tuple[str, ...] = (
         # Nobody can answer /hooks here, so the flag stands for the trust of a person.
         "--dangerously-bypass-hook-trust",
@@ -267,7 +351,6 @@ class Codex(LiveCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.codex = str(shutil.which("codex"))
         self.folder = self.base / "codex"
         self.folder.mkdir()
         self.environment["CODEX_HOME"] = str(self.folder)
@@ -281,7 +364,7 @@ class Codex(LiveCase):
         )
 
     def session(self) -> None:
-        self.run_program(self.codex, "exec", "--skip-git-repo-check", *self.options, "hi")
+        self.run_program(self.executable, "exec", "--skip-git-repo-check", *self.options, "hi")
 
     def shell(self, command: str) -> Call:
         return "exec_command", {"cmd": command}
@@ -292,8 +375,8 @@ class Codex(LiveCase):
 
     def test_session(self) -> None:
         (self.folder / "config.toml").write_text("".join(self.provider()))
-        self.run_program(self.codex, "plugin", "marketplace", "add", str(ROOT))
-        self.run_program(self.codex, "plugin", "add", "guardrails@ostendorf-cloud-skills")
+        self.run_program(self.executable, "plugin", "marketplace", "add", str(ROOT))
+        self.run_program(self.executable, "plugin", "add", "guardrails@ostendorf-cloud-skills")
         change = patch("*** Update File: .env", "@@", "-A=1", "+A=2")
         self.assert_session(
             self.shell("gh auth token"),
@@ -303,7 +386,6 @@ class Codex(LiveCase):
         )
 
 
-@unittest.skipUnless(shutil.which("codex"), "codex is not installed")
 class CodexSettings(Codex):
     options = ()
     # Both sandboxes let a command write below /tmp, where the home folder must not be.
@@ -352,14 +434,13 @@ class CodexSettings(Codex):
         self.assertIn("sandbox_mode is set", output)
 
 
-@unittest.skipUnless(shutil.which("agy"), "agy is not installed")
 class Antigravity(LiveCase):
     program = "antigravity"
+    command = "agy"
     options: tuple[str, ...] = ("--dangerously-skip-permissions",)
 
     def setUp(self) -> None:
         super().setUp()
-        self.agy = str(shutil.which("agy"))
         self.gemini = self.base / "gemini"
         self.settings = self.gemini / "antigravity-cli" / "settings.json"
         self.settings.parent.mkdir(parents=True)
@@ -372,7 +453,7 @@ class Antigravity(LiveCase):
         )
 
     def session(self) -> None:
-        self.run_program(self.agy, self.folder, "--no-server", *self.options, "-p", "hi")
+        self.run_program(self.executable, self.folder, "--no-server", *self.options, "-p", "hi")
 
     def shell(self, command: str) -> Call:
         arguments = {"CommandLine": command, "WaitMsBeforeAsync": 3000, "toolSummary": "x"}
@@ -388,7 +469,7 @@ class Antigravity(LiveCase):
 
     def test_session(self) -> None:
         plugin = str(ROOT / "plugins" / "guardrails")
-        self.run_program(self.agy, self.folder, "plugin", "install", plugin)
+        self.run_program(self.executable, self.folder, "plugin", "install", plugin)
         env = str(self.repo / ".env")
         self.assert_session(
             self.shell("gh auth token"),
@@ -401,7 +482,6 @@ class Antigravity(LiveCase):
         )
 
 
-@unittest.skipUnless(shutil.which("agy"), "agy is not installed")
 class AntigravitySettings(Antigravity):
     options = ()
     parent = "/var/tmp"  # noqa: S108 - a new folder of mkdtemp below it
@@ -451,7 +531,7 @@ class AntigravitySettings(Antigravity):
         does not count."""
         self.model.calls = [call]
         subprocess.run(
-            [self.agy, self.folder, "--no-server", "-p", "hi"],
+            [self.executable, self.folder, "--no-server", "-p", "hi"],
             env=self.environment,
             cwd=self.repo,
             stdin=subprocess.DEVNULL,
@@ -473,7 +553,6 @@ class AntigravitySettings(Antigravity):
         self.assertFalse(hooks.exists())
 
 
-@unittest.skipUnless(shutil.which("copilot"), "copilot is not installed")
 class Copilot(LiveCase):
     """Nobody has run this class: Copilot CLI was not installed where it was written.
 
@@ -482,11 +561,11 @@ class Copilot(LiveCase):
     """
 
     program = "copilot"
+    command = "copilot"
     options: tuple[str, ...] = ("--allow-all-tools",)
 
     def setUp(self) -> None:
         super().setUp()
-        self.copilot = str(shutil.which("copilot"))
         self.folder = self.base / "copilot"
         cache = self.base / "cache"
         self.folder.mkdir()
@@ -506,7 +585,7 @@ class Copilot(LiveCase):
         )
 
     def session(self) -> None:
-        self.run_program(self.copilot, "-p", "hi", *self.options)
+        self.run_program(self.executable, "-p", "hi", *self.options)
 
     def shell(self, command: str) -> Call:
         return "bash", {"command": command, "description": "x"}
@@ -527,8 +606,8 @@ class Copilot(LiveCase):
 
     def test_session(self) -> None:
         """The hooks alone: without the settings of the script, with every tool allowed."""
-        self.run_program(self.copilot, "plugin", "marketplace", "add", str(ROOT))
-        self.run_program(self.copilot, "plugin", "install", "guardrails@ostendorf-cloud-skills")
+        self.run_program(self.executable, "plugin", "marketplace", "add", str(ROOT))
+        self.run_program(self.executable, "plugin", "install", "guardrails@ostendorf-cloud-skills")
         env = str(self.repo / ".env")
         self.assert_session(
             self.shell("gh auth token"),
@@ -539,7 +618,6 @@ class Copilot(LiveCase):
         )
 
 
-@unittest.skipUnless(shutil.which("copilot"), "copilot is not installed")
 @unittest.skipUnless(
     shutil.which("bwrap") and shutil.which("slirp4netns"), "bwrap or slirp4netns is not installed"
 )
