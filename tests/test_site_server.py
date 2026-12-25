@@ -146,7 +146,7 @@ class Serve(unittest.TestCase):
         site = {"/index.html": page, "/sub/index.html": page, "/a.html": page}
         cases = (
             ("", "/sub", 301, "/sub/"),
-            ("", "/sub?a=1", 301, "/sub/?a=1"),
+            ("", "/sub?a=1", 301, "/sub/"),
             ("", "/sub/", 200, None),
             ("", "/", 200, None),
             ("", "/a", 200, None),

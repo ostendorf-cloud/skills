@@ -213,7 +213,7 @@ def backend(name: str) -> ThreadingHTTPServer:
             body = f"{name} {self.path}".encode()
             if self.path.endswith("/moved"):
                 self.send_response(301)
-                self.send_header("Location", self.path + "/")
+                self.send_header("Location", "/moved/")
             else:
                 self.send_response(200)
             self.send_header("Content-Length", str(len(body)))

@@ -226,19 +226,20 @@ def resolve(site: Site, path: str) -> str | None:
     return None
 
 
-def redirect_target(site: Site, path: str, base: str) -> str | None:
-    """The path with the slash when a request names a directory with an `index.html` without it.
+def redirect_targets(site: Site, base: str) -> dict[str, str]:
+    """For each directory with an `index.html`, the path with the slash, by the path below the base.
 
-    The base image answers such a request with 301. The target is built from the key of the file,
-    never from a text of the request.
+    The base image answers such a directory without the slash with 301. The table holds only paths
+    made from the files of the site, so no text of a request reaches the `Location` header. The
+    base image also keeps the query; no check needs that, so it is dropped here.
     """
-    below = path[len(base) :]
-    if below.endswith("/") or not (below or base):
-        return None
-    clean = unquote(below)
-    if clean in site or clean + "/index.html" not in site:
-        return None
-    return quote(f"{base}{clean}/")
+    targets: dict[str, str] = {}
+    for key in site:
+        directory, _, name = key.rpartition("/")
+        # Without a base path the root already is `/`, and an empty path names nothing.
+        if name == "index.html" and (directory or base) and directory not in site:
+            targets[directory] = quote(f"{base}{directory}/")
+    return targets
 
 
 def environment_variables(env: Mapping[str, str]) -> dict[str, str]:
@@ -249,19 +250,20 @@ def environment_variables(env: Mapping[str, str]) -> dict[str, str]:
 
 
 def handler(site: Site, base: str) -> type[BaseHTTPRequestHandler]:
+    targets = redirect_targets(site, base)
+
     class Handler(BaseHTTPRequestHandler):
         def respond(self, send_body: bool) -> None:
-            parts = urlsplit(self.path)
-            path = parts.path
+            path = urlsplit(self.path).path
             if path == "/healthz":
                 self.send_answer(200, "text/plain", b"ok", send_body)
                 return
             if base and path != base and not path.startswith(base + "/"):
                 self.not_found(send_body)
                 return
-            target = redirect_target(site, path, base)
+            target = targets.get(unquote(path[len(base) :]))
             if target is not None:
-                self.redirect(target + (f"?{parts.query}" if parts.query else ""))
+                self.redirect(target)
                 return
             key = resolve(site, path[len(base) :] or "/index.html")
             if key is None:
