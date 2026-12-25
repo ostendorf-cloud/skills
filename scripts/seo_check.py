@@ -8,11 +8,12 @@ The two sites are built as the images build them (placeholders in the files). Th
   small front server that sends /docs to the documentation, as an ingress does;
 - every site at its own origin.
 
-In each layout every page that a sitemap lists must answer 200 and have one h1, a unique title, a
-description, one absolute canonical link that names the page, alternate links for every language
-and x-default, Open Graph and Twitter card data, and no placeholder. The picture of the link
-preview must exist at 1200 by 630 pixels on the origin of the page. robots.txt must name the
-sitemaps, and a page that is not listed is not checked.
+In each layout every page that a sitemap lists must answer 200 without a redirect and have one h1,
+a unique title, a description, one absolute canonical link that names the page, alternate links for
+every language and x-default, Open Graph and Twitter card data, and no placeholder. A page of the
+documentation may redirect to its own address with a slash. The picture of the link preview must
+exist at 1200 by 630 pixels on the origin of the page. robots.txt must name the sitemaps, and a
+page that is not listed is not checked.
 
 Usage:
     python scripts/seo_check.py
@@ -33,7 +34,7 @@ from dataclasses import dataclass, field
 from html.parser import HTMLParser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import urljoin, urlsplit
 
 import site_process
 
@@ -41,6 +42,7 @@ ROOT = Path(__file__).resolve().parent.parent
 LOCALES = ("en-US", "de-DE")
 DEFAULT_LOCALE = "en-US"
 MARKER = "__ss_"
+REDIRECTS = (301, 302, 303, 307, 308)
 OG_SIZE = (1200, 630)
 # The pages that show placeholders, written with the escape of a marker. No page does yet.
 MARKER_PAGES: tuple[str, ...] = ()
@@ -155,7 +157,7 @@ def check_page(page: Page, url: str, base: str, locales: Sequence[str]) -> list[
         findings.append(f"{page.h1} h1 elements, want 1")
     if len(page.canonicals) != 1:
         findings.append(f"{len(page.canonicals)} canonical links, want 1")
-    elif page.canonicals[0].rstrip("/") != url.rstrip("/"):
+    elif page.canonicals[0] != url:
         findings.append(f"the canonical link is {page.canonicals[0]}, want {url}")
     if not page.lang:
         findings.append("the html element has no lang")
@@ -193,13 +195,22 @@ def check_unique_titles(titles: Mapping[str, str]) -> list[str]:
     return findings
 
 
+class _KeepRedirect(urllib.request.HTTPRedirectHandler):
+    """Leaves a redirect as the answer, so a listed address that redirects is seen."""
+
+    def redirect_request(self, *args: object, **kwargs: object) -> None:
+        return None
+
+
+OPENER = urllib.request.build_opener(_KeepRedirect)
+
 Fetch = Callable[[str], tuple[int, dict[str, str], bytes]]
 
 
 def fetch(url: str) -> tuple[int, dict[str, str], bytes]:
     request = urllib.request.Request(url, headers={"Accept-Encoding": "identity"})  # noqa: S310 - addresses of the own servers
     try:
-        with urllib.request.urlopen(request, timeout=10) as response:  # noqa: S310 - addresses of the own servers
+        with OPENER.open(request, timeout=10) as response:
             return response.status, dict(response.headers), response.read()
     except urllib.error.HTTPError as error:
         return error.code, dict(error.headers), error.read()
@@ -212,11 +223,14 @@ def check_site(
     sitemap: str,
     extra_sitemaps: Sequence[str] = (),
     get: Fetch = fetch,
+    slash_redirects: bool = False,
 ) -> list[str]:
     """Reads the sitemap of a site and checks every page it lists, and robots.txt.
 
     `sitemap` is the path of the sitemap of this site below its base path. robots.txt must name it,
-    and must name every address in `extra_sitemaps` too.
+    and must name every address in `extra_sitemaps` too. A listed page must not redirect. With
+    `slash_redirects`, a 301 to the same address plus `/` is accepted and the page behind it is
+    checked.
     """
     prefix = f"{name}: "
     findings: list[str] = []
@@ -253,11 +267,18 @@ def check_site(
     if not pages:
         findings.append(f"{prefix}the sitemap lists no page")
     titles: dict[str, str] = {}
+    image = ""
     for url in pages:
         if MARKER in url:
             findings.append(f"{prefix}{url}: the sitemap holds a placeholder")
             continue
         status, headers, content = get(url)
+        if status in REDIRECTS:
+            target = urljoin(url, headers.get("Location", ""))
+            if not (slash_redirects and status == 301 and target == url + "/"):
+                findings.append(f"{prefix}{url} redirects to {target}")
+                continue
+            status, headers, content = get(target)
         text = content.decode("utf-8", "replace")
         if status != 200:
             findings.append(f"{prefix}{url} answers {status}")
@@ -275,24 +296,22 @@ def check_site(
             findings.append(f"{prefix}{url}: an indexable page says noindex")
         page = parse_page(text)
         titles[url] = page.title
+        image = image or page.meta.get("og:image", "")
         findings += [f"{prefix}{url}: {f}" for f in check_page(page, url, base, LOCALES)]
         if page.lang != locale_of(url, base):
             findings.append(f"{prefix}{url}: lang is {page.lang}, want {locale_of(url, base)}")
     findings += [f"{prefix}{f}" for f in check_unique_titles(titles)]
-    # The picture of the link preview of the first page.
-    if pages:
-        first = parse_page(get(pages[0])[2].decode("utf-8", "replace"))
-        image = first.meta.get("og:image", "")
-        if image:
-            status, headers, data = get(image)
-            size = png_size(data)
-            if status != 200 or not headers.get("Content-Type", "").startswith("image/"):
-                findings.append(f"{prefix}the preview picture {image} answers {status}")
-            elif size is not None and size != OG_SIZE:
-                findings.append(
-                    f"{prefix}the preview picture is {size[0]}x{size[1]}, "
-                    f"want {OG_SIZE[0]}x{OG_SIZE[1]}"
-                )
+    # The picture of the link preview of the first page that has one.
+    if image:
+        status, headers, data = get(image)
+        size = png_size(data)
+        if status != 200 or not headers.get("Content-Type", "").startswith("image/"):
+            findings.append(f"{prefix}the preview picture {image} answers {status}")
+        elif size is not None and size != OG_SIZE:
+            findings.append(
+                f"{prefix}the preview picture is {size[0]}x{size[1]}, "
+                f"want {OG_SIZE[0]}x{OG_SIZE[1]}"
+            )
     return findings
 
 
@@ -374,7 +393,11 @@ def run_layout(layout: str) -> list[str]:
                 findings = check_site(
                     "landing", landing_url(landing_port), "", "/sitemap.xml", shared
                 )
-                findings += check_site("docs", docs[0], docs[1], "/sitemap_index.xml")
+                # The addresses of the documentation come from the layer duxt, which writes them
+                # without the slash. The exemption goes away when the layer writes it.
+                findings += check_site(
+                    "docs", docs[0], docs[1], "/sitemap_index.xml", slash_redirects=True
+                )
         return [f"{layout}: {finding}" for finding in findings]
     finally:
         if server:

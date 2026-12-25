@@ -95,5 +95,5 @@ export function docsLink(settings: Settings, locale: string, path = ''): string 
 
 /** The address of this site in one locale. */
 export function pageUrl(settings: Settings, locale: string): string {
-  return `${settings.siteUrl}/${locale}`
+  return `${settings.siteUrl}/${locale}/`
 }

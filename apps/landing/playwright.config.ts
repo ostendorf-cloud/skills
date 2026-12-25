@@ -34,7 +34,7 @@ export default defineConfig({
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {
     command: 'python ../../scripts/site_server.py',
-    url: `http://127.0.0.1:${port}/en-US`,
+    url: `http://127.0.0.1:${port}/en-US/`,
     reuseExistingServer: false,
     env: {
       STATIC_SERVER_DIR: '.output/public',

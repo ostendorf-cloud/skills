@@ -33,7 +33,7 @@ const locales = [
 for (const locale of locales) {
   test.describe(locale.code, () => {
     test('shows the headline, a real skill and no accessibility finding', async ({ page }) => {
-      await page.goto(`/${locale.code}`)
+      await page.goto(`/${locale.code}/`)
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(locale.heading)
       await expect(page.getByText('name: commit')).toBeVisible()
       await expect(
@@ -44,7 +44,7 @@ for (const locale of locales) {
     })
 
     test('shows the commands of each program on its tab', async ({ page }) => {
-      await page.goto(`/${locale.code}`)
+      await page.goto(`/${locale.code}/`)
       const programs = [
         ['Claude Code', 'claude plugin install ostendorf-cloud-skills@ostendorf-cloud-skills'],
         ['Codex', 'codex plugin add ostendorf-cloud-skills@ostendorf-cloud-skills'],
@@ -61,7 +61,7 @@ for (const locale of locales) {
     })
 
     test('switches the way to install and keeps the choice', async ({ page }) => {
-      await page.goto(`/${locale.code}`)
+      await page.goto(`/${locale.code}/`)
       await expect(async () => {
         await page.getByRole('tab', { name: locale.cli }).click()
         await expect(page.getByRole('tab', { name: locale.cli })).toHaveAttribute('aria-selected', 'true', {
@@ -75,7 +75,7 @@ for (const locale of locales) {
     })
 
     test('links to the comparison page of the documentation in the language of the page', async ({ page }) => {
-      await page.goto(`/${locale.code}`)
+      await page.goto(`/${locale.code}/`)
       await expect(page.getByRole('heading', { level: 2, name: locale.compare })).toBeVisible()
       const prefix = locale.code === 'en-US' ? '' : `/${locale.code}`
       await expect(page.locator('a[href$="/getting-started/compare"]')).toHaveAttribute(
@@ -85,7 +85,7 @@ for (const locale of locales) {
     })
 
     test('lists every group of the repository with its count', async ({ page }) => {
-      await page.goto(`/${locale.code}`)
+      await page.goto(`/${locale.code}/`)
       const cards = page.getByRole('listitem').filter({ has: page.getByRole('heading', { level: 3 }) })
       await expect(page.getByRole('heading', { level: 3 }).filter({ hasText: /^[a-z]+$/ })).toHaveCount(
         catalog.groups.length,
@@ -97,7 +97,7 @@ for (const locale of locales) {
     })
 
     test('has the header in the order of the skill', async ({ page }) => {
-      await page.goto(`/${locale.code}`)
+      await page.goto(`/${locale.code}/`)
       const header = page.getByRole('banner')
       const names = await header.getByRole('link').or(header.getByRole('button')).allTextContents()
       expect(names.length).toBeGreaterThanOrEqual(3)
@@ -113,7 +113,7 @@ for (const locale of locales) {
     })
 
     test('links the groups to the documentation in the language of the page', async ({ page }) => {
-      await page.goto(`/${locale.code}`)
+      await page.goto(`/${locale.code}/`)
       const prefix = locale.code === 'en-US' ? '' : `/${locale.code}`
       const first = catalog.groups[0]!.name
       const path = `/catalog/${first}`
@@ -124,7 +124,7 @@ for (const locale of locales) {
     })
 
     test('links to the imprint and not to a privacy policy that is not set', async ({ page }) => {
-      await page.goto(`/${locale.code}`)
+      await page.goto(`/${locale.code}/`)
       const footer = page.getByRole('contentinfo')
       await expect(footer.getByRole('link', { name: /Imprint|Impressum/ })).toHaveAttribute(
         'href',
@@ -136,7 +136,7 @@ for (const locale of locales) {
 }
 
 test('the color mode control switches to dark and keeps the choice', async ({ page }) => {
-  await page.goto('/en-US')
+  await page.goto('/en-US/')
   // The page is prerendered, so a click before the page has loaded opens nothing: try again until it does.
   await expect(async () => {
     await page.getByRole('button', { name: /^Theme/ }).click()
@@ -146,6 +146,16 @@ test('the color mode control switches to dark and keeps the choice', async ({ pa
   await expect(page.locator('html.dark')).toHaveCount(1)
   await page.reload()
   await expect(page.locator('html.dark')).toHaveCount(1)
+})
+
+test('the root page leads to the language of the browser without a redirect', async ({ page }) => {
+  const paths: string[] = []
+  page.on('request', (request) => {
+    if (request.isNavigationRequest()) paths.push(new URL(request.url()).pathname)
+  })
+  await page.goto('/')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Conventions for coding agents/)
+  expect(paths).toEqual(['/', '/en-US/'])
 })
 
 test('an unknown address answers 404 with the page of the site', async ({ page }) => {
@@ -159,7 +169,7 @@ for (const width of [1440, 360]) {
   for (const locale of ['en-US', 'de-DE']) {
     test(`no code block hides text at ${width} pixels in ${locale}`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 })
-      await page.goto(`/${locale}`)
+      await page.goto(`/${locale}/`)
       const blocks = await page.locator('pre').evaluateAll((nodes) =>
         nodes.map((node) => ({
           text: (node.textContent ?? '').slice(0, 30),

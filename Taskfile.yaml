@@ -145,7 +145,7 @@ tasks:
       - pnpm --filter @skills/landing exec vue-tsc --noEmit
 
   check:seo:
-    desc: Search engine data of both sites, built as the images build them and served in two layouts (one origin with paths, and every site at its own origin). Every listed page answers 200 and has one h1, a unique title, a description, a canonical link, alternate links for every language and x-default, Open Graph data and no placeholder
+    desc: Search engine data of both sites, built as the images build them and served in two layouts (one origin with paths, and every site at its own origin). Every listed page answers 200 without a redirect (the documentation may redirect to its own address with a slash) and has one h1, a unique title, a description, a canonical link, alternate links for every language and x-default, Open Graph data and no placeholder
     deps: [build:docs, build:landing]
     cmds:
       - python scripts/seo_check.py

@@ -32,7 +32,7 @@ SITE_IMAGES = ("docs", "landing")
 # The page that the published run of each image is asked for, and the path the site lives below.
 PAGES = {
     "docs": "/docs/getting-started/what-are-skills",
-    "landing": "/en-US",
+    "landing": "/en-US/",
 }
 PREFIXES = {"docs": "/docs", "landing": ""}
 EXAMPLE_ENV: Mapping[str, Mapping[str, str]] = {

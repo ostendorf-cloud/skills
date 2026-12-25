@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
+import http.client
 import socket
 import sys
 import tempfile
@@ -139,6 +140,35 @@ class Serve(unittest.TestCase):
                 urllib.request.urlopen(url + "/other")  # noqa: S310 - own server
             self.assertEqual(caught.exception.code, 404)
             self.assertEqual(caught.exception.read(), b"<p>missing</p>")
+
+    def test_a_directory_without_the_slash_is_redirected(self) -> None:
+        page = ("text/html", b"x")
+        site = {"/index.html": page, "/sub/index.html": page, "/a.html": page}
+        cases = (
+            ("", "/sub", 301, "/sub/"),
+            ("", "/sub?a=1", 301, "/sub/"),
+            ("", "/sub/", 200, None),
+            ("", "/", 200, None),
+            ("", "/a", 200, None),
+            ("/app", "/app/sub", 301, "/app/sub/"),
+            ("/app", "/app", 301, "/app/"),
+        )
+        for base, path, status, location in cases:
+            with self.subTest(base=base, path=path):
+                server = ThreadingHTTPServer(("127.0.0.1", 0), site_server.handler(site, base))
+                threading.Thread(target=server.serve_forever, daemon=True).start()
+                self.addCleanup(server.server_close)
+                self.addCleanup(server.shutdown)
+                # http.client follows no redirect.
+                client = http.client.HTTPConnection(
+                    "127.0.0.1", server.server_address[1], timeout=5
+                )
+                self.addCleanup(client.close)
+                client.request("GET", path)
+                response = client.getresponse()
+                self.assertEqual(
+                    (response.status, response.getheader("Location")), (status, location)
+                )
 
     def test_a_missing_page_is_answered_once(self) -> None:
         # urllib stops at Content-Length, so only the bytes on the socket show a second answer.
