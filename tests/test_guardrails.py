@@ -693,5 +693,204 @@ class Codex(FolderCase):
         self.assertIn("This is ~/.codex", self.run_script("apply", answer="n")[1])
 
 
+class Copilot(FolderCase):
+    program = "copilot"
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.home = self.folder.parent / "home"
+        self.stubs = self.folder.parent / "stubs"
+        for path in (self.home, self.stubs):
+            path.mkdir()
+        environment = mock.patch.dict(os.environ, {"HOME": str(self.home), "PATH": str(self.stubs)})
+        environment.start()
+        self.addCleanup(environment.stop)
+        (self.home / ".ssh").mkdir()
+        (self.home / ".netrc").write_text("x\n", encoding="utf-8")
+
+    def filesystem(self) -> dict[str, list[str]]:
+        data: dict[str, list[str]] = self.read()["sandbox"]["userPolicy"]["filesystem"]
+        return data
+
+    def denied(self) -> list[str]:
+        return self.filesystem()["deniedPaths"]
+
+    def at_home(self, *names: str) -> list[str]:
+        return [str(self.home / name) for name in names]
+
+    def listing(self) -> list[str]:
+        return sorted(str(p.relative_to(self.home)) for p in self.home.rglob("*"))
+
+    def local(self, *denied: str, **other: object) -> None:
+        filesystem = {"deniedPaths": list(denied)}
+        self.put(
+            "guardrails.local.json",
+            {"sandbox": {"userPolicy": {"filesystem": filesystem}}, **other},
+        )
+
+    def test_the_fixed_values(self) -> None:
+        self.run_script("apply")
+        data = self.read()
+        self.assertEqual(data["defaultPermissionMode"], "manual")
+        self.assertIs(data["includeCoAuthoredBy"], False)
+        self.assertEqual(data["permissions"], {"disableBypassPermissionsMode": "disable"})
+        sandbox = data["sandbox"]
+        self.assertEqual((sandbox["enabled"], sandbox["allowBypass"]), (True, True))
+        self.assertEqual(sandbox["auth"], {"git": False, "gh": False})
+        network = sandbox["userPolicy"]["network"]
+        self.assertIs(network["allowOutbound"], True)
+        self.assertIn("fd00:ec2::254", network["blockedHosts"])
+        self.assertFalse([host for host in network["blockedHosts"] if "[" in host])
+
+    def test_only_existing_paths_are_denied_and_nothing_is_created(self) -> None:
+        before = self.listing()
+        for system in SYSTEMS:
+            with self.subTest(system=system):
+                self.run_script("apply", system=system)
+                self.assertEqual(self.denied(), self.at_home(".ssh", ".netrc"))
+                for path in self.denied() + self.filesystem()["readwritePaths"]:
+                    self.assertNotIn("*", path)
+                    self.assertNotIn("~", path)
+                self.assertIn(str(self.home / "go/pkg/sumdb"), self.filesystem()["readwritePaths"])
+                self.run_script("remove", system=system)
+        self.assertEqual(self.listing(), before)
+
+    def test_paths_of_the_local_file(self) -> None:
+        (self.home / "kept").mkdir()
+        (self.home / "a$b").mkdir()
+        (self.home / "x.key").write_text("x\n", encoding="utf-8")
+        missing = ["~/gone", "~/*.key", str(self.home / "**" / ".env"), "relative", "$HOME/kept"]
+        self.local("~/kept", str(self.home / "a$b"), "~/.netrc", *missing)
+        output = self.run_script("apply")[1]
+        self.assertEqual(self.denied(), self.at_home(".ssh", ".netrc", "kept", "a$$b"))
+        for entry in missing:
+            self.assertIn(f"without `*`: {entry}\n", output)
+        self.assertEqual(output.count("left out of deniedPaths"), len(missing))
+        self.assertIn("\nactive\n", self.run_script("check")[1])
+
+    def test_remove_of_the_local_file_takes_both_forms_of_a_path(self) -> None:
+        (self.home / ".aws").mkdir()
+        for start in ("~", str(self.home)):
+            with self.subTest(start=start):
+                filesystem = {
+                    "deniedPaths": [f"{start}/.aws"],
+                    "readwritePaths": [f"{start}/go/pkg/mod"],
+                }
+                remove = {"sandbox": {"userPolicy": {"filesystem": filesystem}}}
+                self.put("guardrails.local.json", {"remove": remove})
+                self.run_script("apply")
+                self.assertEqual(self.denied(), self.at_home(".ssh", ".netrc"))
+                writable = self.filesystem()["readwritePaths"]
+                self.assertNotIn(str(self.home / "go/pkg/mod"), writable)
+                self.assertIn(str(self.home / "go/pkg/sumdb"), writable)
+                self.assertEqual(self.run_script("check")[0], 0)
+                self.run_script("remove")
+
+    def test_a_path_of_the_local_file_wins_over_its_remove(self) -> None:
+        remove = {"sandbox": {"userPolicy": {"filesystem": {"deniedPaths": ["~/.ssh"]}}}}
+        self.local("~/.ssh", remove=remove)
+        self.run_script("apply")
+        self.assertIn(str(self.home / ".ssh"), self.denied())
+
+    def test_a_home_folder_with_a_dollar(self) -> None:
+        self.home = self.home.parent / "a$home"
+        (self.home / ".ssh").mkdir(parents=True)
+        with mock.patch.dict(os.environ, {"HOME": str(self.home)}):
+            self.run_script("apply")
+            self.assertEqual(self.denied(), [str(self.home / ".ssh").replace("$", "$$")])
+            self.assertIn("active\n", self.run_script("check")[1])
+
+    def test_a_path_that_appears_or_disappears(self) -> None:
+        self.run_script("apply")
+        (self.home / ".aws").mkdir()
+        (self.home / ".netrc").unlink()
+        code, output = self.run_script("check")
+        self.assertEqual(code, 1)
+        self.assertIn(f"deniedPaths lacks '{self.home / '.aws'}'", output)
+        self.assertIn(f"deniedPaths has '{self.home / '.netrc'}', which is gone", output)
+        self.assertIn("Run `apply` again.", output)
+        self.run_script("apply")
+        self.assertEqual(self.denied(), self.at_home(".ssh", ".aws"))
+        code, output = self.run_script("check")
+        self.assertEqual(code, 0, output)
+        self.assertNotIn("apply` again", output)
+
+    def test_only_a_gone_path(self) -> None:
+        self.run_script("apply")
+        (self.home / ".netrc").unlink()
+        code, output = self.run_script("check")
+        self.assertEqual(code, 1)
+        self.assertIn("which is gone", output)
+        self.assertIn("Run `apply` again.", output)
+
+    def test_no_entry_of_the_allow_rules_and_the_excluded_commands(self) -> None:
+        self.run_script("apply")
+        text = self.settings.read_text(encoding="utf-8")
+        common = TEMPLATE["common"]
+        unwanted = common["permissions"]["allow"] + common["sandbox"]["excludedCommands"]
+        for entry in unwanted:
+            self.assertNotIn(entry, text)
+
+    def test_the_cache_of_copilot_is_not_writable(self) -> None:
+        caches = self.at_home(".cache/copilot", "Library/Caches/copilot")
+        for cache in caches:
+            Path(cache).mkdir(parents=True)
+        for system in ("linux", "macos"):
+            with self.subTest(system=system):
+                self.run_script("apply", system=system)
+                writable = [Path(path) for path in self.filesystem()["readwritePaths"]]
+                self.assertIn(self.home / "go/pkg/mod", writable)
+                for folder in map(Path, caches):
+                    self.assertFalse({folder, *folder.parents} & set(writable))
+
+    def test_other_keys_stay_and_remove_restores_the_file(self) -> None:
+        own = str(self.home / "own")
+        before = {
+            "model": "x",
+            "sandbox": {"enabled": False, "userPolicy": {"filesystem": {"deniedPaths": [own]}}},
+        }
+        self.put("settings.json", before)
+        self.run_script("apply")
+        self.assertEqual(self.read()["model"], "x")
+        self.assertIn(own, self.denied())
+        applied = self.settings.read_bytes()
+        self.assertIn("nothing to change", self.run_script("apply")[1])
+        self.assertEqual(self.settings.read_bytes(), applied)
+        self.run_script("remove")
+        self.assertEqual(self.read(), before)
+
+    def test_the_state_of_another_program_is_refused(self) -> None:
+        self.put("guardrails.state.json", {"program": "claude"})
+        for action in ("apply", "check", "remove"):
+            code, output = self.run_script(action)
+            self.assertEqual(code, 2)
+            self.assertIn("has the settings of claude", output)
+
+    def test_a_list_of_another_shape_is_refused(self) -> None:
+        self.put(
+            "guardrails.local.json",
+            {"sandbox": {"userPolicy": {"filesystem": {"deniedPaths": "~/x"}}}},
+        )
+        code, output = self.run_script("apply")
+        self.assertEqual(code, 2)
+        self.assertIn("is not a list of paths", output)
+
+    def test_what_is_missing_and_that_it_is_untried(self) -> None:
+        with mock.patch.object(guardrails, "version_of", return_value=(1, 0, 100)):
+            output = self.run_script("apply")[1]
+        for part in ("package bubblewrap", "package slirp4netns", "1.0.129 or newer"):
+            self.assertIn(part, output)
+        command = f"COPILOT_HOME={self.folder} copilot plugin"
+        self.assertIn(f"{command} marketplace add ostendorf-cloud/skills", output)
+        self.assertIn(f"{command} install guardrails@ostendorf-cloud-skills", output)
+        for text in (output, self.run_script("check")[1]):
+            self.assertEqual(text.count("Copilot is untried"), 1)
+        self.assertNotIn("bubblewrap", self.run_script("apply", system="macos")[1])
+
+    def test_the_account_folder_is_named(self) -> None:
+        self.folder = self.home / ".copilot"
+        self.assertIn("This is ~/.copilot", self.run_script("apply", answer="n")[1])
+
+
 if __name__ == "__main__":
     unittest.main()

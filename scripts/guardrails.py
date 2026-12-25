@@ -2,21 +2,22 @@
 """Writes the sandbox and the permissions of guardrails into one configuration folder.
 
 Usage:
-    python3 scripts/guardrails.py [--program claude|codex|antigravity] apply <folder>
-    python3 scripts/guardrails.py [--program claude|codex|antigravity] check <folder>
-    python3 scripts/guardrails.py [--program claude|codex|antigravity] remove <folder>
+    python3 scripts/guardrails.py [--program claude|codex|antigravity|copilot] apply <folder>
+    python3 scripts/guardrails.py [--program claude|codex|antigravity|copilot] check <folder>
+    python3 scripts/guardrails.py [--program claude|codex|antigravity|copilot] remove <folder>
 
 The default program is Claude Code. Its template plugins/guardrails/settings/claude.json is
 the source of the rules for every program. The template of the program and
 <folder>/guardrails.local.json add the values of the program.
 
 `apply` shows the difference and asks. Claude Code gets <folder>/settings.json, Antigravity
-<folder>/antigravity-cli/settings.json, Codex <folder>/config.toml and
-<folder>/rules/guardrails.rules. A config.toml with other settings is never rewritten: the
-script prints the block to add. <folder>/guardrails.state.json records what the script
-wrote, and `remove` takes back exactly that. `check` changes no settings and says whether
-they are active. A person runs the script: it refuses in a windkraft run, and `apply` and
-`remove` need a terminal.
+<folder>/antigravity-cli/settings.json, GitHub Copilot CLI <folder>/settings.json, Codex
+<folder>/config.toml and <folder>/rules/guardrails.rules. A config.toml with other settings
+is never rewritten: the script prints the block to add. <folder>/guardrails.state.json
+records what the script wrote, and `remove` takes back exactly that. `check` changes no
+settings and says whether they are active. Copilot is untried: no live run has shown that it
+applies the settings. A person runs the script: it refuses in a windkraft run, and `apply`
+and `remove` need a terminal.
 
 Exit codes: 0 done, nothing to do or active, 1 not written after the question or not active,
 2 refused.
@@ -62,6 +63,17 @@ MINIMUM_CLAUDE = (2, 1, 345)
 # The versions that the tests of this script run.
 MINIMUM_CODEX = (0, 179, 0)
 MINIMUM_ANTIGRAVITY = (1, 6, 1)
+# The version whose documentation was read. No test has run Copilot.
+MINIMUM_COPILOT = (1, 0, 129)
+COPILOT_DENIED = "sandbox.userPolicy.filesystem.deniedPaths"
+COPILOT_WRITABLE = "sandbox.userPolicy.filesystem.readwritePaths"
+# Copilot keeps its updates and its plugin marketplaces there, on Linux and macOS. A command
+# that can write there changes what a later session runs.
+COPILOT_CACHES = ("~/.cache/copilot", "~/Library/Caches/copilot")
+COPILOT_UNTRIED = (
+    "Copilot is untried: before you rely on these settings, go through the check list for "
+    "Copilot in docs/02.guides/5.guardrails.md."
+)
 CODEX_TIMEOUT = 30
 # The decisions of a Codex rule.
 DECISIONS = ("forbidden", "prompt")
@@ -386,6 +398,22 @@ def missing_antigravity(folder: str) -> list[str]:
     return lines
 
 
+def missing_copilot(system: str, folder: str) -> list[str]:
+    lines = []
+    if system != "macos":
+        for program, package in (("bwrap", "bubblewrap"), ("slirp4netns", "slirp4netns")):
+            if shutil.which(program) is None:
+                lines.append(f"Install the package {package}: the sandbox of Copilot needs it.")
+    lines += too_old("GitHub Copilot CLI", version_of("copilot"), MINIMUM_COPILOT)
+    prefix = f"COPILOT_HOME={shlex.quote(folder)}"
+    lines.append(
+        "Install the plugin, unless the folder has it:\n"
+        f"  {prefix} copilot plugin marketplace add {MARKETPLACE}\n"
+        f"  {prefix} copilot plugin install {PLUGIN}"
+    )
+    return lines
+
+
 @dataclass(frozen=True)
 class Shared:
     """The rules that every program gets, as Claude Code names them."""
@@ -480,6 +508,99 @@ def render_antigravity(system: str, home: str, folder: str) -> object:
     }
     template = read_template(TEMPLATES / "antigravity.json")
     return merge(substitute(template, {"home": home, "folder": folder}), generated)
+
+
+def render_copilot(system: str, home: str, folder: str) -> object:
+    """Returns every path of the rules. `existing_paths` takes out those that are not there."""
+    shared = shared_rules(system, home)
+    # Not `~/.cache` as a whole. Copilot grants the caches of common tools by itself.
+    writable = [
+        path
+        for path in shared.writable
+        if not any(f"{cache}/".startswith(f"{path}/") for cache in COPILOT_CACHES)
+    ]
+    generated: Json = {
+        "sandbox": {
+            "userPolicy": {
+                "filesystem": {
+                    "deniedPaths": shared.closed,
+                    "readwritePaths": writable,
+                },
+                "network": {"blockedHosts": shared.hosts},
+            }
+        }
+    }
+    return merge(read_template(TEMPLATES / "copilot.json"), generated)
+
+
+def path_list(settings: Json, name: str) -> list[str]:
+    """Returns the list of paths at a dotted name, or an empty list when it is missing."""
+    node: object = settings
+    for key in name.split("."):
+        node = node.get(key) if isinstance(node, dict) else None
+    if node is None:
+        return []
+    if not isinstance(node, list) or not all(isinstance(path, str) for path in node):
+        raise RefusedError(f"{name} is not a list of paths")
+    return node
+
+
+def without_removed(settings: Json, local: Json, name: str) -> list[str]:
+    """Returns the list at a dotted name without the paths that `remove` names.
+
+    `take_out` compares the text, and the rules write `~` where a person may write the path
+    in full. A path that the local file itself adds stays.
+    """
+    removed = {
+        os.path.expanduser(path)  # noqa: PTH111 - no raise without a home
+        for path in path_list(as_object(local.get("remove", {})), name)
+    }
+    added = path_list(local, name)
+    return [
+        entry
+        for entry in path_list(settings, name)
+        if entry in added or os.path.expanduser(entry) not in removed  # noqa: PTH111
+    ]
+
+
+def existing_paths(settings: Json, local: Json) -> Json:
+    """Writes the paths of the wanted settings as Copilot reads them.
+
+    Copilot creates a denied path that is missing as a folder, so only an existing one is
+    denied. This comes after the local file, so that its paths cannot get through either.
+    """
+    result = copy.deepcopy(settings)
+    from_local = path_list(local, COPILOT_DENIED)
+    denied = []
+    for entry in without_removed(result, local, COPILOT_DENIED):
+        path = os.path.expanduser(entry)  # noqa: PTH111 - no raise without a home
+        # A pattern that matches more than 100 paths stops every sandboxed command.
+        if "*" not in path and os.path.isabs(path) and os.path.exists(path):  # noqa: PTH110, PTH117 - no raise without access
+            denied.append(path)
+        elif entry in from_local:
+            print(f"left out of deniedPaths, as it is no existing path without `*`: {entry}")
+    writable = [
+        os.path.expanduser(entry)  # noqa: PTH111 - no raise without a home
+        for entry in without_removed(result, local, COPILOT_WRITABLE)
+    ]
+    filesystem: Any = result
+    for key in ("sandbox", "userPolicy", "filesystem"):
+        filesystem = filesystem[key]
+    # `$` starts a variable in a path of Copilot, and `$$` stands for the character.
+    for key, paths in (("deniedPaths", denied), ("readwritePaths", writable)):
+        filesystem[key] = list(dict.fromkeys(path.replace("$", "$$") for path in paths))
+    return result
+
+
+def gone_paths(state: State, current: Json) -> list[str]:
+    """Returns the denied paths that `apply` added and that do not exist anymore."""
+    denied = path_list(current, COPILOT_DENIED)
+    added = [str(e["value"]) for e in state.added if e["path"] == COPILOT_DENIED.split(".")]
+    return [
+        path
+        for path in added
+        if path in denied and not os.path.exists(path.replace("$$", "$"))  # noqa: PTH110 - no raise without access
+    ]
 
 
 def toml_key(key: str) -> str:
@@ -641,7 +762,8 @@ class Target:
 
     def desired(self) -> Json:
         rendered = self.program.render(self.system, str(Path.home()), str(self.folder))
-        return as_object(wanted(rendered, self.local()))
+        local = self.local()
+        return self.program.adjust(as_object(wanted(rendered, local)), local)
 
     def state(self) -> State:
         return read_state(self.folder / STATE, self.program.name)
@@ -720,6 +842,35 @@ def check_json(target: Target) -> int:
     if current is None:
         return report([f"{path} is missing"])
     return report(differences(target.desired(), current))
+
+
+def apply_copilot(target: Target) -> int:
+    code = apply_json(target)
+    print(COPILOT_UNTRIED)
+    return code
+
+
+def check_copilot(target: Target) -> int:
+    state = target.state()
+    path = target.folder / target.program.settings
+    current = read_object(path)
+    if current is None:
+        found = [f"{path} is missing"]
+    else:
+        found = differences(target.desired(), current)
+        # A path that came or went since `apply`.
+        stale = any(line.startswith(f"{COPILOT_DENIED} ") for line in found)
+        gone = gone_paths(state, current)
+        found += [
+            f"{COPILOT_DENIED} has {entry!r}, which is gone and which Copilot can create "
+            "as a folder"
+            for entry in gone
+        ]
+        if stale or gone:
+            found.append("Run `apply` again.")
+    code = report(found)
+    print(COPILOT_UNTRIED)
+    return code
 
 
 def codex_files(desired: Json) -> tuple[Json, str]:
@@ -848,6 +999,8 @@ class Program:
     apply: Callable[[Target], int]
     remove: Callable[[Target], int]
     check: Callable[[Target], int]
+    # Changes the wanted settings after the local file, from settings and local file.
+    adjust: Callable[[Json, Json], Json] = lambda settings, local: settings
 
 
 PROGRAMS = {
@@ -883,6 +1036,17 @@ PROGRAMS = {
             remove_json,
             check_json,
         ),
+        Program(
+            "copilot",
+            ".copilot",
+            SETTINGS,
+            render_copilot,
+            lambda system, folder, settings: missing_copilot(system, folder),
+            apply_copilot,
+            remove_json,
+            check_copilot,
+            existing_paths,
+        ),
     )
 }
 
@@ -908,7 +1072,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         prog="guardrails.py", description=(__doc__ or "").split("\n")[0]
     )
     parser.add_argument(
-        "--program", choices=tuple(PROGRAMS), default="claude", help="default: %(default)s"
+        "--program",
+        choices=tuple(PROGRAMS),
+        default="claude",
+        help="copilot is GitHub Copilot CLI, which is untried; default: %(default)s",
     )
     parser.add_argument(
         "action",
@@ -917,7 +1084,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     parser.add_argument(
         "folder",
-        help="configuration folder of the program, such as ~/.claude-work or ~/.codex-work",
+        help="configuration folder, such as ~/.claude-work, ~/.codex-work or ~/.copilot-work",
     )
     args = parser.parse_args(argv)
     program = PROGRAMS[args.program]

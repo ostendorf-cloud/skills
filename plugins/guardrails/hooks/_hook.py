@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: Apache-2.0
 """What every guardrail hook does: read the call of its program and answer it.
 
-The first argument of a hook names the program: `claude` (default), `codex` or
-`antigravity`. A hook never asks. A crash prints one line and exits with 1, and the hook
-file of the program says whether the call is then blocked.
+The first argument of a hook names the program: `claude` (default), `codex`, `antigravity`
+or `copilot`. A hook never asks. A crash prints one line and exits with 1, and the hook file
+of the program says whether the call is then blocked.
 """
 
 from __future__ import annotations
@@ -25,7 +25,7 @@ class Call:
     tool: str
     cwd: str
     command: str
-    # A file tool names one path, a patch of Codex can name several.
+    # A file tool names one path, a patch of Codex or Copilot can name several.
     paths: list[str]
 
 
@@ -37,7 +37,7 @@ class Verdict:
     notes: list[str] = field(default_factory=list)
 
 
-PROGRAMS = ("claude", "codex", "antigravity")
+PROGRAMS = ("claude", "codex", "antigravity", "copilot")
 
 # The lines of a patch of Codex that name a file. Codex trims such a line, so this does too.
 PATCH_PATHS = ("*** Add File: ", "*** Update File: ", "*** Delete File: ", "*** Move to: ")
@@ -80,6 +80,48 @@ def opened_path(path: str) -> str:
     return os.fsdecode(unquote_to_bytes(address[1]))
 
 
+def copilot_patches(tool_input: object) -> list[str]:
+    """Returns the patch texts of an `Edit` call of Copilot.
+
+    The input of `apply_patch` is not documented: a patch is taken as the input itself or as
+    a value that starts like a patch.
+    """
+    if isinstance(tool_input, str):
+        return [tool_input]
+    values = tool_input.values() if isinstance(tool_input, dict) else ()
+    return [v for v in values if isinstance(v, str) and v.startswith("*** Begin Patch")]
+
+
+def copilot_call(data: dict[str, object]) -> Call:
+    """Returns the call of a `PreToolUse` hook of Copilot."""
+    cwd = needed(data, "cwd")
+    tool = needed(data, "tool_name")
+    if tool not in ("Bash", "Read", "Write", "Edit"):
+        raise ValueError(f"unknown tool {tool}")
+    fields = data.get("tool_input")
+    if isinstance(fields, str):
+        # The arguments can be a JSON string. Another string can be a patch.
+        try:
+            decoded = json.loads(fields)
+        except json.JSONDecodeError:
+            decoded = None
+        if isinstance(decoded, dict):
+            fields = decoded
+    if tool == "Edit":
+        # A path and a patch can name different files, so both are judged.
+        paths = [path for patch in copilot_patches(fields) for path in patch_paths(patch)]
+        if isinstance(fields, dict) and "path" in fields:
+            paths.insert(0, needed(fields, "path"))
+        if not paths:
+            raise ValueError("the call has no path and no patch")
+        return Call("Edit", cwd, "", paths)
+    if not isinstance(fields, dict):
+        raise ValueError("the input is not a tool call")
+    if tool == "Bash":
+        return Call("Bash", cwd, needed(fields, "command"), [])
+    return Call(tool, cwd, "", [needed(fields, "path")])
+
+
 def read_call(text: str, program: str = "claude") -> Call:
     """Returns the call of a program with the names that the guards know."""
     if program not in PROGRAMS:
@@ -87,6 +129,8 @@ def read_call(text: str, program: str = "claude") -> Call:
     data = json.loads(text)
     if not isinstance(data, dict):
         raise ValueError("the input is not a tool call")
+    if program == "copilot":
+        return copilot_call(data)
     call = data.get("toolCall") if program == "antigravity" else data
     key = "args" if program == "antigravity" else "tool_input"
     if not isinstance(call, dict) or not isinstance(call.get(key), dict):
@@ -119,6 +163,15 @@ def answer(name: str, verdict: Verdict, program: str = "claude") -> str:
     if verdict.reasons:
         reason = f"guardrails: {name}: " + "\n".join(dict.fromkeys(verdict.reasons))
     notes = "\n".join(f"guardrails: {note}" for note in verdict.notes)
+    if program == "copilot":
+        # Never `allow`: it would skip the prompt of Copilot. Without a denial the output
+        # stays empty, so a note goes to stderr.
+        if reason:
+            text = "\n".join(filter(None, (reason, notes)))
+            return json.dumps({"permissionDecision": "deny", "permissionDecisionReason": text})
+        if notes:
+            print(notes, file=sys.stderr)
+        return ""
     if program == "antigravity":
         # Antigravity has one text field, for the denial and the note.
         output: dict[str, object] = {"decision": "deny" if reason else "allow"}

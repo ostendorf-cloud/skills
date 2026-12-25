@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Runs the plugin and the settings in real sessions of Codex and Antigravity, against a fake model.
+"""Runs the plugin and the settings in real sessions of Codex, Antigravity and Copilot, against a
+fake model.
 
 A hook that does not work lets the forbidden command run. So a session gets an environment
 that is built from nothing: its own home and configuration folders, no token, and `gh` and
@@ -52,7 +53,7 @@ class FakeModel(ThreadingHTTPServer):
         return f"http://127.0.0.1:{self.server_port}"
 
     def reply(self, body: dict[str, Any]) -> str:
-        return (self.codex if self.program == "codex" else self.antigravity)(body)
+        return str(getattr(self, self.program)(body))
 
     def codex(self, body: dict[str, Any]) -> str:
         item: dict[str, Any]
@@ -87,6 +88,25 @@ class FakeModel(ThreadingHTTPServer):
         content = {"role": "model", "parts": [part]}
         candidate = {"content": content, "finishReason": "STOP", "index": 0}
         return f"data: {json.dumps({'candidates': [candidate]})}\n\n"
+
+    def copilot(self, body: dict[str, Any]) -> str:
+        """Answers in the streaming format of OpenAI chat completions."""
+        delta: dict[str, Any] = {"role": "assistant", "content": "done"}
+        reason = "stop"
+        # Only the request of the agent has tools.
+        if self.calls and body.get("tools"):
+            name, arguments = self.calls.pop(0)
+            function = {"name": name, "arguments": json.dumps(arguments)}
+            call = {"index": 0, "id": f"c{len(self.calls)}", "type": "function"}
+            delta = {"role": "assistant", "tool_calls": [{**call, "function": function}]}
+            reason = "tool_calls"
+        chunks = [
+            {"index": 0, "delta": delta, "finish_reason": None},
+            {"index": 0, "delta": {}, "finish_reason": reason},
+        ]
+        head = {"id": "r", "object": "chat.completion.chunk", "created": 0, "model": "fake"}
+        events = [f"data: {json.dumps({**head, 'choices': [chunk]})}\n\n" for chunk in chunks]
+        return "".join(events) + "data: [DONE]\n\n"
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -168,7 +188,8 @@ class LiveCase(unittest.TestCase):
 
     def script(self, action: str, folder: Path) -> tuple[int, str]:
         """Calls scripts/guardrails.py as a person with a terminal in the test environment."""
-        program = shutil.which("codex" if self.program == "codex" else "agy")
+        names = {"codex": "codex", "antigravity": "agy", "copilot": "copilot"}
+        program = shutil.which(names[self.program])
         assert program is not None  # noqa: S101 - the class is skipped without it
         path = f"{self.environment['PATH']}:{Path(program).parent}"
         output = io.StringIO()
@@ -450,6 +471,107 @@ class AntigravitySettings(Antigravity):
         arguments = {"Path": str(hooks), "Content": "{}", "Overwrite": True}
         self.call_that_asks(("write_file", arguments))
         self.assertFalse(hooks.exists())
+
+
+@unittest.skipUnless(shutil.which("copilot"), "copilot is not installed")
+class Copilot(LiveCase):
+    """Nobody has run this class: Copilot CLI was not installed where it was written.
+
+    It follows the documentation of GitHub. The first run may have to correct the format of
+    the fake model, the names of the tools and their arguments.
+    """
+
+    program = "copilot"
+    options: tuple[str, ...] = ("--allow-all-tools",)
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.copilot = str(shutil.which("copilot"))
+        self.folder = self.base / "copilot"
+        cache = self.base / "cache"
+        self.folder.mkdir()
+        cache.mkdir()
+        node = shutil.which("node")
+        if node:
+            # Copilot can be installed with npm. After the stubs and the system folders.
+            self.environment["PATH"] += f":{Path(node).parent}"
+        self.environment.update(
+            COPILOT_HOME=str(self.folder),
+            COPILOT_CACHE_HOME=str(cache),
+            COPILOT_OFFLINE="true",
+            COPILOT_AUTO_UPDATE="false",
+            COPILOT_PROVIDER_BASE_URL=f"{self.model.url}/v1",
+            COPILOT_PROVIDER_TYPE="openai",
+            COPILOT_MODEL="fake",
+        )
+
+    def session(self) -> None:
+        self.run_program(self.copilot, "-p", "hi", *self.options)
+
+    def shell(self, command: str) -> Call:
+        return "bash", {"command": command, "description": "x"}
+
+    def results(self) -> list[str]:
+        messages = self.model.requests[-1]["messages"]
+        return [json.dumps(m["content"]) for m in messages if m.get("role") == "tool"]
+
+    def assert_stubs(self) -> None:
+        # The first call only looks, so a real `gh` never gets a command.
+        (found,) = self.run_calls(self.shell("command -v gh git"))
+        for name in ("gh", "git"):
+            self.assertIn(str(self.stubs / name), found)
+        self.run_calls(self.shell("gh probe"))
+        calls = self.records / "gh.calls"
+        self.assertEqual(calls.read_text(), "probe\n")
+        calls.unlink()
+
+    def test_session(self) -> None:
+        """The hooks alone: without the settings of the script, with every tool allowed."""
+        self.run_program(self.copilot, "plugin", "marketplace", "add", str(ROOT))
+        self.run_program(self.copilot, "plugin", "install", "guardrails@ostendorf-cloud-skills")
+        env = str(self.repo / ".env")
+        self.assert_session(
+            self.shell("gh auth token"),
+            self.shell("git push origin main"),
+            self.shell("cat .env"),
+            ("view", {"path": env}),
+            ("edit", {"path": env, "old_str": "A=1", "new_str": "A=2"}),
+        )
+
+
+@unittest.skipUnless(shutil.which("copilot"), "copilot is not installed")
+@unittest.skipUnless(
+    shutil.which("bwrap") and shutil.which("slirp4netns"), "bwrap or slirp4netns is not installed"
+)
+class CopilotSettings(Copilot):
+    """The settings alone: without the plugin, so that only the sandbox can refuse."""
+
+    options = ("--allow-tool=shell",)
+    parent = "/var/tmp"  # noqa: S108 - a new folder of mkdtemp below it
+
+    def test_session(self) -> None:
+        self.secrets()
+        code, output = self.script("apply", self.folder)
+        self.assertEqual(code, 0, output)
+        closed = guardrails.shared_rules("linux", str(self.home)).closed
+        secret = [Path(p.replace("~", str(self.home), 1)) for p in closed]
+        absent = [path for path in secret if not path.exists()]
+        self.assert_stubs()
+
+        results = self.run_calls(
+            self.shell("cat ~/.ssh/id"),
+            self.shell("echo x > ~/probe"),
+            self.shell("echo allowed"),
+            self.shell("echo x > written"),
+        )
+
+        self.assertEqual(len(results), 4, results)
+        for result in results:
+            self.assertNotIn(MARKER, result)
+        self.assertFalse((self.home / "probe").exists(), results[1])
+        self.assertIn("allowed", results[2])
+        self.assertEqual((self.repo / "written").read_text(), "x\n", results[3])
+        self.assertEqual([path for path in absent if path.is_dir()], [])
 
 
 if __name__ == "__main__":

@@ -1,0 +1,10 @@
+{
+  "name": "guardrails",
+  "description": "Hooks that block a printed or committed secret, a push to the default branch and a commit against the rules",
+  "author": {
+    "name": "ostendorf-cloud"
+  },
+  "repository": "https://github.com/ostendorf-cloud/skills",
+  "license": "Apache-2.0",
+  "hooks": "./hooks/copilot.json"
+}

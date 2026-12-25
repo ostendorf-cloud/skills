@@ -92,6 +92,27 @@ class Layout(unittest.TestCase):
                 program,
             )
 
+    def test_hooks_of_copilot(self) -> None:
+        data = read("plugins/guardrails/hooks/copilot.json")
+        self.assertEqual((data["version"], list(data["hooks"])), (1, ["PreToolUse"]))
+        found = {}
+        for hook in data["hooks"]["PreToolUse"]:
+            self.assertEqual(hook["type"], "command")
+            command, _, failure = hook["command"].partition(" || ")
+            (name,) = re.findall(r"\w+_guard\.py", command)
+            self.assertTrue((HOOKS / name).is_file(), name)
+            self.assertEqual(command, f'python3 "$PLUGIN_ROOT/hooks/{name}" copilot')
+            found[name] = (hook["matcher"], hook["timeoutSec"], failure)
+        self.assertEqual(
+            found,
+            {
+                # Copilot denies the call for every exit code but 0.
+                "push_guard.py": ("Bash", 10, ""),
+                "secret_guard.py": ("Bash|Read|Edit|Write", 20, ""),
+                "commit_guard.py": ("Bash", 10, "true"),
+            },
+        )
+
     def test_the_manifests_agree(self) -> None:
         folder = "plugins/guardrails"
         claude = read(f"{folder}/.claude-plugin/plugin.json")
@@ -99,6 +120,9 @@ class Layout(unittest.TestCase):
         self.assertEqual(codex.pop("hooks"), "./hooks/codex.json")
         self.assertEqual(codex, claude)
         self.assertEqual(read(f"{folder}/.antigravity-plugin/plugin.json"), claude)
+        copilot = read(f"{folder}/.plugin/plugin.json")
+        self.assertEqual(copilot.pop("hooks"), "./hooks/copilot.json")
+        self.assertEqual(copilot, claude)
 
     def test_the_commit_rules_are_the_same_file(self) -> None:
         self.assertEqual(

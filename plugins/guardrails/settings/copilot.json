@@ -1,0 +1,14 @@
+{
+  "defaultPermissionMode": "manual",
+  "includeCoAuthoredBy": false,
+  "permissions": { "disableBypassPermissionsMode": "disable" },
+  "sandbox": {
+    "enabled": true,
+    "allowBypass": true,
+    "auth": { "git": false, "gh": false },
+    "userPolicy": {
+      "filesystem": { "deniedPaths": [], "readwritePaths": [] },
+      "network": { "allowOutbound": true, "blockedHosts": [] }
+    }
+  }
+}

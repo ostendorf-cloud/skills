@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Runs the hook commands of Codex and Antigravity as each program does, with its input."""
+"""Runs the hook commands of Codex, Antigravity and Copilot as each program does, with its input."""
 
+import contextlib
+import io
 import json
 import os
 import re
@@ -46,7 +48,11 @@ class ProgramCase(RepositoryCase):
         """Returns matcher and command of every hook in the file of the program."""
         data = json.loads((PLUGIN / self.hook_file).read_text(encoding="utf-8"))
         groups = data.get("hooks") or data["guardrails"]
-        return [(entry["matcher"], entry["hooks"][0]["command"]) for entry in groups["PreToolUse"]]
+        # Copilot has the command in the entry itself, not in a list below it.
+        return [
+            (entry["matcher"], entry.get("hooks", [entry])[0]["command"])
+            for entry in groups["PreToolUse"]
+        ]
 
     def run_command(
         self, command: str, text: str, plugin: Path = PLUGIN, path: str = ""
@@ -97,7 +103,7 @@ class ProgramCase(RepositoryCase):
 
 
 class Shared:
-    """The tests that both programs run. A mixin, so that unittest runs no bare base class."""
+    """The tests that every program runs. A mixin, so that unittest runs no bare base class."""
 
     def test_refused(self: ProgramCase) -> None:  # type: ignore[misc]
         self.assert_refused(
@@ -227,6 +233,93 @@ class Antigravity(Shared, ProgramCase):
                 self.assertIn("the hook failed", self.path_reasons("read_file", path))
 
 
+def copilot_payload(tool: str, cwd: str, tool_input: object) -> str:
+    return json.dumps({"tool_name": tool, "cwd": cwd, "tool_input": tool_input})
+
+
+class Copilot(Shared, ProgramCase):
+    hook_file = "hooks/copilot.json"
+
+    def payload(self, kind: str, value: str) -> tuple[str, str]:
+        if kind == "shell":
+            return "Bash", copilot_payload("Bash", str(self.repo), {"command": value})
+        if kind == "patch":
+            return "Edit", copilot_payload("Edit", str(self.repo), value)
+        tool = {"write": "Write", "read": "Read", "edit": "Edit"}[kind]
+        return tool, copilot_payload(tool, str(self.repo), {"path": value})
+
+    def denial(self, result: subprocess.CompletedProcess[str]) -> str:
+        # Every exit code but 0 denies the call.
+        if result.returncode != 0:
+            return f"the hook failed with {result.returncode}: {result.stderr}"
+        if not result.stdout:
+            return ""
+        output = json.loads(result.stdout)
+        self.assertEqual(output["permissionDecision"], "deny")
+        return str(output["permissionDecisionReason"])
+
+    def test_file_tools(self) -> None:
+        self.assert_refused([("read", ".env"), ("edit", ".env")])
+        self.assert_passes([("read", "a.txt"), ("edit", "a.txt")])
+
+    def test_patch(self) -> None:
+        second = patch("*** Add File: a.txt", "+x", "*** Update File: .env", "@@", "+x")
+        other = patch("*** Add File: a.txt", "+x")
+        self.assert_refused([("patch", second)])
+        self.assert_passes([("patch", other)])
+        for tool_input, refused in (
+            ({"input": second}, True),
+            (json.dumps({"input": second}), True),
+            ({"input": other}, False),
+        ):
+            with self.subTest(tool_input=tool_input):
+                text = copilot_payload("Edit", str(self.repo), tool_input)
+                reason = self.judged("Edit", text)
+                self.assertEqual("is a secret file" in reason, refused, reason)
+
+    def test_a_path_and_a_patch_are_both_judged(self) -> None:
+        secret = patch("*** Update File: .env", "@@", "+x")
+        other = patch("*** Add File: a.txt", "+x")
+        for tool_input, refused in (
+            ({"path": "a.txt", "input": secret}, True),
+            ({"path": ".env", "input": other}, True),
+            ({"path": "a.txt", "input": other}, False),
+        ):
+            with self.subTest(tool_input=tool_input):
+                text = copilot_payload("Edit", str(self.repo), tool_input)
+                reason = self.judged("Edit", text)
+                self.assertEqual("is a secret file" in reason, refused, reason)
+
+    def test_arguments_as_a_json_string(self) -> None:
+        for tool, arguments in (("Bash", {"command": "gh auth token"}), ("Read", {"path": ".env"})):
+            with self.subTest(tool=tool):
+                text = copilot_payload(tool, str(self.repo), json.dumps(arguments))
+                self.assertIn("guardrails: secret guard:", self.judged(tool, text))
+
+    def test_file_tool_without_a_path(self) -> None:
+        for tool in ("Read", "Write", "Edit"):
+            for tool_input in ({}, {"path": ""}, {"file_path": "a.txt"}, "a.txt"):
+                with self.subTest(tool=tool, tool_input=tool_input):
+                    text = copilot_payload(tool, str(self.repo), tool_input)
+                    self.assertIn("the hook failed with 1", self.judged(tool, text))
+
+    def test_a_note_without_a_denial_goes_to_stderr(self) -> None:
+        verdict = _hook.Verdict(notes=["a note"])
+        with contextlib.redirect_stderr(io.StringIO()) as errors:
+            self.assertEqual(_hook.answer("secret guard", verdict, "copilot"), "")
+        self.assertEqual(errors.getvalue(), "guardrails: a note\n")
+
+    def test_a_note_is_part_of_a_denial(self) -> None:
+        verdict = _hook.Verdict(reasons=["no"], notes=["a note"])
+        self.assertEqual(
+            json.loads(_hook.answer("secret guard", verdict, "copilot")),
+            {
+                "permissionDecision": "deny",
+                "permissionDecisionReason": "guardrails: secret guard: no\nguardrails: a note",
+            },
+        )
+
+
 class ReadCall(unittest.TestCase):
     def test_what_a_guard_cannot_judge_raises(self) -> None:
         cases = [
@@ -244,7 +337,13 @@ class ReadCall(unittest.TestCase):
                 "antigravity",
                 json.dumps({"toolCall": {"name": "run_command", "args": {"CommandLine": "ls"}}}),
             ),
-            ("copilot", codex_payload("Bash", ".", "ls")),
+            ("cursor", codex_payload("Bash", ".", "ls")),
+            ("copilot", copilot_payload("Bash", ".", {"command": ""})),
+            ("copilot", copilot_payload("Bash", ".", "ls")),
+            ("copilot", copilot_payload("Bash", "", {"command": "ls"})),
+            ("copilot", copilot_payload("Edit", ".", patch("+x"))),
+            ("copilot", copilot_payload("Edit", ".", {"old_str": "a"})),
+            ("copilot", copilot_payload("Grep", ".", {"path": "a"})),
         ]
         for program, text in cases:
             with self.subTest(program=program, text=text), self.assertRaises(ValueError):
