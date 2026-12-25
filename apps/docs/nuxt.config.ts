@@ -43,10 +43,15 @@ export default defineNuxtConfig({
   // file server writes the addresses into the HTML (see app/plugins/legal-links.ts).
   runtimeConfig: { public: { legal: legalUrls } },
 
+  // Page addresses end in a slash: the build writes a folder for each page, and the file server
+  // redirects an address without the slash. The sitemap reads this option, the links read i18n.
+  site: { trailingSlash: true },
+
   // The origin of the site: canonical links, hreflang, the sitemap and llms.txt need it.
   i18n: {
     defaultLocale: 'en-US',
     baseUrl: siteUrl,
+    trailingSlash: true,
     detectBrowserLanguage: { fallbackLocale: 'en-US' },
   },
 

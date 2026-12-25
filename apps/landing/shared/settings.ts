@@ -90,7 +90,7 @@ export function readSettings(env: Record<string, string | undefined>): Settings 
 export function docsLink(settings: Settings, locale: string, path = ''): string | null {
   if (settings.docsUrl === '') return null
   const prefix = locale === defaultLocale ? '' : `/${locale}`
-  return `${settings.docsUrl}${prefix}${path}`
+  return `${settings.docsUrl}${prefix}${path}/`
 }
 
 /** The address of this site in one locale. */

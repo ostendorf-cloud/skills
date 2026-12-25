@@ -78,9 +78,9 @@ for (const locale of locales) {
       await page.goto(`/${locale.code}/`)
       await expect(page.getByRole('heading', { level: 2, name: locale.compare })).toBeVisible()
       const prefix = locale.code === 'en-US' ? '' : `/${locale.code}`
-      await expect(page.locator('a[href$="/getting-started/compare"]')).toHaveAttribute(
+      await expect(page.locator('a[href$="/getting-started/compare/"]')).toHaveAttribute(
         'href',
-        `https://docs.example.com${prefix}/getting-started/compare`,
+        `https://docs.example.com${prefix}/getting-started/compare/`,
       )
     })
 
@@ -116,7 +116,7 @@ for (const locale of locales) {
       await page.goto(`/${locale.code}/`)
       const prefix = locale.code === 'en-US' ? '' : `/${locale.code}`
       const first = catalog.groups[0]!.name
-      const path = `/catalog/${first}`
+      const path = `/catalog/${first}/`
       await expect(page.locator(`a[href$="${path}"]`)).toHaveAttribute(
         'href',
         `https://docs.example.com${prefix}${path}`,

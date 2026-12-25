@@ -44,10 +44,10 @@ test('onlyLocales keeps the sitemaps of the languages of the site', () => {
 })
 
 test('withoutRoots drops the root of every language and keeps the pages', () => {
-  const text = `<urlset>${entry(`${o}/__ss_base__`)}${entry(`${o}/de-DE`)}${entry(`${o}/guides/x`)}${entry(`${o}/de-DE/guides/x`)}</urlset>`
+  const roots = [`${o}/__ss_base__`, `${o}/__ss_base__/`, `${o}/de-DE`, `${o}/de-DE/`]
+  const pages = [`${o}/guides/x`, `${o}/guides/x/`, `${o}/de-DE/guides/x`, `${o}/de-DE/guides/x/`]
+  const text = `<urlset>${[...roots, ...pages].map((loc) => entry(loc)).join('')}</urlset>`
   const out = withoutRoots(text, locales, 'en-US')
-  assert.doesNotMatch(out, new RegExp(`<loc>${o}/__ss_base__</loc>`))
-  assert.doesNotMatch(out, new RegExp(`<loc>${o}/de-DE</loc>`))
-  assert.match(out, new RegExp(`<loc>${o}/guides/x</loc>`))
-  assert.match(out, new RegExp(`<loc>${o}/de-DE/guides/x</loc>`))
+  for (const root of roots) assert.doesNotMatch(out, new RegExp(`<loc>${root}</loc>`))
+  for (const page of pages) assert.match(out, new RegExp(`<loc>${page}</loc>`))
 })

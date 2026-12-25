@@ -10,10 +10,9 @@ The two sites are built as the images build them (placeholders in the files). Th
 
 In each layout every page that a sitemap lists must answer 200 without a redirect and have one h1,
 a unique title, a description, one absolute canonical link that names the page, alternate links for
-every language and x-default, Open Graph and Twitter card data, and no placeholder. A page of the
-documentation may redirect to its own address with a slash. The picture of the link preview must
-exist at 1200 by 630 pixels on the origin of the page. robots.txt must name the sitemaps, and a
-page that is not listed is not checked.
+every language and x-default, Open Graph and Twitter card data, and no placeholder. The picture of
+the link preview must exist at 1200 by 630 pixels on the origin of the page. robots.txt must name
+the sitemaps, and a page that is not listed is not checked.
 
 Usage:
     python scripts/seo_check.py
@@ -223,14 +222,11 @@ def check_site(
     sitemap: str,
     extra_sitemaps: Sequence[str] = (),
     get: Fetch = fetch,
-    slash_redirects: bool = False,
 ) -> list[str]:
     """Reads the sitemap of a site and checks every page it lists, and robots.txt.
 
     `sitemap` is the path of the sitemap of this site below its base path. robots.txt must name it,
-    and must name every address in `extra_sitemaps` too. A listed page must not redirect. With
-    `slash_redirects`, a 301 to the same address plus `/` is accepted and the page behind it is
-    checked.
+    and must name every address in `extra_sitemaps` too. A listed page must not redirect.
     """
     prefix = f"{name}: "
     findings: list[str] = []
@@ -275,10 +271,8 @@ def check_site(
         status, headers, content = get(url)
         if status in REDIRECTS:
             target = urljoin(url, headers.get("Location", ""))
-            if not (slash_redirects and status == 301 and target == url + "/"):
-                findings.append(f"{prefix}{url} redirects to {target}")
-                continue
-            status, headers, content = get(target)
+            findings.append(f"{prefix}{url} redirects to {target}")
+            continue
         text = content.decode("utf-8", "replace")
         if status != 200:
             findings.append(f"{prefix}{url} answers {status}")
@@ -393,11 +387,7 @@ def run_layout(layout: str) -> list[str]:
                 findings = check_site(
                     "landing", landing_url(landing_port), "", "/sitemap.xml", shared
                 )
-                # The addresses of the documentation come from the layer duxt, which writes them
-                # without the slash. The exemption goes away when the layer writes it.
-                findings += check_site(
-                    "docs", docs[0], docs[1], "/sitemap_index.xml", slash_redirects=True
-                )
+                findings += check_site("docs", docs[0], docs[1], "/sitemap_index.xml")
         return [f"{layout}: {finding}" for finding in findings]
     finally:
         if server:

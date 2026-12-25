@@ -54,14 +54,15 @@ describe('docsLink', () => {
   const settings = readSettings({})
 
   it('points English to the root of the documentation', () => {
-    expect(docsLink(settings, 'en-US', '/getting-started')).toBe('https://docs.example.com/getting-started')
-    expect(docsLink(settings, 'en-US')).toBe('https://docs.example.com')
+    expect(docsLink(settings, 'en-US', '/getting-started')).toBe('https://docs.example.com/getting-started/')
+    expect(docsLink(settings, 'en-US')).toBe('https://docs.example.com/')
   })
 
   it('points German below /de-DE', () => {
     expect(docsLink(settings, 'de-DE', '/getting-started')).toBe(
-      'https://docs.example.com/de-DE/getting-started',
+      'https://docs.example.com/de-DE/getting-started/',
     )
+    expect(docsLink(settings, 'de-DE')).toBe('https://docs.example.com/de-DE/')
   })
 })
 
