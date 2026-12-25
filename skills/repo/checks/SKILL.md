@@ -11,6 +11,7 @@ license: Apache-2.0
 - `task check` depends on every `check:<name>`, so they run in parallel.
 - A check only reads. A fixing task has its own name: `fmt`, `generate`.
 - A generator has a check that fails when its output is stale.
+- A value held in two places has a test that compares them.
 - CI runs one job per check, exactly `task check:<name>`.
 - A check that needs a service starts it itself.
 - A test that runs Git first removes every inherited `GIT_*` variable, also for the programs it tests.
@@ -32,4 +33,3 @@ license: Apache-2.0
 ## Check
 
 - `task check` passes before every push.
-- A new check is listed in `task check` and in CI.

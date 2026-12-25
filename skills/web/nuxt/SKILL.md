@@ -33,6 +33,7 @@ license: Apache-2.0
 - Vitest for composables and logic.
 - A component test only when the component has logic (`@nuxt/test-utils`).
 - A few Playwright tests for the main paths, against a mock API and the built site on `static-server`.
+- A mock answers an error exactly as the server does: status, content type and body.
 - The Playwright config picks a free port for each test server once per run and passes it to the workers through `process.env`.
 - An environment variable may set a test server port. Never a fixed default.
 - `reuseExistingServer: false` for every test server.

@@ -21,7 +21,7 @@ license: Apache-2.0
 - Keys are named by place and purpose: `tasks.list.empty.title`.
 - A whole sentence is one message with named placeholders.
 - Plurals use the library's plural form.
-- An API error shows its error code's message. Unknown code: a generic message.
+- An API error shows the message of its code (unknown code: generic), below it its `detail`, marked with its language.
 - German: read `references/german.md` of skill `writing` first.
 
 ## Formats
@@ -42,9 +42,8 @@ license: Apache-2.0
 - A sentence built from fragments.
 - An emoji flag.
 - A flag as the only name of a language.
-- A short locale code such as `de`, except the folder `docs/de/` of duxt.
+- A short locale code such as `de`, except `docs/de/`.
 
 ## Check
 
-- A check finds missing, unknown, unused and undefined keys, empty texts and fixed text.
-- It also finds placeholders or plural form counts that differ from `en-US`.
+- A check finds missing, unknown, unused and undefined keys, empty texts, fixed text and placeholders or plural form counts that differ from `en-US`.
