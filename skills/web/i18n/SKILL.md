@@ -10,7 +10,7 @@ license: Apache-2.0
 ## Path
 
 - Every page lives under a full locale tag: `/en-US/...`, `/de-DE/...`. The default locale has its prefix too.
-- A locale is named by its full tag everywhere: paths, file names, config, plans and docs. A route in a plan reads `/<locale>/login` with `<locale>` being `en-US` or `de-DE`.
+- A locale is named by its full tag everywhere except `docs/de/`: paths, file names, config, plans and docs. A route in a plan reads `/<locale>/login`.
 - Nuxt: `@nuxtjs/i18n` with strategy `prefix`.
 - First visit picks the locale in this order: path, stored choice, browser language, configured default.
 
@@ -42,7 +42,7 @@ license: Apache-2.0
 - A sentence built from fragments.
 - An emoji flag.
 - A flag as the only name of a language.
-- A short locale code such as `de` or `en`.
+- A short locale code such as `de`, except the folder `docs/de/` of duxt.
 
 ## Check
 
