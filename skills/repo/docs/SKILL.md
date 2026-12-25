@@ -14,7 +14,9 @@ license: Apache-2.0
 - Reference lists settings, errors, commands and the API.
 - Every setting has name, type, default and an example.
 - Every flag of a command has name, short form if any, type, default and an example, in a table on the Reference page of the command.
+- A hand-kept list of routes, codes, flags or limits has a test that compares it with its source.
 - Every command and example was run.
+- README: skill `readme`.
 
 ## Guide
 
@@ -26,10 +28,6 @@ license: Apache-2.0
 
 - First a concrete case with real values, then the rule behind it, then the limits.
 - A diagram only when a flow has more than three participants.
-
-## README
-
-- The README follows skill `readme`.
 
 ## Languages
 
@@ -55,4 +53,3 @@ license: Apache-2.0
 ## Check
 
 - The site builds statically without a broken link.
-- Both languages have the same pages.

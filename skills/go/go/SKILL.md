@@ -21,15 +21,17 @@ license: Apache-2.0
 - Wrap an error with `%w` and context. Handle it or return it, never both.
 - Log with `log/slog` as JSON. Fields, not sentences. Pass the context (`InfoContext`): `sloglint` option `context`.
 - Interfaces are small, defined where used.
+- A rule two callers need is one shared function, never a copy.
+- A call to another service retries a transient error, or a comment says why not.
 - Format with `gofumpt` and `goimports`.
-- Lint with `golangci-lint run --allow-parallel-runners`: `errcheck`, `govet`, `staticcheck`, `revive`, `gosec`, `errorlint`, `bodyclose`, `sqlclosecheck`, `contextcheck`, `gocritic`, `misspell`, `ineffassign`, `unused`, `exhaustive`, `noctx`, `sloglint`, `unconvert`, `unparam`.
+- Lint: `references/golangci-lint.md`.
 
 ## Configuration
 
 - Server: environment variables with one prefix (except `OTEL_*`), read once at start into a struct, validated. Exit on error.
 - A secret is also readable from the file named in `<NAME>_FILE`.
 - A secret has a type that never prints its value.
-- CLI: flags, an optional config file, environment as fallback.
+- CLI: `references/cli.md`.
 
 ## Version
 
