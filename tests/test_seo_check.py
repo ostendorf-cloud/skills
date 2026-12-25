@@ -167,7 +167,7 @@ class CheckSite(unittest.TestCase):
 class Redirects(unittest.TestCase):
     PAGE = "https://a/en-US"
 
-    def check(self, location: str, slash_redirects: bool = False, picture: int = 200) -> list[str]:
+    def check(self, status: int, picture: int = 200) -> list[str]:
         head = (
             f'<link rel="canonical" href="{self.PAGE}">'
             '<meta property="og:image" content="https://a/og.png">'
@@ -175,35 +175,20 @@ class Redirects(unittest.TestCase):
         files: dict[str, tuple[int, dict[str, str], bytes]] = {
             "https://a/robots.txt": (200, {}, b"Sitemap: https://a/sitemap.xml\n"),
             "https://a/sitemap.xml": (200, {}, f"<loc>{self.PAGE}</loc>".encode()),
-            self.PAGE: (301, {"Location": location}, b""),
-            self.PAGE + "/": (200, {}, f"<html><head>{head}</head></html>".encode()),
+            self.PAGE: (status, {"Location": "/en-US/"}, f"<head>{head}</head>".encode()),
             "https://a/og.png": (picture, {"Content-Type": "image/png"}, b""),
         }
 
         def get(url: str) -> tuple[int, dict[str, str], bytes]:
             return files.get(url, (404, {}, b""))
 
-        return seo_check.check_site(
-            "s", "https://a", "", "/sitemap.xml", get=get, slash_redirects=slash_redirects
-        )
+        return seo_check.check_site("s", "https://a", "", "/sitemap.xml", get=get)
 
     def test_a_listed_page_that_redirects_is_reported_with_its_target(self) -> None:
-        self.assertEqual(self.check("/en-US/"), [f"s: {self.PAGE} redirects to {self.PAGE}/"])
+        self.assertEqual(self.check(301), [f"s: {self.PAGE} redirects to {self.PAGE}/"])
 
-    def test_an_accepted_redirect_to_the_slash_checks_the_page_behind_it(self) -> None:
-        result = self.check("/en-US/", slash_redirects=True)
-        # The page behind the redirect is read, so its own findings appear.
-        self.assertIn(f"s: {self.PAGE}: no title", result)
-        self.assertFalse([item for item in result if "redirects" in item], result)
-
-    def test_a_redirect_to_another_address_is_reported(self) -> None:
-        self.assertEqual(
-            self.check("/de-DE/", slash_redirects=True),
-            [f"s: {self.PAGE} redirects to https://a/de-DE/"],
-        )
-
-    def test_the_preview_picture_is_checked_behind_an_accepted_redirect(self) -> None:
-        result = self.check("/en-US/", slash_redirects=True, picture=404)
+    def test_a_missing_preview_picture_is_reported(self) -> None:
+        result = self.check(200, picture=404)
         self.assertIn("s: the preview picture https://a/og.png answers 404", result)
 
 

@@ -86,7 +86,7 @@ export function withoutRoots(text: string, locales: string[], defaultLocale: str
   return text.replace(/\s*<url>[\s\S]*?<\/url>/g, (block) => {
     const loc = locOf.exec(block)?.[1]
     if (!loc) return block
-    return /^https?:\/\/[^/]+$/.test(pageOf(loc, locales, defaultLocale).key) ? '' : block
+    return /^https?:\/\/[^/]+\/?$/.test(pageOf(loc, locales, defaultLocale).key) ? '' : block
   })
 }
 

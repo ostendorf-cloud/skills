@@ -31,7 +31,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SITE_IMAGES = ("docs", "landing")
 # The page that the published run of each image is asked for, and the path the site lives below.
 PAGES = {
-    "docs": "/docs/getting-started/what-are-skills",
+    "docs": "/docs/getting-started/what-are-skills/",
     "landing": "/en-US/",
 }
 PREFIXES = {"docs": "/docs", "landing": ""}
