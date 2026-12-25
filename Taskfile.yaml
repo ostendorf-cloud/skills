@@ -217,7 +217,7 @@ tasks:
       - python scripts/check_license_spdx.py
 
   check:size:
-    desc: Every skill stays within the word limit
+    desc: Every skill and every reference stays within its word limit
     cmds:
       - python scripts/checks.py size
 

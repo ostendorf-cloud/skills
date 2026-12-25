@@ -36,7 +36,8 @@ A skill costs context every time it loads. Write the least that changes behavior
 - `name` equals the directory name.
 - `license` in the frontmatter.
 - Scope with `paths` when the skill belongs to file types.
-- A long list or table: `references/<topic>.md` next to `SKILL.md`, named in the body.
+- A long list or table: `references/<topic>.md`, named where it is needed.
+- A reference: max 800 words. Split by the case that needs it.
 
 ## Layout
 
@@ -45,5 +46,4 @@ A skill costs context every time it loads. Write the least that changes behavior
 
 ## Check
 
-- `task check` passes: layout, size, neutral, licenses.
-- Delete every line the model does not need.
+- `task check` passes.
