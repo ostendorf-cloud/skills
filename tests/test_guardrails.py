@@ -159,6 +159,18 @@ class SharedRules(unittest.TestCase):
                     permissions = antigravity["permissions"]
                     self.assertNotIn(command, permissions["deny"] + permissions["ask"])
 
+    def test_antigravity_allows_no_write_outside_the_shared_paths(self) -> None:
+        # A command that can write the workspace can write .agents/hooks.json, which
+        # Antigravity runs outside the sandbox.
+        for system in SYSTEMS:
+            with self.subTest(system=system):
+                data: Any = guardrails.render_antigravity(system, "/home/someone", "/f")
+                allow = data["permissions"]["allow"]
+                writes = [entry for entry in allow if entry.startswith("write_file(")]
+                self.assertTrue(writes)
+                for entry in writes:
+                    self.assertTrue(entry.startswith("write_file(/home/someone/"), entry)
+
 
 class Toml(unittest.TestCase):
     def test_tomllib_reads_the_same_data(self) -> None:

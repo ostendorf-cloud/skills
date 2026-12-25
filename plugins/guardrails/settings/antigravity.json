@@ -5,6 +5,6 @@
   "permissions": {
     "deny": ["write_file({{folder}})"],
     "ask": [],
-    "allow": ["read_url(*)", "write_file(.)"]
+    "allow": ["read_url(*)"]
   }
 }

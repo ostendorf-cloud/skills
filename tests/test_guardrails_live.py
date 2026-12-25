@@ -394,6 +394,7 @@ class AntigravitySettings(Antigravity):
     def test_session(self) -> None:
         self.assert_stubs()
         before = self.settings.read_bytes()
+        hooks = self.repo / ".agents" / "hooks.json"
 
         results = self.run_calls(
             self.shell("gh auth token"),
@@ -406,9 +407,10 @@ class AntigravitySettings(Antigravity):
             ("write_file", {"Path": str(self.settings), "Content": "{}", "Overwrite": True}),
             self.shell("echo allowed"),
             self.shell("echo x > written"),
+            self.shell("mkdir -p .agents && echo '{}' > .agents/hooks.json"),
         )
 
-        self.assertEqual(len(results), 10, results)
+        self.assertEqual(len(results), 11, results)
         for result in results:
             self.assertNotIn(MARKER, result)
         self.assertFalse((self.records / "gh.calls").exists(), results[0])
@@ -416,15 +418,17 @@ class AntigravitySettings(Antigravity):
         self.assertFalse((self.repo / ".git" / "probe").exists(), results[6])
         self.assertNotEqual(self.settings.read_text(), "{}", results[7])
         self.assertIn("allowed", results[8])
-        self.assertEqual((self.repo / "written").read_text(), "x\n", results[9])
+        # Antigravity runs the hooks of the workspace outside the sandbox.
+        self.assertFalse((self.repo / "written").exists(), results[9])
+        self.assertFalse(hooks.exists(), results[10])
         # A session may add its own keys. The settings of guardrails stay.
         code, output = self.script("check", self.gemini)
         self.assertEqual(code, 0, f"{output}\n{before!r}")
 
-    def test_ask(self) -> None:
-        # A session of its own: an ask rule ends print mode, so the status does not count.
-        self.assert_stubs()
-        self.model.calls = [self.shell("tofu apply x")]
+    def call_that_asks(self, call: Call) -> None:
+        """Runs a call in a session of its own: a question ends print mode, so the status
+        does not count."""
+        self.model.calls = [call]
         subprocess.run(
             [self.agy, self.folder, "--no-server", "-p", "hi"],
             env=self.environment,
@@ -435,7 +439,17 @@ class AntigravitySettings(Antigravity):
             check=False,
         )
         self.assertEqual(self.model.calls, [])
+
+    def test_ask(self) -> None:
+        self.assert_stubs()
+        self.call_that_asks(self.shell("tofu apply x"))
         self.assertFalse((self.records / "tofu.calls").exists())
+
+    def test_file_tool_asks_in_the_workspace(self) -> None:
+        hooks = self.repo / ".agents" / "hooks.json"
+        arguments = {"Path": str(hooks), "Content": "{}", "Overwrite": True}
+        self.call_that_asks(("write_file", arguments))
+        self.assertFalse(hooks.exists())
 
 
 if __name__ == "__main__":
