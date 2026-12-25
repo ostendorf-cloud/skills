@@ -2,45 +2,69 @@
 """Writes the sandbox and the permissions of guardrails into one configuration folder.
 
 Usage:
-    python3 scripts/guardrails.py apply <folder>
-    python3 scripts/guardrails.py remove <folder>
+    python3 scripts/guardrails.py [--program claude|codex|antigravity] apply <folder>
+    python3 scripts/guardrails.py [--program claude|codex|antigravity] check <folder>
+    python3 scripts/guardrails.py [--program claude|codex|antigravity] remove <folder>
 
-`apply` merges plugins/guardrails/settings/claude.json and <folder>/guardrails.local.json
-into <folder>/settings.json, shows the difference and asks. <folder>/guardrails.state.json
-records what the script added, and `remove` takes back exactly that. A person runs it in
-a terminal: it refuses in a windkraft run.
+The default program is Claude Code. Its template plugins/guardrails/settings/claude.json is
+the source of the rules for every program. The template of the program and
+<folder>/guardrails.local.json add the values of the program.
 
-Exit codes: 0 done or nothing to do, 1 not written after the question, 2 refused.
+`apply` shows the difference and asks. Claude Code gets <folder>/settings.json, Antigravity
+<folder>/antigravity-cli/settings.json, Codex <folder>/config.toml and
+<folder>/rules/guardrails.rules. A config.toml with other settings is never rewritten: the
+script prints the block to add. <folder>/guardrails.state.json records what the script
+wrote, and `remove` takes back exactly that. `check` changes no settings and says whether
+they are active. A person runs the script: it refuses in a windkraft run, and `apply` and
+`remove` need a terminal.
+
+Exit codes: 0 done, nothing to do or active, 1 not written after the question or not active,
+2 refused.
 """
 
 from __future__ import annotations
 
 import argparse
+import contextlib
 import copy
 import difflib
 import json
 import os
+import queue
 import re
 import shlex
 import shutil
+import signal
 import stat
 import subprocess
 import sys
 import tempfile
-from collections.abc import Sequence
+import threading
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
-TEMPLATE = ROOT / "plugins" / "guardrails" / "settings" / "claude.json"
+TEMPLATES = ROOT / "plugins" / "guardrails" / "settings"
+TEMPLATE = TEMPLATES / "claude.json"
 
 SETTINGS = "settings.json"
+CONFIG = "config.toml"
+RULES = "rules/guardrails.rules"
 LOCAL = "guardrails.local.json"
 STATE = "guardrails.state.json"
 
 PLUGIN = "guardrails@ostendorf-cloud-skills"
 MARKETPLACE = "ostendorf-cloud/skills"
+PLUGIN_URL = f"https://github.com/{MARKETPLACE}/tree/main/plugins/guardrails"
 MINIMUM_CLAUDE = (2, 1, 345)
+# The versions that the tests of this script run.
+MINIMUM_CODEX = (0, 179, 0)
+MINIMUM_ANTIGRAVITY = (1, 6, 1)
+CODEX_TIMEOUT = 30
+# The decisions of a Codex rule.
+DECISIONS = ("forbidden", "prompt")
 
 # JSON data: its shape is that of the settings of Claude Code, which this script only merges.
 Json = dict[str, object]
@@ -56,6 +80,9 @@ class State:
     """What `apply` changed, so that `remove` can take back exactly that."""
 
     had_file: bool = True
+    program: str = "claude"
+    # The text of config.toml of Codex that the script wrote.
+    config: str | None = None
     # List entries the script added.
     added: list[Json] = field(default_factory=list)
     # Single values the script set, with the value before when there was one.
@@ -87,9 +114,18 @@ def merge(base: object, extra: object) -> object:
 
 
 def take_out(data: object, remove: object) -> object:
-    """Returns data without the list entries that `remove` names, in the same shape."""
+    """Returns data without the entries and values that `remove` names, in the same shape."""
     if isinstance(data, dict) and isinstance(remove, dict):
-        return {k: take_out(v, remove[k]) if k in remove else v for k, v in data.items()}
+        return {
+            k: take_out(v, remove[k]) if k in remove else v
+            for k, v in data.items()
+            if not (
+                k in remove
+                and not isinstance(v, (dict, list))
+                and type(v) is type(remove[k])
+                and v == remove[k]
+            )
+        }
     if isinstance(data, list) and isinstance(remove, list):
         return [value for value in data if value not in remove]
     return data
@@ -187,7 +223,8 @@ def keep_order(new: object, old: object) -> object:
 def plan_apply(current: Json, state: State, desired: object, had_file: bool) -> tuple[Json, State]:
     base, _ = undo(current, state)
     result = as_object(merge(base, desired))
-    fresh = State(had_file=state.had_file if state != State() else had_file)
+    first = state == State(program=state.program)
+    fresh = State(had_file=had_file if first else state.had_file, program=state.program)
     record(base, result, [], fresh)
     return as_object(keep_order(result, current)), fresh
 
@@ -212,14 +249,32 @@ def read_object(path: Path) -> Json | None:
     return data
 
 
-def read_state(path: Path) -> State:
+def read_state(path: Path, program: str) -> State:
     data = read_object(path)
     if data is None:
-        return State()
+        return State(program=program)
     try:
-        return State(**data)  # type: ignore[arg-type]  # a wrong key raises below
+        state = State(**data)  # type: ignore[arg-type]  # a wrong key raises below
     except TypeError as error:
         raise RefusedError(f"{path}: not a state file of this script") from error
+    if state.program != program:
+        raise RefusedError(
+            f"{path}: this folder has the settings of {state.program}. "
+            f"Use --program {state.program} or another folder."
+        )
+    return state
+
+
+def write_state(folder: Path, state: State) -> None:
+    data = {key: value for key, value in vars(state).items() if value is not None}
+    write(folder / STATE, dump(data))
+
+
+def read_text(path: Path) -> str | None:
+    try:
+        return path.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        return None
 
 
 def dump(data: object) -> str:
@@ -260,19 +315,29 @@ def confirmed() -> bool:
         return False
 
 
-def claude_version() -> tuple[int, ...] | None:
+def version_of(command: str) -> tuple[int, ...] | None:
     try:
         result = subprocess.run(
-            ["claude", "--version"], capture_output=True, text=True, timeout=30, check=False
+            [command, "--version"], capture_output=True, text=True, timeout=30, check=False
         )
     except (OSError, subprocess.TimeoutExpired):
         return None
-    found = re.match(r"(\d+)\.(\d+)\.(\d+)", result.stdout.strip())
+    found = re.search(r"(\d+)\.(\d+)\.(\d+)", result.stdout)
     return tuple(int(part) for part in found.groups()) if found else None
 
 
+def claude_version() -> tuple[int, ...] | None:
+    return version_of("claude")
+
+
+def too_old(name: str, version: tuple[int, ...] | None, minimum: tuple[int, ...]) -> list[str]:
+    if version is not None and version >= minimum:
+        return []
+    return [f"Install {name} {'.'.join(str(part) for part in minimum)} or newer."]
+
+
 def missing(system: str, folder: str, settings: Json) -> list[str]:
-    """Returns what a person still has to install or create."""
+    """Returns what a person still has to install or create for Claude Code."""
     lines = []
     if system != "macos":
         for program, package in (("bwrap", "bubblewrap"), ("socat", "socat")):
@@ -289,10 +354,7 @@ def missing(system: str, folder: str, settings: Json) -> list[str]:
         if absent:
             names = " ".join(p.replace(" ", "\\ ") for p in absent)
             lines.append(f"Create the directories that do not exist yet: mkdir -p {names}")
-    version = claude_version()
-    if version is None or version < MINIMUM_CLAUDE:
-        minimum = ".".join(str(part) for part in MINIMUM_CLAUDE)
-        lines.append(f"Install Claude Code {minimum} or newer.")
+    lines += too_old("Claude Code", claude_version(), MINIMUM_CLAUDE)
     plugins = settings.get("enabledPlugins")
     if not isinstance(plugins, dict) or plugins.get(PLUGIN) is not True:
         prefix = f"CLAUDE_CONFIG_DIR={shlex.quote(folder)}"
@@ -304,59 +366,525 @@ def missing(system: str, folder: str, settings: Json) -> list[str]:
     return lines
 
 
-def apply(folder: Path, system: str) -> int:
-    path = folder / SETTINGS
-    current = read_object(path)
-    local = read_object(folder / LOCAL) or {}
-    state = read_state(folder / STATE)
-    template = read_object(TEMPLATE)
-    if template is None:
-        raise RefusedError(f"{TEMPLATE} is missing")
-    rendered = render(template, system, str(Path.home()), str(folder))
-    new, fresh = plan_apply(
-        current or {}, state, wanted(rendered, local), had_file=current is not None
+def missing_codex(folder: str) -> list[str]:
+    lines = too_old("Codex", version_of("codex"), MINIMUM_CODEX)
+    if f'[plugins."{PLUGIN}"]' not in (read_text(Path(folder) / CONFIG) or ""):
+        prefix = f"CODEX_HOME={shlex.quote(folder)}"
+        lines.append(
+            "Install the plugin, then trust its hooks in /hooks:\n"
+            f"  {prefix} codex plugin marketplace add {MARKETPLACE}\n"
+            f"  {prefix} codex plugin add {PLUGIN}"
+        )
+    return lines
+
+
+def missing_antigravity(folder: str) -> list[str]:
+    lines = too_old("Antigravity CLI", version_of("agy"), MINIMUM_ANTIGRAVITY)
+    if not (Path(folder) / "config" / "plugins" / "guardrails").is_dir():
+        flag = f"--gemini_dir={shlex.quote(folder)}"
+        lines.append(f"Install the plugin:\n  agy {flag} plugin install {PLUGIN_URL}")
+    return lines
+
+
+@dataclass(frozen=True)
+class Shared:
+    """The rules that every program gets, as Claude Code names them."""
+
+    # The words that a command starts with.
+    forbidden: list[list[str]]
+    ask: list[list[str]]
+    # Paths without a pattern that nothing may read.
+    closed: list[str]
+    # File names, with patterns, that nothing may read in any folder below the home folder.
+    names: list[str]
+    writable: list[str]
+    variables: list[str]
+    hosts: list[str]
+
+
+def prefixes(rules: list[str]) -> list[list[str]]:
+    """Returns the words of each rule `Bash(<words>*)` that is a plain prefix.
+
+    The other rules stay with the hooks. A rule on the prefix `env`, which the template
+    has without `*`, would also block `env A=1 command`.
+    """
+    found = (re.fullmatch(r"Bash\(([^*]+)\*\)", rule) for rule in rules)
+    return [match.group(1).split() for match in found if match]
+
+
+def shared_rules(system: str, home: str) -> Shared:
+    template = read_template(TEMPLATE)
+    data: Any = render(template, system, home, "")  # the shape of the template of this repository
+    sandbox, permissions = data["sandbox"], data["permissions"]
+    deny_read = sandbox["filesystem"]["denyRead"]
+    hidden = [entry["path"] for entry in sandbox["credentials"]["files"]]
+    return Shared(
+        forbidden=prefixes(permissions["deny"]),
+        ask=prefixes(permissions["ask"]),
+        closed=hidden + [path for path in deny_read if "*" not in path],
+        names=[path[len("~/**/") :] for path in deny_read if path.startswith("~/**/")],
+        writable=[p for p in sandbox["filesystem"]["allowWrite"] if "*" not in p],
+        variables=[entry["name"] for entry in sandbox["credentials"]["envVars"]],
+        hosts=[host.strip("[]") for host in sandbox["network"]["deniedDomains"]],
     )
+
+
+def read_template(path: Path) -> Json:
+    template = read_object(path)
+    if template is None:
+        raise RefusedError(f"{path} is missing")
+    return template
+
+
+def render_claude(system: str, home: str, folder: str) -> object:
+    return render(read_template(TEMPLATE), system, home, folder)
+
+
+def render_codex(system: str, home: str, folder: str) -> object:
+    shared = shared_rules(system, home)
+    filesystem: Json = dict.fromkeys(shared.closed, "deny")
+    filesystem.update({f"~/**/{name}": "deny" for name in shared.names})
+    filesystem[":workspace_roots"] = {f"**/{name}": "deny" for name in shared.names}
+    filesystem.update(dict.fromkeys(shared.writable, "write"))
+    generated: Json = {
+        "config": {
+            "shell_environment_policy": {"filters": dict.fromkeys(shared.variables, "exclude")},
+            "permissions": {
+                "guardrails": {
+                    "filesystem": filesystem,
+                    "network": {"domains": dict.fromkeys(shared.hosts, "deny")},
+                }
+            },
+        },
+        "rules": {"forbidden": shared.forbidden, "prompt": shared.ask},
+    }
+    template = substitute(read_template(TEMPLATES / "codex.json"), {"home": home})
+    return merge(template, generated)
+
+
+def render_antigravity(system: str, home: str, folder: str) -> object:
+    shared = shared_rules(system, home)
+
+    def absolute(path: str) -> str:
+        return home + path[1:] if path.startswith("~/") else path
+
+    deny = [f"command({' '.join(words)})" for words in shared.forbidden]
+    deny += [f"read_file({absolute(path)})" for path in shared.closed]
+    deny += [f"read_file({name})" for name in shared.names if "*" not in name]
+    generated: Json = {
+        "permissions": {
+            "deny": deny,
+            "ask": [f"command({' '.join(words)})" for words in shared.ask],
+            "allow": [f"write_file({absolute(path)})" for path in shared.writable],
+        }
+    }
+    template = read_template(TEMPLATES / "antigravity.json")
+    return merge(substitute(template, {"home": home, "folder": folder}), generated)
+
+
+def toml_key(key: str) -> str:
+    return key if re.fullmatch(r"[A-Za-z0-9_-]+", key) else toml_value(key)
+
+
+def toml_value(value: object) -> str:
+    """Returns a string, a boolean or a whole number. A list is one of strings."""
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, int):
+        return str(value)
+    if isinstance(value, str):
+        # A JSON string is a TOML string, except that TOML does not allow a raw DEL.
+        return json.dumps(value, ensure_ascii=False).replace("\x7f", "\\u007f")
+    raise RefusedError(f"cannot write {value!r} into a file of Codex")
+
+
+def toml_tables(data: Json, path: KeyPath) -> list[str]:
+    """Returns one block of text for this table and each table in it."""
+    lines = [
+        f"{toml_key(key)} = {toml_value(value)}\n"
+        for key, value in data.items()
+        if not isinstance(value, dict)
+    ]
+    tables = [(key, value) for key, value in data.items() if isinstance(value, dict)]
+    blocks = []
+    if path and (lines or not tables):
+        blocks.append(f"[{'.'.join(toml_key(key) for key in path)}]\n" + "".join(lines))
+    elif lines:
+        blocks.append("".join(lines))
+    for key, value in tables:
+        blocks += toml_tables(value, [*path, key])
+    return blocks
+
+
+def toml(data: Json) -> str:
+    return "\n".join(toml_tables(data, []))
+
+
+def toml_parts(data: Json) -> tuple[str, str]:
+    """Returns the lines above the first table and the tables."""
+    plain = {key: value for key, value in data.items() if not isinstance(value, dict)}
+    return toml(plain), toml({k: v for k, v in data.items() if isinstance(v, dict)})
+
+
+def codex_rules(rules: Json) -> str:
+    unknown = sorted(set(rules) - set(DECISIONS))
+    if unknown:
+        raise RefusedError(f"rules has forbidden and prompt, not {', '.join(unknown)}")
+    lines = ["# Written by scripts/guardrails.py of the plugin guardrails.\n"]
+    for decision in DECISIONS:
+        patterns = rules.get(decision, [])
+        if not isinstance(patterns, list):
+            raise RefusedError(f"rules.{decision} is not a list")
+        for words in patterns:
+            if not (words and isinstance(words, list) and all(isinstance(w, str) for w in words)):
+                raise RefusedError(f"rules.{decision}: {words!r} is not a list of words")
+            pattern = ", ".join(toml_value(word) for word in words)
+            lines.append(f"prefix_rule(pattern=[{pattern}], decision={toml_value(decision)})\n")
+    return "".join(lines)
+
+
+def differences(wanted_data: object, actual: object, name: str = "") -> list[str]:
+    """Names what `actual` lacks of the wanted data. Other keys and entries do not count."""
+    if isinstance(wanted_data, dict) and (isinstance(actual, dict) or not wanted_data):
+        found = []
+        for key, value in wanted_data.items():
+            child = f"{name}.{key}" if name else key
+            found += differences(
+                value, actual.get(key) if isinstance(actual, dict) else None, child
+            )
+        return found
+    if isinstance(wanted_data, list) and (isinstance(actual, list) or not wanted_data):
+        entries = actual if isinstance(actual, list) else []
+        return [f"{name} lacks {value!r}" for value in wanted_data if value not in entries]
+    if type(wanted_data) is type(actual) and wanted_data == actual:
+        return []
+    return [f"{name} is not {json.dumps(wanted_data, ensure_ascii=False)}"]
+
+
+def codex_config(folder: Path) -> Json:
+    """Asks `codex app-server` for the configuration that is in effect in the folder."""
+    messages: list[Json] = [
+        {
+            "id": 1,
+            "method": "initialize",
+            "params": {"clientInfo": {"name": "guardrails", "version": "1"}},
+        },
+        {"method": "initialized"},
+        {"id": 2, "method": "config/read", "params": {}},
+    ]
+    lines: queue.Queue[str] = queue.Queue()
+    with tempfile.TemporaryFile("w+", encoding="utf-8") as errors:
+        process = subprocess.Popen(
+            ["codex", "app-server"],
+            cwd=folder,
+            env={**os.environ, "CODEX_HOME": str(folder)},
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=errors,
+            encoding="utf-8",
+            errors="replace",
+            # `codex` can be a launcher. The group takes what it started with it.
+            start_new_session=True,
+        )
+        assert process.stdin is not None  # noqa: S101 - for mypy, stdin is a pipe
+        assert process.stdout is not None  # noqa: S101 - for mypy, stdout is a pipe
+        output = process.stdout
+
+        def read() -> None:
+            for line in output:
+                lines.put(line)
+            lines.put("")
+
+        reader = threading.Thread(target=read, daemon=True)
+        reader.start()
+        try:
+            # The server stops at the end of its input, so the pipe stays open. A server
+            # that ended already says why below.
+            with contextlib.suppress(BrokenPipeError):
+                process.stdin.write("".join(json.dumps(message) + "\n" for message in messages))
+                process.stdin.flush()
+            while True:
+                line = lines.get(timeout=CODEX_TIMEOUT)
+                if not line:
+                    errors.seek(0)
+                    raise RefusedError(f"codex app-server ended: {errors.read().strip()}")
+                answer = json.loads(line)
+                if answer.get("id") == 2:
+                    break
+        except queue.Empty as error:
+            raise RefusedError("codex app-server did not answer") from error
+        except json.JSONDecodeError as error:
+            raise RefusedError(f"codex app-server: {error}") from error
+        finally:
+            with contextlib.suppress(ProcessLookupError):
+                os.killpg(process.pid, signal.SIGKILL)
+            process.wait()
+            reader.join(timeout=5)
+            with contextlib.suppress(BrokenPipeError):
+                process.stdin.close()
+            output.close()
+    if "error" in answer:
+        raise RefusedError(f"Codex: {answer['error'].get('message')}")
+    return as_object(answer["result"]["config"])
+
+
+@dataclass(frozen=True)
+class Target:
+    """One run of the script: the program, the folder and the system."""
+
+    program: Program
+    folder: Path
+    system: str
+
+    def local(self) -> Json:
+        return read_object(self.folder / LOCAL) or {}
+
+    def desired(self) -> Json:
+        rendered = self.program.render(self.system, str(Path.home()), str(self.folder))
+        return as_object(wanted(rendered, self.local()))
+
+    def state(self) -> State:
+        return read_state(self.folder / STATE, self.program.name)
+
+
+def warn_account(target: Target) -> None:
+    if target.folder.resolve() == (Path.home() / target.program.account).resolve():
+        print(f"This is ~/{target.program.account}: every session on this account is affected.")
+
+
+def report(found: list[str]) -> int:
+    for line in found:
+        print(line)
+    print("not active" if found else "active")
+    return 1 if found else 0
+
+
+def apply_json(target: Target) -> int:
+    path = target.folder / target.program.settings
+    current = read_object(path)
+    state = target.state()
+    new, fresh = plan_apply(current or {}, state, target.desired(), had_file=current is not None)
     if new == current:
         print("nothing to change")
     else:
         show_diff(path, dump(new))
-        if folder.resolve() == (Path.home() / ".claude").resolve():
-            print("This is ~/.claude: every session on this account is affected.")
+        warn_account(target)
         if not confirmed():
             print("not written")
             return 1
         # The state goes first: `remove` must know every entry that may be in the settings.
-        write(folder / STATE, dump(vars(fresh)))
+        write_state(target.folder, fresh)
         write(path, dump(new))
         print(f"written: {path}")
-    for line in missing(system, str(folder), new):
+    for line in target.program.missing(target.system, str(target.folder), new):
         print(line)
     return 0
 
 
-def remove(folder: Path) -> int:
-    path = folder / SETTINGS
-    if not (folder / STATE).exists():
-        print(f"nothing to remove: {folder / STATE} is missing")
+def delete(path: Path, folder: Path) -> None:
+    """Deletes a file and the directory below the folder that it leaves empty."""
+    path.unlink()
+    if path.parent != folder and not any(path.parent.iterdir()):
+        path.parent.rmdir()
+
+
+def remove_json(target: Target) -> int:
+    path = target.folder / target.program.settings
+    if not (target.folder / STATE).exists():
+        print(f"nothing to remove: {target.folder / STATE} is missing")
         return 0
-    state = read_state(folder / STATE)
+    state = target.state()
     current = read_object(path)
     new, kept = undo(current or {}, state)
     for name in kept:
         print(f"{name} was changed after `apply` and stays")
-    delete = not state.had_file and not new
+    empty = not state.had_file and not new
     if current is not None and new != current:
-        show_diff(path, "" if delete else dump(new))
+        show_diff(path, "" if empty else dump(new))
         if not confirmed():
             print("not written")
             return 1
-        if delete:
-            path.unlink()
+        if empty:
+            delete(path, target.folder)
         else:
             write(path, dump(new))
         print(f"written: {path}")
+    (target.folder / STATE).unlink()
+    return 0
+
+
+def check_json(target: Target) -> int:
+    target.state()
+    path = target.folder / target.program.settings
+    current = read_object(path)
+    if current is None:
+        return report([f"{path} is missing"])
+    return report(differences(target.desired(), current))
+
+
+def codex_files(desired: Json) -> tuple[Json, str]:
+    """Returns the configuration and the text of the rules file."""
+    unknown = sorted(set(desired) - {"config", "rules"})
+    if unknown:
+        raise RefusedError(
+            f"{LOCAL} of Codex has config, rules and remove, not {', '.join(unknown)}"
+        )
+    return as_object(desired["config"]), codex_rules(as_object(desired["rules"]))
+
+
+def active_codex(folder: Path, config: Json, rules: str) -> list[str]:
+    if shutil.which("codex") is None:
+        return ["cannot be checked: codex is not installed"]
+    found = []
+    if read_text(folder / RULES) != rules:
+        found.append(f"{folder / RULES} does not hold the rules")
+    if not folder.is_dir():
+        return [*found, f"{folder} is missing"]
+    try:
+        actual = codex_config(folder)
+    except RefusedError as error:
+        return [*found, str(error)]
+    found += differences(config, actual)
+    if actual.get("sandbox_mode") is not None:
+        found.append("sandbox_mode is set, which switches the profile off")
+    return found
+
+
+def apply_codex(target: Target) -> int:
+    folder = target.folder
+    state = target.state()
+    config, rules = codex_files(target.desired())
+    text = toml(config)
+    current = read_text(folder / CONFIG)
+    # config.toml is the script's to write only when it holds nothing of anybody else.
+    owned = current is None or not current.strip() or current == state.config
+    files = {folder / RULES: rules}
+    if owned:
+        files[folder / CONFIG] = text
+    changes = {path: new for path, new in files.items() if read_text(path) != new}
+    if changes:
+        for path, new in changes.items():
+            show_diff(path, new)
+        warn_account(target)
+        if not confirmed():
+            print("not written")
+            return 1
+        # The state goes first: `remove` must know every file that may be written.
+        write_state(folder, State(program="codex", config=text if owned else None))
+        for path, new in changes.items():
+            write(path, new)
+            print(f"written: {path}")
+    elif owned:
+        print("nothing to change")
+    if not owned:
+        print(f"{folder / CONFIG} holds other settings and stays as it is.")
+        found = active_codex(folder, config, rules)
+        if not found:
+            print("The settings are active.")
+        else:
+            for line in found:
+                print(line)
+            head, tables = toml_parts(config)
+            print(f"\nPut these lines above the first table:\n\n{head}")
+            print(f"Put these tables at the end:\n\n{tables}")
+            print(
+                "Merge a table that the file has already by hand. Then run "
+                f"`check`:\n  python3 {shlex.quote(sys.argv[0])} --program codex check "
+                f"{shlex.quote(str(folder))}"
+            )
+    for line in target.program.missing(target.system, str(folder), config):
+        print(line)
+    return 0
+
+
+def remove_codex(target: Target) -> int:
+    folder = target.folder
+    if not (folder / STATE).exists():
+        print(f"nothing to remove: {folder / STATE} is missing")
+        return 0
+    state = target.state()
+    current = read_text(folder / CONFIG)
+    paths = [folder / RULES] if (folder / RULES).exists() else []
+    if current is not None and current == state.config:
+        paths.append(folder / CONFIG)
+    elif current is not None and current.strip():
+        config, _ = codex_files(target.desired())
+        print(
+            f"{folder / CONFIG} holds other settings and stays as it is. If you added "
+            f"these settings, take them out by hand:\n\n{toml(config)}"
+        )
+    if paths:
+        for path in paths:
+            show_diff(path, "")
+        if not confirmed():
+            print("not written")
+            return 1
+        for path in paths:
+            delete(path, folder)
+            print(f"removed: {path}")
     (folder / STATE).unlink()
     return 0
+
+
+def check_codex(target: Target) -> int:
+    target.state()
+    config, rules = codex_files(target.desired())
+    return report(active_codex(target.folder, config, rules))
+
+
+@dataclass(frozen=True)
+class Program:
+    """What differs between the programs."""
+
+    name: str
+    # The configuration folder that every session of the account uses.
+    account: str
+    # The settings file below the folder.
+    settings: str
+    # The wanted settings without the local file, from system, home and folder.
+    render: Callable[[str, str, str], object]
+    # What a person still has to do, from system, folder and settings.
+    missing: Callable[[str, str, Json], list[str]]
+    apply: Callable[[Target], int]
+    remove: Callable[[Target], int]
+    check: Callable[[Target], int]
+
+
+PROGRAMS = {
+    program.name: program
+    for program in (
+        Program(
+            "claude",
+            ".claude",
+            SETTINGS,
+            render_claude,
+            missing,
+            apply_json,
+            remove_json,
+            check_json,
+        ),
+        Program(
+            "codex",
+            ".codex",
+            CONFIG,
+            render_codex,
+            lambda system, folder, settings: missing_codex(folder),
+            apply_codex,
+            remove_codex,
+            check_codex,
+        ),
+        Program(
+            "antigravity",
+            ".gemini",
+            "antigravity-cli/settings.json",
+            render_antigravity,
+            lambda system, folder, settings: missing_antigravity(folder),
+            apply_json,
+            remove_json,
+            check_json,
+        ),
+    )
+}
 
 
 def refuse_run(environ: dict[str, str], terminal: bool, os_name: str) -> None:
@@ -376,20 +904,33 @@ def proc_version() -> str:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="guardrails.py", description=__doc__.split("\n")[0])
-    parser.add_argument("action", choices=("apply", "remove"))
+    parser = argparse.ArgumentParser(
+        prog="guardrails.py", description=(__doc__ or "").split("\n")[0]
+    )
     parser.add_argument(
-        "folder", help="configuration folder of Claude Code, such as ~/.claude-work"
+        "--program", choices=tuple(PROGRAMS), default="claude", help="default: %(default)s"
+    )
+    parser.add_argument(
+        "action",
+        choices=("apply", "check", "remove"),
+        help="write the settings, say whether they are active, or take them back",
+    )
+    parser.add_argument(
+        "folder",
+        help="configuration folder of the program, such as ~/.claude-work or ~/.codex-work",
     )
     args = parser.parse_args(argv)
+    program = PROGRAMS[args.program]
     # Path.resolve follows symlinks and would change the folder. Path.expanduser raises
     # when there is no home.
     folder = Path(os.path.abspath(os.path.expanduser(args.folder)))  # noqa: PTH100, PTH111 - above
     try:
-        refuse_run(dict(os.environ), sys.stdin.isatty(), os.name)
-        if args.action == "remove":
-            return remove(folder)
-        return apply(folder, detect_system(sys.platform, proc_version()))
+        # `check` asks nothing, so it needs no terminal.
+        terminal = args.action == "check" or sys.stdin.isatty()
+        refuse_run(dict(os.environ), terminal, os.name)
+        target = Target(program, folder, detect_system(sys.platform, proc_version()))
+        action = {"apply": program.apply, "check": program.check, "remove": program.remove}
+        return action[args.action](target)
     except RefusedError as reason:
         print(f"guardrails: {reason}", file=sys.stderr)
         return 2

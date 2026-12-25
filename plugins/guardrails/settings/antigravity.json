@@ -1,0 +1,10 @@
+{
+  "agentMode": "",
+  "enableTerminalSandbox": true,
+  "toolPermission": "proceed-in-sandbox",
+  "permissions": {
+    "deny": ["write_file({{folder}})"],
+    "ask": [],
+    "allow": ["read_url(*)", "write_file(.)"]
+  }
+}

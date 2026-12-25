@@ -10,6 +10,7 @@ import re
 import shutil
 import sys
 import tempfile
+import tomllib
 import unittest
 from pathlib import Path
 from typing import Any
@@ -100,7 +101,105 @@ class Merge(unittest.TestCase):
             guardrails.detect_system("win32", "")
 
 
-class Script(unittest.TestCase):
+class SharedRules(unittest.TestCase):
+    def shared(self, system: str) -> guardrails.Shared:
+        return guardrails.shared_rules(system, "/home/someone")
+
+    def test_only_the_rules_that_are_no_prefix_are_left_out(self) -> None:
+        for system in SYSTEMS:
+            permissions = rendered(system)["permissions"]
+            for name, taken in (("deny", "forbidden"), ("ask", "ask")):
+                with self.subTest(system=system, rules=name):
+                    words = getattr(self.shared(system), taken)
+                    left = [
+                        rule
+                        for rule in permissions[name]
+                        if rule.startswith("Bash(") and not guardrails.prefixes([rule])
+                    ]
+                    bash = [rule for rule in permissions[name] if rule.startswith("Bash(")]
+                    self.assertEqual(len(words), len(bash) - len(left))
+                    for rule in left:
+                        self.assertRegex(
+                            rule,
+                            r"^Bash\((kubectl .*get secret.*|security find-generic-password .*"
+                            r"|env\)|printenv\)$)",
+                        )
+
+    def test_a_rule_with_an_inner_star_is_left_out(self) -> None:
+        rules = ["Bash(a * b*)", "Bash(env)", "Read(~/x)", "Bash(tofu output*)", "Bash(bw get *)"]
+        self.assertEqual(guardrails.prefixes(rules), [["tofu", "output"], ["bw", "get"]])
+
+    def test_every_pattern_is_a_name_below_the_home_folder(self) -> None:
+        for system in SYSTEMS:
+            shared = self.shared(system)
+            deny_read = rendered(system)["sandbox"]["filesystem"]["denyRead"]
+            for path in deny_read:
+                if "*" in path:
+                    self.assertIn(path.removeprefix("~/**/"), shared.names)
+                else:
+                    self.assertIn(path, shared.closed)
+            self.assertIn("fd00:ec2::254", shared.hosts)
+        self.assertIn("/mnt/c/Users", self.shared("wsl2").closed)
+
+    def test_no_allow_rule_and_no_excluded_command_is_taken_over(self) -> None:
+        for system in SYSTEMS:
+            data = rendered(system)
+            unwanted = [
+                rule[5:-1].removesuffix("*").split() for rule in data["permissions"]["allow"]
+            ]
+            unwanted += [c.removesuffix("*").split() for c in data["sandbox"]["excludedCommands"]]
+            codex: Any = guardrails.render_codex(system, "/home/someone", "/f")
+            antigravity: Any = guardrails.render_antigravity(system, "/home/someone", "/f")
+            allow = antigravity["permissions"]["allow"]
+            self.assertFalse([entry for entry in allow if entry.startswith("command(")])
+            for words in unwanted:
+                with self.subTest(system=system, words=words):
+                    self.assertNotIn(words, codex["rules"]["forbidden"] + codex["rules"]["prompt"])
+                    command = f"command({' '.join(words)})"
+                    permissions = antigravity["permissions"]
+                    self.assertNotIn(command, permissions["deny"] + permissions["ask"])
+
+
+class Toml(unittest.TestCase):
+    def test_tomllib_reads_the_same_data(self) -> None:
+        home = '/home/a "quoted" \\ name \x7f é'
+        for system in SYSTEMS:
+            with self.subTest(system=system):
+                data: Any = guardrails.render_codex(system, home, "/f")
+                self.assertEqual(tomllib.loads(guardrails.toml(data["config"])), data["config"])
+                head, tables = guardrails.toml_parts(data["config"])
+                self.assertEqual(tomllib.loads(head + tables), data["config"])
+                self.assertNotIn("[", head)
+                self.assertTrue(tables.startswith("["))
+
+    def test_quoted_keys(self) -> None:
+        data: guardrails.Json = {"t": {"~/**/.env": "deny", "*": "allow", "/a b": "deny", "e": {}}}
+        text = guardrails.toml(data)
+        for line in ('"~/**/.env" = "deny"', '"*" = "allow"', '"/a b" = "deny"', "[t.e]"):
+            self.assertIn(line, text)
+        self.assertEqual(tomllib.loads(text), data)
+
+    def test_an_unsupported_type_raises(self) -> None:
+        for value in (1.5, None, ["a"]):
+            with self.subTest(value=value), self.assertRaises(guardrails.RefusedError):
+                guardrails.toml({"a": value})
+
+    def test_a_rule_that_is_no_list_of_words_is_refused(self) -> None:
+        cases: tuple[guardrails.Json, ...] = (
+            {"forbidden": ["a b"]},
+            {"forbidden": [[]]},
+            {"allow": [["a"]]},
+        )
+        for rules in cases:
+            with self.subTest(rules=rules), self.assertRaises(guardrails.RefusedError):
+                guardrails.codex_rules(rules)
+
+
+class FolderCase(unittest.TestCase):
+    """A configuration folder and calls of the script, without tests of its own."""
+
+    program = "claude"
+
     def setUp(self) -> None:
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
@@ -125,7 +224,9 @@ class Script(unittest.TestCase):
             contextlib.redirect_stdout(output),
             contextlib.redirect_stderr(output),
         ):
-            code = guardrails.main([action, str(self.folder)])
+            # Claude Code is the default, so its tests give no option.
+            options = [] if self.program == "claude" else ["--program", self.program]
+            code = guardrails.main([*options, action, str(self.folder)])
         return code, output.getvalue()
 
     def read(self) -> dict[str, Any]:
@@ -135,6 +236,8 @@ class Script(unittest.TestCase):
     def put(self, name: str, data: object) -> None:
         (self.folder / name).write_text(json.dumps(data), encoding="utf-8")
 
+
+class Script(FolderCase):
     def test_second_run_changes_nothing(self) -> None:
         code, output = self.run_script("apply")
         self.assertEqual(code, 0)
@@ -277,6 +380,305 @@ class Script(unittest.TestCase):
             self.folder = self.folder.parent / ".claude"
             output = self.run_script("apply", answer="n")[1]
         self.assertIn("every session on this account", output)
+
+    def test_a_single_value_can_be_taken_out(self) -> None:
+        data = {"a": {"*": "allow", "b": "deny", "n": 1}}
+        remove = {"a": {"*": "allow", "b": "allow", "n": True}}
+        self.assertEqual(guardrails.take_out(data, remove), {"a": {"b": "deny", "n": 1}})
+
+    def test_a_state_file_without_a_program_is_one_of_claude(self) -> None:
+        self.put("settings.json", {"model": "x"})
+        self.run_script("apply")
+        state = json.loads((self.folder / "guardrails.state.json").read_text(encoding="utf-8"))
+        del state["program"]
+        self.put("guardrails.state.json", state)
+        self.assertEqual(self.run_script("remove")[0], 0)
+        self.assertEqual(self.read(), {"model": "x"})
+
+    def test_a_state_file_of_another_program_is_refused(self) -> None:
+        self.run_script("apply")
+        for program in ("codex", "antigravity"):
+            for action in ("apply", "check", "remove"):
+                with self.subTest(program=program, action=action):
+                    self.program = program
+                    code, output = self.run_script(action)
+                    self.assertEqual(code, 2)
+                    self.assertIn("--program claude", output)
+
+    def test_check(self) -> None:
+        self.assertEqual(self.run_script("check", terminal=False)[0], 1)
+        self.run_script("apply")
+        before = sorted(path.name for path in self.folder.iterdir())
+        code, output = self.run_script("check", terminal=False)
+        self.assertEqual((code, output), (0, "active\n"))
+        data = self.read()
+        data["sandbox"]["enabled"] = False
+        self.put("settings.json", data)
+        code, output = self.run_script("check")
+        self.assertEqual(code, 1)
+        self.assertIn("sandbox.enabled is not true", output)
+        self.assertEqual(sorted(path.name for path in self.folder.iterdir()), before)
+        os.environ["WINDKRAFT_BRIEF_FILE"] = "/tmp/brief"  # noqa: S108 - only has to be set
+        self.assertEqual(self.run_script("check")[0], 2)
+
+
+class Antigravity(FolderCase):
+    """The cases of Claude Code, on the settings file of Antigravity."""
+
+    program = "antigravity"
+
+    def prepare(self) -> None:
+        self.settings = self.folder / "antigravity-cli" / "settings.json"
+        self.settings.parent.mkdir(exist_ok=True)
+
+    def test_apply_twice_and_remove_restores_the_folder(self) -> None:
+        self.settings = self.folder / "antigravity-cli" / "settings.json"
+        with mock.patch.object(guardrails, "version_of", return_value=(1, 6, 1)):
+            output = self.run_script("apply")[1]
+            self.assertIn(f"--gemini_dir={self.folder} plugin install https://", output)
+            self.assertNotIn("or newer", output)
+            data = self.read()
+            self.assertIn("command(gh auth token)", data["permissions"]["deny"])
+            self.assertIn(f"write_file({self.folder})", data["permissions"]["deny"])
+            self.assertIn("command(tofu apply)", data["permissions"]["ask"])
+            self.assertEqual(data["agentMode"], "")
+            (self.folder / "config" / "plugins" / "guardrails").mkdir(parents=True)
+            output = self.run_script("apply")[1]
+        self.assertIn("nothing to change", output)
+        self.assertNotIn("plugin install", output)
+        shutil.rmtree(self.folder / "config")
+        self.assertEqual(self.run_script("check")[0], 0)
+        self.assertEqual(self.run_script("remove")[0], 0)
+        self.assertEqual(list(self.folder.iterdir()), [])
+
+    def test_other_keys_stay(self) -> None:
+        self.prepare()
+        before = {"modelProvider": "gemini", "permissions": {"deny": ["command(mine)"]}}
+        self.settings.write_text(json.dumps(before), encoding="utf-8")
+        self.run_script("apply")
+        self.assertEqual(self.read()["modelProvider"], "gemini")
+        self.assertEqual(self.read()["permissions"]["deny"][0], "command(mine)")
+        self.run_script("remove")
+        self.assertEqual(self.read(), before)
+
+    def test_local_file(self) -> None:
+        self.prepare()
+        local = {
+            "enableTerminalSandbox": False,
+            "remove": {"permissions": {"allow": ["read_url(*)"]}},
+        }
+        self.put("guardrails.local.json", local)
+        self.run_script("apply")
+        self.assertIs(self.read()["enableTerminalSandbox"], False)
+        self.assertNotIn("read_url(*)", self.read()["permissions"]["allow"])
+        (self.folder / "guardrails.local.json").unlink()
+        self.run_script("apply")
+        self.assertIn("read_url(*)", self.read()["permissions"]["allow"])
+
+    def test_no_writes_nothing(self) -> None:
+        self.assertEqual(self.run_script("apply", answer="n")[0], 1)
+        self.assertEqual(list(self.folder.iterdir()), [])
+
+
+# Answers like `codex app-server` with what the test put into answer.json.
+CODEX_STUB = """
+import json, pathlib, sys
+if sys.argv[1:] == ["--version"]:
+    print("codex-cli 0.179.0")
+    sys.exit()
+for line in sys.stdin:
+    message = json.loads(line)
+    if message.get("id") == 1:
+        print(json.dumps({"id": 1, "result": {}}), flush=True)
+    if message.get("id") == 2:
+        answer = pathlib.Path(__file__).with_name("answer.json").read_text()
+        print(json.dumps({"id": 2, **json.loads(answer)}), flush=True)
+"""
+
+
+class Codex(FolderCase):
+    program = "codex"
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.stubs = self.folder.parent / "stubs"
+        self.home = self.folder.parent / "home"
+        for path in (self.stubs, self.home):
+            path.mkdir()
+        stub = self.stubs / "codex"
+        stub.write_text(f"#!{sys.executable}\n{CODEX_STUB}", encoding="utf-8")
+        stub.chmod(0o755)
+        environment = mock.patch.dict(os.environ, {"HOME": str(self.home), "PATH": str(self.stubs)})
+        environment.start()
+        self.addCleanup(environment.stop)
+        self.config = self.folder / "config.toml"
+        self.rules = self.folder / "rules" / "guardrails.rules"
+
+    def wanted(self) -> dict[str, Any]:
+        data: Any = guardrails.render_codex("linux", str(self.home), str(self.folder))
+        return dict(data["config"])
+
+    def answer(self, config: object = None, error: str = "") -> None:
+        data = {"error": {"message": error}} if error else {"result": {"config": config}}
+        (self.stubs / "answer.json").write_text(json.dumps(data), encoding="utf-8")
+
+    def files(self) -> list[str]:
+        return sorted(str(p.relative_to(self.folder)) for p in self.folder.rglob("*"))
+
+    def test_a_missing_and_an_empty_config_are_written(self) -> None:
+        for before in (None, "", "\n"):
+            with self.subTest(before=before):
+                if before is not None:
+                    self.config.write_text(before, encoding="utf-8")
+                code, output = self.run_script("apply")
+                self.assertEqual(code, 0)
+                self.assertIn('+default_permissions = "guardrails"', output)
+                self.assertIn('+prefix_rule(pattern=["gh", "auth", "token"]', output)
+                self.assertEqual(tomllib.loads(self.config.read_text()), self.wanted())
+                self.assertIn(f"CODEX_HOME={self.folder} codex plugin add guardrails@", output)
+                self.run_script("remove")
+
+    def test_apply_twice_and_remove_restores_the_folder(self) -> None:
+        self.run_script("apply")
+        before = self.config.read_bytes()
+        self.assertIn("nothing to change", self.run_script("apply")[1])
+        self.assertEqual(self.config.read_bytes(), before)
+        self.assertEqual(self.run_script("remove")[0], 0)
+        self.assertEqual(self.files(), [])
+
+    def test_the_local_file_updates_a_config_equal_to_the_state(self) -> None:
+        self.run_script("apply")
+        local = {
+            "config": {"features": {"network_proxy": False}},
+            "rules": {"forbidden": [["gh", "label"]]},
+            "remove": {
+                "config": {"permissions": {"guardrails": {"network": {"domains": {"*": "allow"}}}}},
+                "rules": {"prompt": [["brew"]]},
+            },
+        }
+        self.put("guardrails.local.json", local)
+        self.assertEqual(self.run_script("apply")[0], 0)
+        data = tomllib.loads(self.config.read_text())
+        self.assertIs(data["features"]["network_proxy"], False)
+        self.assertNotIn("*", data["permissions"]["guardrails"]["network"]["domains"])
+        self.assertIn('["gh", "label"], decision="forbidden"', self.rules.read_text())
+        self.assertNotIn('["brew"]', self.rules.read_text())
+
+    def test_a_local_file_of_another_shape_is_refused(self) -> None:
+        self.put("guardrails.local.json", {"sandbox_mode": "x"})
+        code, output = self.run_script("apply")
+        self.assertEqual(code, 2)
+        self.assertIn("not sandbox_mode", output)
+
+    def test_other_settings_stay_and_the_block_is_printed(self) -> None:
+        before = b'model = "x"\n[plugins."guardrails@ostendorf-cloud-skills"]\nenabled = true\n'
+        self.config.write_bytes(before)
+        self.answer({"model": "x"})
+        code, output = self.run_script("apply")
+        self.assertEqual(code, 0)
+        self.assertEqual(self.config.read_bytes(), before)
+        self.assertIn("prefix_rule(", self.rules.read_text())
+        head, tables = guardrails.toml_parts(self.wanted())
+        self.assertIn(f"above the first table:\n\n{head}\n", output)
+        self.assertIn(f"tables at the end:\n\n{tables}\n", output)
+        self.assertIn("by hand", output)
+        self.assertIn("--program codex check", output)
+        self.assertNotIn("plugin add", output)
+        code, output = self.run_script("remove")
+        self.assertEqual(code, 0)
+        self.assertEqual(self.config.read_bytes(), before)
+        self.assertIn("take them out by hand", output)
+        self.assertEqual(self.files(), ["config.toml"])
+
+    def test_a_pasted_block_is_reported_as_active(self) -> None:
+        self.config.write_text('model = "x"\n', encoding="utf-8")
+        self.answer({"model": "x", **self.wanted()})
+        output = self.run_script("apply")[1]
+        self.assertIn("The settings are active.", output)
+        self.assertNotIn("above the first table", output)
+
+    def test_a_config_changed_after_apply_stays(self) -> None:
+        self.run_script("apply")
+        with self.config.open("a", encoding="utf-8") as file:
+            file.write("[tui]\n")
+        before = self.config.read_bytes()
+        self.answer(self.wanted())
+        self.run_script("apply")
+        self.run_script("remove")
+        self.assertEqual(self.config.read_bytes(), before)
+        self.assertFalse(self.rules.exists())
+
+    def test_another_answer_than_yes_writes_nothing(self) -> None:
+        self.assertEqual(self.run_script("apply", answer="")[0], 1)
+        self.assertEqual(self.files(), [])
+        self.config.write_text('model = "x"\n', encoding="utf-8")
+        self.assertEqual(self.run_script("apply", answer="no")[0], 1)
+        self.assertEqual(self.files(), ["config.toml"])
+        self.config.unlink()
+        self.run_script("apply")
+        before = self.files()
+        self.assertEqual(self.run_script("remove", answer="n")[0], 1)
+        self.assertEqual(self.files(), before)
+
+    def test_a_folder_with_quotes(self) -> None:
+        self.folder = self.folder.parent / 'it\'s "here"'
+        self.folder.mkdir()
+        self.config = self.folder / "config.toml"
+        output = self.run_script("apply")[1]
+        self.assertIn("CODEX_HOME='", output)
+        self.answer(self.wanted())
+        self.assertEqual(self.run_script("check")[0], 0)
+
+    def test_check(self) -> None:
+        self.run_script("apply")
+        self.answer(self.wanted())
+        self.assertEqual(self.run_script("check", terminal=False), (0, "active\n"))
+
+        config = self.wanted()
+        del config["permissions"]["guardrails"]["filesystem"]["~/.ssh"]
+        self.answer(config)
+        code, output = self.run_script("check")
+        self.assertEqual(code, 1)
+        self.assertIn('permissions.guardrails.filesystem.~/.ssh is not "deny"', output)
+
+        self.answer({**self.wanted(), "sandbox_mode": "workspace-write"})
+        code, output = self.run_script("check")
+        self.assertEqual(code, 1)
+        self.assertIn("sandbox_mode is set", output)
+
+        self.answer(self.wanted())
+        self.rules.write_text("", encoding="utf-8")
+        code, output = self.run_script("check")
+        self.assertEqual(code, 1)
+        self.assertIn("does not hold the rules", output)
+
+        self.answer(error="config.toml:3:2: duplicate key")
+        code, output = self.run_script("check")
+        self.assertEqual(code, 1)
+        self.assertIn("duplicate key", output)
+
+    def test_check_without_codex(self) -> None:
+        (self.stubs / "codex").unlink()
+        code, output = self.run_script("check")
+        self.assertEqual(code, 1)
+        self.assertIn("cannot be checked", output)
+
+    def test_check_with_a_codex_that_ends_or_hangs(self) -> None:
+        for body, message in (("echo broken >&2", "ended: broken"), ("sleep 60", "did not answer")):
+            with self.subTest(body=body):
+                (self.stubs / "codex").write_text(f"#!/bin/sh\nPATH=/usr/bin:/bin\n{body}\n")
+                with mock.patch.object(guardrails, "CODEX_TIMEOUT", 1):
+                    code, output = self.run_script("check")
+                self.assertEqual(code, 1)
+                self.assertIn(message, output)
+
+    def test_an_old_codex_is_named(self) -> None:
+        with mock.patch.object(guardrails, "version_of", return_value=(0, 100, 0)):
+            self.assertIn("Codex 0.179.0 or newer", self.run_script("apply")[1])
+
+    def test_the_account_folder_is_named(self) -> None:
+        self.folder = self.home / ".codex"
+        self.assertIn("This is ~/.codex", self.run_script("apply", answer="n")[1])
 
 
 if __name__ == "__main__":

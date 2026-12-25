@@ -1,0 +1,19 @@
+{
+  "config": {
+    "default_permissions": "guardrails",
+    "approval_policy": "on-request",
+    "approvals_reviewer": "user",
+    "features": { "network_proxy": true },
+    "shell_environment_policy": {
+      "set": { "pnpm_config_store_dir": "{{home}}/.cache/pnpm/store" }
+    },
+    "permissions": {
+      "guardrails": {
+        "extends": ":workspace",
+        "filesystem": { "glob_scan_max_depth": 32 },
+        "network": { "enabled": true, "domains": { "*": "allow" } }
+      }
+    }
+  },
+  "rules": { "forbidden": [], "prompt": [] }
+}

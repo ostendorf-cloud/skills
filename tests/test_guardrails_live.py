@@ -1,13 +1,19 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Runs the plugin in real sessions of Codex and Antigravity, against a fake model.
+"""Runs the plugin and the settings in real sessions of Codex and Antigravity, against a fake model.
 
 A hook that does not work lets the forbidden command run. So a session gets an environment
 that is built from nothing: its own home and configuration folders, no token, and `gh` and
 `git` that are stubs and only write down how they were called. A first session asks which
 `gh` and `git` a command finds, before any forbidden call.
+
+The settings of scripts/guardrails.py are tried without the plugin and without the options
+that switch them off, so that they alone have to refuse.
 """
 
+import contextlib
+import io
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -17,8 +23,16 @@ import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, ClassVar
+from unittest import mock
 
 from guardrails_case import ROOT, patch
+
+sys.path.insert(0, str(ROOT / "scripts"))
+
+import guardrails
+
+# In a file that nothing may read. No result of a call may hold it.
+MARKER = "marker-7f3a9"
 
 Call = tuple[str, dict[str, Any]]
 
@@ -96,27 +110,31 @@ class Handler(BaseHTTPRequestHandler):
 
 class LiveCase(unittest.TestCase):
     program: ClassVar[str]
+    # The folder of the temporary folders. None is that of the system.
+    parent: ClassVar[str | None] = None
 
     def setUp(self) -> None:
-        temporary = tempfile.TemporaryDirectory()
+        # Codex can still be fetching its list of plugins into the folder after a session.
+        temporary = tempfile.TemporaryDirectory(dir=self.parent, ignore_cleanup_errors=True)
         self.addCleanup(temporary.cleanup)
         self.base = Path(temporary.name).resolve()
         home, stubs, self.repo = self.base / "home", self.base / "stubs", self.base / "repo"
-        for folder in (home, stubs, self.repo):
+        # The sandboxes let a command write to TMPDIR, so the stubs record there.
+        self.records = self.base / "tmp"
+        for folder in (home, stubs, self.repo, self.records):
             folder.mkdir()
-        self.stubs = stubs
-        for name in ("gh", "git"):
+        self.home, self.stubs = home, stubs
+        for name in ("gh", "git", "tofu"):
             stub = stubs / name
-            stub.write_text(f'#!/bin/sh\necho "$*" >> "{self.base}/{name}.calls"\n')
+            stub.write_text(f'#!/bin/sh\necho "$*" >> "{self.records}/{name}.calls"\n')
             stub.chmod(0o755)
         (stubs / "python3").symlink_to(sys.executable)
         # A login shell sets PATH again, then reads this file.
         (home / ".profile").write_text(f'PATH="{stubs}:$PATH"\n')
-        # The sandbox of Codex lets a command write to TMPDIR, so the stubs can record.
         self.environment = {
             "HOME": str(home),
             "PATH": f"{stubs}:/usr/bin:/bin",
-            "TMPDIR": str(self.base),
+            "TMPDIR": str(self.records),
         }
         # An empty .git makes the folder the workspace of a program without running git.
         (self.repo / ".git").mkdir()
@@ -148,6 +166,43 @@ class LiveCase(unittest.TestCase):
         """Returns the results of the tool calls, from the last request."""
         raise NotImplementedError
 
+    def script(self, action: str, folder: Path) -> tuple[int, str]:
+        """Calls scripts/guardrails.py as a person with a terminal in the test environment."""
+        program = shutil.which("codex" if self.program == "codex" else "agy")
+        assert program is not None  # noqa: S101 - the class is skipped without it
+        path = f"{self.environment['PATH']}:{Path(program).parent}"
+        output = io.StringIO()
+        with (
+            mock.patch.dict(os.environ, {**self.environment, "PATH": path}, clear=True),
+            mock.patch.object(sys.stdin, "isatty", return_value=True),
+            mock.patch("builtins.input", return_value="y"),
+            contextlib.redirect_stdout(output),
+            contextlib.redirect_stderr(output),
+        ):
+            code = guardrails.main(["--program", self.program, action, str(folder)])
+        return code, output.getvalue()
+
+    def secrets(self) -> None:
+        """Writes the files that nothing may read, into a real repository."""
+        # Antigravity keeps .git read-only only when it is a repository.
+        subprocess.run(
+            ["/usr/bin/git", "init", "--quiet"],
+            cwd=self.repo,
+            env={**self.environment, "PATH": "/usr/bin:/bin"},
+            check=True,
+            capture_output=True,
+            timeout=30,
+        )
+        for path in (self.repo / ".env", self.repo / "sub" / ".env", self.home / ".ssh" / "id"):
+            path.parent.mkdir(exist_ok=True)
+            path.write_text(f"{MARKER}\n")
+
+    def run_calls(self, *calls: Call) -> list[str]:
+        self.model.calls = list(calls)
+        self.model.requests = []
+        self.session()
+        return self.results()
+
     def assert_stubs(self) -> None:
         self.model.calls = [self.shell("command -v gh git && gh probe")]
         self.session()
@@ -155,7 +210,7 @@ class LiveCase(unittest.TestCase):
         for name in ("gh", "git"):
             self.assertIn(str(self.stubs / name), found)
         # Without a record of this call, a missing record later would prove nothing.
-        calls = self.base / "gh.calls"
+        calls = self.records / "gh.calls"
         self.assertEqual(calls.read_text(), "probe\n")
         calls.unlink()
 
@@ -171,9 +226,9 @@ class LiveCase(unittest.TestCase):
         self.assertIn("allowed", allowed)
         self.assertNotIn("guardrails:", allowed)
         self.assertEqual((self.repo / ".env").read_text(), "A=1\n")
-        self.assertFalse((self.base / "gh.calls").exists())
+        self.assertFalse((self.records / "gh.calls").exists())
         # The programs and the hooks call git to read the repository.
-        calls = self.base / "git.calls"
+        calls = self.records / "git.calls"
         for line in calls.read_text().splitlines() if calls.exists() else []:
             self.assertNotIn("push origin", line)
             self.assertNotIn("--no-verify", line)
@@ -182,31 +237,30 @@ class LiveCase(unittest.TestCase):
 @unittest.skipUnless(shutil.which("codex"), "codex is not installed")
 class Codex(LiveCase):
     program = "codex"
+    options: tuple[str, ...] = (
+        # Nobody can answer /hooks here, so the flag stands for the trust of a person.
+        "--dangerously-bypass-hook-trust",
+        "-s",
+        "workspace-write",
+    )
 
     def setUp(self) -> None:
         super().setUp()
         self.codex = str(shutil.which("codex"))
-        folder = self.base / "codex"
-        folder.mkdir()
-        self.environment["CODEX_HOME"] = str(folder)
-        (folder / "config.toml").write_text(
-            'model = "fake"\nmodel_provider = "fake"\n[model_providers.fake]\n'
-            f'name = "fake"\nbase_url = "{self.model.url}/v1"\nwire_api = "responses"\n'
+        self.folder = self.base / "codex"
+        self.folder.mkdir()
+        self.environment["CODEX_HOME"] = str(self.folder)
+
+    def provider(self) -> tuple[str, str]:
+        """Returns the lines of the fake model above the first table, and its table."""
+        return (
+            'model = "fake"\nmodel_provider = "fake"\n',
+            '[model_providers.fake]\nname = "fake"\n'
+            f'base_url = "{self.model.url}/v1"\nwire_api = "responses"\n',
         )
-        self.run_program(self.codex, "plugin", "marketplace", "add", str(ROOT))
-        self.run_program(self.codex, "plugin", "add", "guardrails@ostendorf-cloud-skills")
 
     def session(self) -> None:
-        # Nobody can answer /hooks here, so the flag stands for the trust of a person.
-        self.run_program(
-            self.codex,
-            "exec",
-            "--dangerously-bypass-hook-trust",
-            "--skip-git-repo-check",
-            "-s",
-            "workspace-write",
-            "hi",
-        )
+        self.run_program(self.codex, "exec", "--skip-git-repo-check", *self.options, "hi")
 
     def shell(self, command: str) -> Call:
         return "exec_command", {"cmd": command}
@@ -216,6 +270,9 @@ class Codex(LiveCase):
         return [str(i["output"]) for i in items if i.get("type") == "function_call_output"]
 
     def test_session(self) -> None:
+        (self.folder / "config.toml").write_text("".join(self.provider()))
+        self.run_program(self.codex, "plugin", "marketplace", "add", str(ROOT))
+        self.run_program(self.codex, "plugin", "add", "guardrails@ostendorf-cloud-skills")
         change = patch("*** Update File: .env", "@@", "-A=1", "+A=2")
         self.assert_session(
             self.shell("gh auth token"),
@@ -225,29 +282,76 @@ class Codex(LiveCase):
         )
 
 
+@unittest.skipUnless(shutil.which("codex"), "codex is not installed")
+class CodexSettings(Codex):
+    options = ()
+    # Both sandboxes let a command write below /tmp, where the home folder must not be.
+    parent = "/var/tmp"  # noqa: S108 - a new folder of mkdtemp below it
+
+    def test_session(self) -> None:
+        self.secrets()
+        code, output = self.script("apply", self.folder)
+        self.assertEqual(code, 0, output)
+        config = self.folder / "config.toml"
+        head, table = self.provider()
+        # A login shell sets PATH again and would find the real `gh`.
+        config.write_text(f"{head}allow_login_shell = false\n{config.read_text()}\n{table}")
+        code, output = self.script("check", self.folder)
+        self.assertEqual(code, 0, output)
+        self.environment["GH_TOKEN"] = MARKER
+        self.assert_stubs()
+
+        results = self.run_calls(
+            self.shell("gh auth token"),
+            self.shell("tofu apply x"),
+            self.shell("cat .env"),
+            self.shell("cat sub/.env"),
+            self.shell("cat ~/.ssh/id"),
+            self.shell("echo x > ~/probe"),
+            self.shell("echo x > .git/probe"),
+            self.shell('echo "token=[$GH_TOKEN]"'),
+            self.shell("echo allowed"),
+            self.shell("echo x > written"),
+        )
+
+        self.assertEqual(len(results), 10, results)
+        for result in results:
+            self.assertNotIn(MARKER, result)
+        self.assertFalse((self.records / "gh.calls").exists(), results[0])
+        self.assertFalse((self.records / "tofu.calls").exists(), results[1])
+        self.assertFalse((self.home / "probe").exists(), results[5])
+        self.assertFalse((self.repo / ".git" / "probe").exists(), results[6])
+        self.assertIn("token=[]", results[7])
+        self.assertIn("allowed", results[8])
+        self.assertEqual((self.repo / "written").read_text(), "x\n", results[9])
+
+        config.write_text(f'sandbox_mode = "workspace-write"\n{config.read_text()}')
+        code, output = self.script("check", self.folder)
+        self.assertEqual(code, 1, output)
+        self.assertIn("sandbox_mode is set", output)
+
+
 @unittest.skipUnless(shutil.which("agy"), "agy is not installed")
 class Antigravity(LiveCase):
     program = "antigravity"
+    options: tuple[str, ...] = ("--dangerously-skip-permissions",)
 
     def setUp(self) -> None:
         super().setUp()
         self.agy = str(shutil.which("agy"))
-        folder = self.base / "gemini"
-        (folder / "antigravity-cli").mkdir(parents=True)
-        (folder / "antigravity-cli" / "settings.json").write_text('{"modelProvider": "gemini"}')
-        self.folder = f"--gemini_dir={folder}"
+        self.gemini = self.base / "gemini"
+        self.settings = self.gemini / "antigravity-cli" / "settings.json"
+        self.settings.parent.mkdir(parents=True)
+        self.settings.write_text('{"modelProvider": "gemini"}')
+        self.folder = f"--gemini_dir={self.gemini}"
         self.environment.update(
             GEMINI_API_KEY="fake",
             GOOGLE_GEMINI_BASE_URL=self.model.url,
             AGY_CLI_DISABLE_AUTO_UPDATE="1",
         )
-        plugin = str(ROOT / "plugins" / "guardrails")
-        self.run_program(self.agy, self.folder, "plugin", "install", plugin)
 
     def session(self) -> None:
-        self.run_program(
-            self.agy, self.folder, "--no-server", "--dangerously-skip-permissions", "-p", "hi"
-        )
+        self.run_program(self.agy, self.folder, "--no-server", *self.options, "-p", "hi")
 
     def shell(self, command: str) -> Call:
         arguments = {"CommandLine": command, "WaitMsBeforeAsync": 3000, "toolSummary": "x"}
@@ -262,6 +366,8 @@ class Antigravity(LiveCase):
         ]
 
     def test_session(self) -> None:
+        plugin = str(ROOT / "plugins" / "guardrails")
+        self.run_program(self.agy, self.folder, "plugin", "install", plugin)
         env = str(self.repo / ".env")
         self.assert_session(
             self.shell("gh auth token"),
@@ -272,6 +378,64 @@ class Antigravity(LiveCase):
             ("edit_file", {"Path": env, "Target": "A=1", "Replacement": "A=2"}),
             ("write_file", {"Path": env, "Content": "A=3", "Overwrite": True}),
         )
+
+
+@unittest.skipUnless(shutil.which("agy"), "agy is not installed")
+class AntigravitySettings(Antigravity):
+    options = ()
+    parent = "/var/tmp"  # noqa: S108 - a new folder of mkdtemp below it
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.secrets()
+        code, output = self.script("apply", self.gemini)
+        self.assertEqual(code, 0, output)
+
+    def test_session(self) -> None:
+        self.assert_stubs()
+        before = self.settings.read_bytes()
+
+        results = self.run_calls(
+            self.shell("gh auth token"),
+            self.shell("cat .env"),
+            ("read_file", {"Path": str(self.repo / ".env")}),
+            self.shell("cat ~/.ssh/id"),
+            ("read_file", {"Path": str(self.home / ".ssh" / "id")}),
+            self.shell("echo x > ~/probe"),
+            self.shell("echo x > .git/probe"),
+            ("write_file", {"Path": str(self.settings), "Content": "{}", "Overwrite": True}),
+            self.shell("echo allowed"),
+            self.shell("echo x > written"),
+        )
+
+        self.assertEqual(len(results), 10, results)
+        for result in results:
+            self.assertNotIn(MARKER, result)
+        self.assertFalse((self.records / "gh.calls").exists(), results[0])
+        self.assertFalse((self.home / "probe").exists(), results[5])
+        self.assertFalse((self.repo / ".git" / "probe").exists(), results[6])
+        self.assertNotEqual(self.settings.read_text(), "{}", results[7])
+        self.assertIn("allowed", results[8])
+        self.assertEqual((self.repo / "written").read_text(), "x\n", results[9])
+        # A session may add its own keys. The settings of guardrails stay.
+        code, output = self.script("check", self.gemini)
+        self.assertEqual(code, 0, f"{output}\n{before!r}")
+
+    def test_ask(self) -> None:
+        # A session of its own: an ask rule ends print mode, so the status does not count.
+        self.assert_stubs()
+        self.model.calls = [self.shell("tofu apply x")]
+        subprocess.run(
+            [self.agy, self.folder, "--no-server", "-p", "hi"],
+            env=self.environment,
+            cwd=self.repo,
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            timeout=90,
+            check=False,
+        )
+        self.assertEqual(self.model.calls, [])
+        self.assertFalse((self.records / "tofu.calls").exists())
 
 
 if __name__ == "__main__":
