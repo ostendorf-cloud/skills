@@ -34,7 +34,6 @@ license: Apache-2.0
 
 - Text that says how a vulnerability can be used, in an issue, a pull request, a commit or a comment, before the fix is merged.
 - A query, a path or a language excluded to get a green result.
-- `continue-on-error` on a scanning job.
 - A security setting changed in the web interface that a resource can hold.
 
 ## Check

@@ -7,7 +7,6 @@
 
 - `const Prefix = "<NAME>_"`.
 - `Load(getenv)` returns a validated `Config`. The process exits on error.
-- A secret can also be read from `<NAME>_FILE`.
 - A `Secret` type whose `String`, `GoString`, `LogValue` and `MarshalText` return `[redacted]`.
 
 ## `internal/httpserver`

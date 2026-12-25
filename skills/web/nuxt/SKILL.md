@@ -43,7 +43,6 @@ license: Apache-2.0
 - `any`, `@ts-ignore`. `@ts-expect-error` without a reason.
 - Options API.
 - `fetch` or the API client called inside a component.
-- A hand-written type for an API object.
 - Snapshot tests. CSS class selectors in tests.
 - A second library for a job one already does. Read `package.json` first.
 

@@ -34,7 +34,6 @@ license: Apache-2.0
 ## Header
 
 - Controls follow skills `i18n` and `theming`.
-- The language control shows the flag of the current language.
 
 ## Footer
 
