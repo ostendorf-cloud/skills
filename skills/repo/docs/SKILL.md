@@ -33,8 +33,8 @@ license: Apache-2.0
 
 ## Languages
 
-- Every page exists in English and in German. English is the source.
-- German is natural, addresses the reader as "du" and keeps product and code terms.
+- Every page exists in English and in German. English is the source of the facts, not of the sentences.
+- German: read `references/german.md` of skill `writing` first.
 
 ## When
 

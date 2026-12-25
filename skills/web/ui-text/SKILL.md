@@ -27,6 +27,7 @@ license: Apache-2.0
 ## Language
 
 - Text follows skill `writing`, in every language.
+- German is written from the behavior, not from the English text: read `references/german.md` of skill `writing` first.
 - No praise for the reader or the product.
 
 ## Never

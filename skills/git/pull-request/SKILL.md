@@ -10,17 +10,18 @@ license: Apache-2.0
 
 - Branch `<type>/<short-name>` from the current default branch.
 - One feature per pull request.
-- A feature changes every component that `AGENTS.md` names, such as API, documentation, tests. The description says why one is left out.
-- A bug fix brings a test that fails without the fix.
+- A feature changes every component `AGENTS.md` names, such as API, documentation, tests. The description says why one is left out.
+- A bug fix brings a test that fails without it.
 - The title follows the skill `commit`: no `#<number>`.
-- Description: what, why, how it was tested. A link to a task is its full URL. A changed public interface: `compatibility`.
+- Description: what, why, how it was tested. A task link is its full URL. A changed public interface: `compatibility`.
 - Run `task check` before every push.
-- Update a branch by rebasing it onto the base and pushing with `git push --force-with-lease`. Use `gh pr update-branch` only with `--rebase`.
+- Update a branch: rebase onto the base, then `git push --force-with-lease`. Use `gh pr update-branch` only with `--rebase`.
 
 ## Review
 
 - A fresh session without the build context reads the diff and reports findings.
-- Fix every finding. Then the fresh session looks again.
+- German in the diff: first read `references/german.md` of skill `writing`.
+- Fix every finding. Then that session looks again.
 
 ## Merge
 
@@ -34,7 +35,7 @@ license: Apache-2.0
 - Push to the default branch.
 - Merge the base into a branch.
 - Force push with plain `--force`, or force push the default branch.
-- Merge your own pull request without the fresh review.
+- Merge your pull request without the fresh review.
 - Merge with a red, pending or otherwise skipped required check.
 - A pull request that mixes a feature with unrelated clean-up.
 - An AI attribution line in title, description or merge commit.

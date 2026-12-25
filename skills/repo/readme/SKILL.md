@@ -32,11 +32,11 @@ license: Apache-2.0
 
 ## Body
 
-- The README speaks to the user of the product. Text follows skill `writing`.
+- The README speaks to the product's user. Text follows skill `writing`. German: read its `references/german.md` first.
 - What it is and why to use it, also against known alternatives, and where they win.
 - What the user needs.
 - A quick start of at most ten lines to a first result with the released artifact.
-- A link to the documentation. Details, tables, guides and reference live there.
+- A documentation link. Details, tables, guides and reference live there.
 - Building and checks: CONTRIBUTING. What the product leaves out: `CONCEPT.md`.
 - No status section once a release exists.
 
@@ -49,4 +49,4 @@ license: Apache-2.0
 
 ## Check
 
-- The README renders on github.com in light and dark.
+- It renders on github.com in light and dark.
