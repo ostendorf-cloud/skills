@@ -41,11 +41,10 @@ metadata:
 
 ## Never
 
-- The patterns of `references/patterns.md`. Read it before writing more than a paragraph.
+- The patterns of `references/patterns.md`. Read it before writing more than a paragraph. `references/checked-patterns.md` (German: `references/checked-patterns-german.md`): only for a finding of `task check:wording`.
 - A number, quote or source nobody can look up.
 - Prose checklists (`references/checks-for-the-reader.md`).
 
 ## Check
 
 - `task check:wording` passes. `wording-ok: <reason>` exempts the line of a quotation.
-- Delete the last sentence of a paragraph when nothing is lost.

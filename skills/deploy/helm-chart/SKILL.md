@@ -18,7 +18,7 @@ license: Apache-2.0
 - Every value has a `# -- ` comment for `helm-docs`.
 - Ship `values.schema.json`, `NOTES.txt` and a `helm-docs` `README.md`.
 - A secret is an existing Secret's name.
-- Standard values and the label helper: `references/standard-values.md`.
+- Standard values: `references/standard-values.md`. Label helper: `references/label-helper.md`.
 
 ## Templates
 

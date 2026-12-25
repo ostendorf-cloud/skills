@@ -50,6 +50,8 @@ from pathlib import Path
 # Paths that are not checked: a file, a directory prefix or a glob. One reason each.
 EXEMPT_PATHS: tuple[str, ...] = (
     "skills/repo/writing/references/patterns.md",  # lists the patterns with examples
+    "skills/repo/writing/references/checked-patterns.md",  # lists the forms the check finds
+    "skills/repo/writing/references/checked-patterns-german.md",  # lists the German forms
 )
 
 # Top-level keys of a German locale file whose texts keep the formal "Sie", because the owner
