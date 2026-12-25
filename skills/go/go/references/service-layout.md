@@ -1,6 +1,6 @@
 # Service layout
 
-- `cmd/<program>/main.go` wires a `cobra` root with the subcommands `serve`, `migrate` and `version`.
+- `cmd/<program>/main.go` wires a `cobra` root with the subcommands `serve`, `migrate`, `healthcheck` and `version`.
 - `signal.NotifyContext` catches `SIGTERM` and `SIGINT`. Call its `stop` right after the first signal, so that a second one ends the process.
 
 ## `internal/config`
