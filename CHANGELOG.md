@@ -1,5 +1,42 @@
 # Changelog
 
+## [v0.4.0](https://github.com/ostendorf-cloud/skills/compare/v0.3.0...v0.4.0) (2026-12-25)
+
+### Features
+
+- **guardrails:** add GitHub Copilot CLI as an untried program ([#169](https://github.com/ostendorf-cloud/skills/pull/169))
+- **guardrails:** write sandbox and permissions for Codex and Antigravity ([#166](https://github.com/ostendorf-cloud/skills/pull/166))
+- **skills:** add rules for findings that reviews made several times ([#164](https://github.com/ostendorf-cloud/skills/pull/164))
+- **skills:** write German text from the facts, not from English ([#160](https://github.com/ostendorf-cloud/skills/pull/160))
+- **skills:** add page frame rules to web-app ([#159](https://github.com/ostendorf-cloud/skills/pull/159))
+- **checks:** limit every reference of a skill to 800 words ([#158](https://github.com/ostendorf-cloud/skills/pull/158))
+- **skills:** add the product-name skill ([#156](https://github.com/ostendorf-cloud/skills/pull/156))
+- **skills:** review proposed records and rules held in docs ([#157](https://github.com/ostendorf-cloud/skills/pull/157))
+- **skills:** cover landing pages without a user interface ([#154](https://github.com/ostendorf-cloud/skills/pull/154))
+- **skills:** allow the formal German address in chosen locale keys ([#150](https://github.com/ostendorf-cloud/skills/pull/150))
+- **skills:** say which runtime version a repository pins ([#149](https://github.com/ostendorf-cloud/skills/pull/149))
+- **skills:** test engine-based checks without an engine ([#151](https://github.com/ostendorf-cloud/skills/pull/151))
+- **skills:** say how to test Go where no C compiler exists ([#148](https://github.com/ostendorf-cloud/skills/pull/148))
+- **skills:** add the binary-releases skill ([#145](https://github.com/ostendorf-cloud/skills/pull/145))
+- **skills:** forbid task numbers in subjects and titles ([#146](https://github.com/ostendorf-cloud/skills/pull/146))
+- **skills:** check for importers before writing an import block ([#143](https://github.com/ostendorf-cloud/skills/pull/143))
+- **skills:** add the default locale and root page rules of duxt ([#144](https://github.com/ostendorf-cloud/skills/pull/144))
+- **skills:** add layout and release rules for a Go library ([#142](https://github.com/ostendorf-cloud/skills/pull/142))
+- **skills:** add rules for prerendered Nuxt sites ([#141](https://github.com/ostendorf-cloud/skills/pull/141))
+- **skills:** add the static build rules of the duxt docs app ([#140](https://github.com/ostendorf-cloud/skills/pull/140))
+- **skills:** name migrations by timestamp, apply out of order ([#137](https://github.com/ostendorf-cloud/skills/pull/137))
+
+### Bug Fixes
+
+- stop when a lookup of the release or signature check is unclear ([#168](https://github.com/ostendorf-cloud/skills/pull/168))
+- correct what the paths of a skill do in Claude Code ([#167](https://github.com/ostendorf-cloud/skills/pull/167))
+- **skills:** correct contradicting and outdated rules ([#163](https://github.com/ostendorf-cloud/skills/pull/163))
+- **guardrails:** run the hooks in Codex and Antigravity ([#162](https://github.com/ostendorf-cloud/skills/pull/162))
+- **docs:** end page addresses of the documentation in a slash ([#161](https://github.com/ostendorf-cloud/skills/pull/161))
+- **landing:** end page addresses in a slash ([#155](https://github.com/ostendorf-cloud/skills/pull/155))
+- **scripts:** find British forms behind a prefix ([#152](https://github.com/ostendorf-cloud/skills/pull/152))
+- **checks:** stop port races when checks start local servers ([#139](https://github.com/ostendorf-cloud/skills/pull/139))
+
 ## [v0.3.0](https://github.com/ostendorf-cloud/skills/compare/v0.2.0...v0.3.0) (2026-12-23)
 
 ### Features
