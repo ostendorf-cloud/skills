@@ -76,11 +76,13 @@ def read_call(text: str, program: str = "claude") -> Call:
     if not isinstance(call, dict) or not isinstance(call.get(key), dict):
         raise ValueError("the input is not a tool call")
     fields = call[key]
-    cwd = str(data.get("cwd") or ".")
     if program == "claude":
+        cwd = str(data.get("cwd") or ".")
         path = str(fields.get("file_path") or fields.get("notebook_path") or "")
         command = str(fields.get("command") or "")
         return Call(str(data["tool_name"]), cwd, command, [path] if path else [])
+    # Antigravity runs a hook in the plugin folder, so no other folder can stand in.
+    cwd = needed(data, "cwd")
     if program == "codex":
         tool = str(data["tool_name"])
         if tool == "Bash":

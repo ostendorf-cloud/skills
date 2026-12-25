@@ -189,6 +189,14 @@ class ReadCall(unittest.TestCase):
             ("antigravity", antigravity_payload("run_command", ".")),
             ("antigravity", antigravity_payload("write_file", ".", File="a")),
             ("antigravity", antigravity_payload("manage_task", ".", Input="a")),
+            # Without `cwd` the guard would judge the folder it runs in.
+            ("codex", codex_payload("Bash", "", "git push")),
+            ("codex", json.dumps({"tool_name": "Bash", "tool_input": {"command": "git push"}})),
+            ("antigravity", antigravity_payload("run_command", "", CommandLine="git push")),
+            (
+                "antigravity",
+                json.dumps({"toolCall": {"name": "run_command", "args": {"CommandLine": "ls"}}}),
+            ),
             ("copilot", codex_payload("Bash", ".", "ls")),
         ]
         for program, text in cases:
