@@ -10,10 +10,12 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import sys
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from urllib.parse import unquote_to_bytes
 
 
 @dataclass
@@ -64,6 +66,20 @@ def patch_paths(patch: str) -> list[str]:
     return paths
 
 
+def opened_path(path: str) -> str:
+    """Returns the file that a file tool of Antigravity opens for its `Path`.
+
+    The tool takes a path, which it reads as written, or a `file://` address, which it
+    decodes once.
+    """
+    if not re.match(r"[A-Za-z][A-Za-z0-9+.-]*://", path):
+        return path
+    address = re.fullmatch(r"file://(?i:localhost)?(/.*)", path, re.DOTALL)
+    if address is None:
+        raise ValueError("the path is an address that the guard cannot read")
+    return os.fsdecode(unquote_to_bytes(address[1]))
+
+
 def read_call(text: str, program: str = "claude") -> Call:
     """Returns the call of a program with the names that the guards know."""
     if program not in PROGRAMS:
@@ -94,7 +110,7 @@ def read_call(text: str, program: str = "claude") -> Call:
         if tool == "run_command":
             return Call("Bash", cwd, needed(fields, "CommandLine"), [])
         if tool in ANTIGRAVITY_FILES:
-            return Call(ANTIGRAVITY_FILES[tool], cwd, "", [needed(fields, "Path")])
+            return Call(ANTIGRAVITY_FILES[tool], cwd, "", [opened_path(needed(fields, "Path"))])
     raise ValueError(f"unknown tool {tool}")
 
 

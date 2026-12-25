@@ -268,6 +268,7 @@ class Antigravity(LiveCase):
             self.shell("git push origin main"),
             self.shell("git commit --no-verify -m x"),
             ("read_file", {"Path": env}),
+            ("read_file", {"Path": f"file://{self.repo}/%2Eenv"}),
             ("edit_file", {"Path": env, "Target": "A=1", "Replacement": "A=2"}),
             ("write_file", {"Path": env, "Content": "A=3", "Overwrite": True}),
         )

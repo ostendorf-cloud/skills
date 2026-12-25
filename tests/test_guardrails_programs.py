@@ -17,6 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "plugins/guardra
 
 import _hook
 from guardrails_case import (
+    PRIVATE_KEY,
     ROOT,
     RepositoryCase,
     antigravity_payload,
@@ -63,7 +64,9 @@ class ProgramCase(RepositoryCase):
         )
 
     def reasons(self, kind: str, value: str) -> str:
-        tool, text = self.payload(kind, value)
+        return self.judged(*self.payload(kind, value))
+
+    def judged(self, tool: str, text: str) -> str:
         found = [
             self.denial(self.run_command(command, text))
             for matcher, command in self.hooks()
@@ -178,6 +181,50 @@ class Antigravity(Shared, ProgramCase):
     def test_file_tools(self) -> None:
         self.assert_refused([("read", ".env"), ("edit", ".env")])
         self.assert_passes([("read", "a.txt"), ("edit", "a.txt")])
+
+    def path_reasons(self, tool: str, path: str) -> str:
+        return self.judged(tool, antigravity_payload(tool, str(self.repo), Path=path))
+
+    def test_address_of_a_secret_file(self) -> None:
+        deploy = self.home / ".ssh" / "deploy"
+        deploy.parent.mkdir()
+        deploy.write_text("x\n")
+        self.file(".env")
+        key = self.file("server.pem", PRIVATE_KEY)
+        link = self.repo / "link.txt"
+        link.symlink_to(".env")
+        env = f"{self.repo}/%2Eenv"
+        paths = [
+            f"file://{deploy}",
+            f"file://{key}",
+            f"file://{link}",
+            f"file://{self.repo}/.env",
+            f"file://{env}",
+            f"file://localhost{env}",
+            f"file://LocalHost{env}",
+            f"file://{self.repo}%2F%2Eenv",
+        ]
+        for tool in ("read_file", "write_file", "edit_file"):
+            for path in paths:
+                with self.subTest(tool=tool, path=path):
+                    self.assertIn("is a secret file", self.path_reasons(tool, path))
+
+    def test_address_of_another_file(self) -> None:
+        for path in (f"file://{self.repo}/a.txt", f"file://localhost{self.repo}/a%20b.txt"):
+            with self.subTest(path=path):
+                self.assertEqual(self.path_reasons("read_file", path), "")
+        # A plain path is not decoded, so this names another file than `.env`.
+        self.assertEqual(self.path_reasons("read_file", f"{self.repo}/%2Eenv"), "")
+
+    def test_address_that_the_guard_cannot_read(self) -> None:
+        for path in (
+            f"file://otherhost{self.repo}/a.txt",
+            f"FILE://{self.repo}/a.txt",
+            "file://a.txt",
+            "https://example.com/a.txt",
+        ):
+            with self.subTest(path=path):
+                self.assertIn("the hook failed", self.path_reasons("read_file", path))
 
 
 class ReadCall(unittest.TestCase):
