@@ -17,12 +17,15 @@ license: Apache-2.0
 - Live data arrives by server-sent events or a websocket, not polling.
 - Visitor statistics: skill `statistics`.
 
+## Page frame
+
+- Same order on every page: title with the primary action beside it, then intro, then filters.
+- A detail page has its back link above the title.
+- Pages to read and forms have a limited width.
+
 ## Shell
 
-- Product name top left. Navigation in a sidebar on the left, with icons.
-- The user menu at the bottom of the sidebar holds settings, sign out, language and theme.
-- Language and theme are not in a top bar. The settings page has a section for appearance with both.
-- A page without the shell (sign-in, errors) shows both controls small, floating top right.
+- Before building or changing the shell, the settings page or a page without the shell (sign-in, errors): read `references/shell.md`.
 
 ## Accessibility, WCAG 2.2 AA
 
