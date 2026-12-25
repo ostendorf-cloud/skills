@@ -26,6 +26,10 @@ DIGEST3 = "sha256:" + "d" * 64
 REVISION = "b" * 40
 NOW = datetime(2026, 12, 18, 12, 0, 0, tzinfo=UTC)
 REPO = "Owner/skills"
+CHART_ABSENT = (
+    'Error: failed to perform "FetchReference" on source: '
+    "ghcr.io/owner/charts/skills:1.2.3: not found"
+)
 
 
 class Recorder:
@@ -92,7 +96,9 @@ class Registry(Recorder):
         if text.startswith("docker buildx imagetools inspect"):
             if command[4].split("@")[0] in self.tags:
                 return self.index
-            raise subprocess.CalledProcessError(1, list(command), output="ERROR: not found")
+            raise subprocess.CalledProcessError(
+                1, list(command), output=f"ERROR: {command[4]}: not found"
+            )
         if text.startswith("docker buildx imagetools create"):
             self.tags.add(command[5])
         if text.startswith("cosign verify") and not self.signed:
@@ -235,6 +241,33 @@ class Build(unittest.TestCase):
             release.digest_file("landing", "linux/riscv64", directory)
 
 
+class Lookup(unittest.TestCase):
+    def test_only_the_answer_of_the_registry_counts_as_absent(self) -> None:
+        for output in (
+            "ERROR: ghcr.io/owner/skills-docs:1.2.3: not found",
+            "ERROR: ghcr.io/owner/skills-docs:1.0.0-rc.1: not found",
+            "ERROR: ghcr.io/owner/skills-docs:candidate-0123456789ab: not found",
+            CHART_ABSENT,
+            "gh: Package not found. (HTTP 404)",
+            "MANIFEST_UNKNOWN: manifest unknown",
+            "name unknown",
+        ):
+            with self.subTest(output=output), self.assertRaises(release.MissingError):
+                release.lookup(Recorder(fail={"x": output}), ["x"])
+
+    def test_any_other_error_stops_the_run(self) -> None:
+        for output in (
+            "connection refused",
+            "not found",
+            "ERROR: ghcr.io/owner/skills-docs:1.2.404: connection reset by peer",
+            'exec: "docker-credential-x": executable file not found in $PATH',
+            "sh: docker: not found",
+            f"ERROR: ghcr.io/owner/skills-docs@{DIGEST}: not found",
+        ):
+            with self.subTest(output=output), self.assertRaises(subprocess.CalledProcessError):
+                release.lookup(Recorder(fail={"x": output}), ["x"])
+
+
 class Publish(unittest.TestCase):
     def setUp(self) -> None:
         self.tmp = tempfile.TemporaryDirectory()
@@ -330,6 +363,22 @@ class Publish(unittest.TestCase):
             fail={"docker buildx imagetools inspect": "denied", "gh api": "HTTP 404: Not Found"}
         )
         self.assertIsNone(release.published_digest(run, "Owner", "skills-docs", "1.2.3"))
+
+    def test_a_lookup_without_exactly_one_digest_publishes_nothing(self) -> None:
+        self.write_digests()
+        for output in (
+            "",
+            "WARNING: no digest here\n",
+            f"{DIGEST}\n{DIGEST2}\n",
+            DIGEST[:-1] + "\n",
+            DIGEST + "a\n",
+        ):
+            for step in (self.platform, self.manifest):
+                run = Recorder(answers={"docker buildx imagetools inspect": output})
+                with self.subTest(output=output, step=step.__name__):
+                    with self.assertRaisesRegex(ValueError, "exactly one digest"):
+                        step(run)
+                    self.assertEqual(len(run.commands), 1)
 
     def test_another_signature_error_stops_the_run(self) -> None:
         run = Recorder(fail={"cosign verify": "the transparency log is down"})
@@ -537,7 +586,9 @@ class CandidateImages(unittest.TestCase):
                 created["done"] = True
             if text.startswith("docker buildx imagetools inspect"):
                 if not created["done"]:
-                    raise subprocess.CalledProcessError(1, list(command), output="not found")
+                    raise subprocess.CalledProcessError(
+                        1, list(command), output=f"ERROR: {command[4]}: not found"
+                    )
                 return DIGEST3
             return ""
 
@@ -675,7 +726,7 @@ class Chart(unittest.TestCase):
 
     def test_a_new_chart_is_pushed_and_signed(self) -> None:
         run = Recorder(
-            fail={"helm pull": "not found", "cosign verify": "no signatures found"},
+            fail={"helm pull": CHART_ABSENT, "cosign verify": "no signatures found"},
             answers={"helm push": f"Digest: {DIGEST}"},
         )
         release.release_chart(run, "v1.2.3", "Owner", REPO, True, chart_file=self.chart_file(CHART))
@@ -689,7 +740,7 @@ class Chart(unittest.TestCase):
         run = FailingPushes(
             1,
             {"helm push": f"Digest: {DIGEST}"},
-            {"helm pull": "not found", "cosign verify": "no signatures found"},
+            {"helm pull": CHART_ABSENT, "cosign verify": "no signatures found"},
         )
         sleeps: list[float] = []
         release.release_chart(
@@ -706,7 +757,7 @@ class Chart(unittest.TestCase):
         self.assertEqual(len(run.started("cosign sign")), 1)
 
     def test_a_push_that_is_refused_every_time_fails_the_run(self) -> None:
-        run = FailingPushes(99, {}, {"helm pull": "not found"})
+        run = FailingPushes(99, {}, {"helm pull": CHART_ABSENT})
         with self.assertRaises(subprocess.CalledProcessError):
             release.release_chart(
                 run,
