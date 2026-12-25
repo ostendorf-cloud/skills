@@ -751,7 +751,7 @@ class Copilot(FolderCase):
                 for path in self.denied() + self.filesystem()["readwritePaths"]:
                     self.assertNotIn("*", path)
                     self.assertNotIn("~", path)
-                self.assertIn(str(self.home / ".cache"), self.filesystem()["readwritePaths"])
+                self.assertIn(str(self.home / "go/pkg/sumdb"), self.filesystem()["readwritePaths"])
                 self.run_script("remove", system=system)
         self.assertEqual(self.listing(), before)
 
@@ -782,7 +782,7 @@ class Copilot(FolderCase):
                 self.assertEqual(self.denied(), self.at_home(".ssh", ".netrc"))
                 writable = self.filesystem()["readwritePaths"]
                 self.assertNotIn(str(self.home / "go/pkg/mod"), writable)
-                self.assertIn(str(self.home / ".cache"), writable)
+                self.assertIn(str(self.home / "go/pkg/sumdb"), writable)
                 self.assertEqual(self.run_script("check")[0], 0)
                 self.run_script("remove")
 
@@ -830,6 +830,18 @@ class Copilot(FolderCase):
         unwanted = common["permissions"]["allow"] + common["sandbox"]["excludedCommands"]
         for entry in unwanted:
             self.assertNotIn(entry, text)
+
+    def test_the_cache_of_copilot_is_not_writable(self) -> None:
+        caches = self.at_home(".cache/copilot", "Library/Caches/copilot")
+        for cache in caches:
+            Path(cache).mkdir(parents=True)
+        for system in ("linux", "macos"):
+            with self.subTest(system=system):
+                self.run_script("apply", system=system)
+                writable = [Path(path) for path in self.filesystem()["readwritePaths"]]
+                self.assertIn(self.home / "go/pkg/mod", writable)
+                for folder in map(Path, caches):
+                    self.assertFalse({folder, *folder.parents} & set(writable))
 
     def test_other_keys_stay_and_remove_restores_the_file(self) -> None:
         own = str(self.home / "own")

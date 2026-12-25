@@ -277,6 +277,19 @@ class Copilot(Shared, ProgramCase):
                 reason = self.judged("Edit", text)
                 self.assertEqual("is a secret file" in reason, refused, reason)
 
+    def test_a_path_and_a_patch_are_both_judged(self) -> None:
+        secret = patch("*** Update File: .env", "@@", "+x")
+        other = patch("*** Add File: a.txt", "+x")
+        for tool_input, refused in (
+            ({"path": "a.txt", "input": secret}, True),
+            ({"path": ".env", "input": other}, True),
+            ({"path": "a.txt", "input": other}, False),
+        ):
+            with self.subTest(tool_input=tool_input):
+                text = copilot_payload("Edit", str(self.repo), tool_input)
+                reason = self.judged("Edit", text)
+                self.assertEqual("is a secret file" in reason, refused, reason)
+
     def test_arguments_as_a_json_string(self) -> None:
         for tool, arguments in (("Bash", {"command": "gh auth token"}), ("Read", {"path": ".env"})):
             with self.subTest(tool=tool):

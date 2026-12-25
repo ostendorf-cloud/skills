@@ -67,6 +67,9 @@ MINIMUM_ANTIGRAVITY = (1, 6, 1)
 MINIMUM_COPILOT = (1, 0, 129)
 COPILOT_DENIED = "sandbox.userPolicy.filesystem.deniedPaths"
 COPILOT_WRITABLE = "sandbox.userPolicy.filesystem.readwritePaths"
+# Copilot keeps its updates and its plugin marketplaces there, on Linux and macOS. A command
+# that can write there changes what a later session runs.
+COPILOT_CACHES = ("~/.cache/copilot", "~/Library/Caches/copilot")
 COPILOT_UNTRIED = (
     "Copilot is untried: before you rely on these settings, go through the check list for "
     "Copilot in docs/02.guides/5.guardrails.md."
@@ -510,12 +513,18 @@ def render_antigravity(system: str, home: str, folder: str) -> object:
 def render_copilot(system: str, home: str, folder: str) -> object:
     """Returns every path of the rules. `existing_paths` takes out those that are not there."""
     shared = shared_rules(system, home)
+    # Not `~/.cache` as a whole. Copilot grants the caches of common tools by itself.
+    writable = [
+        path
+        for path in shared.writable
+        if not any(f"{cache}/".startswith(f"{path}/") for cache in COPILOT_CACHES)
+    ]
     generated: Json = {
         "sandbox": {
             "userPolicy": {
                 "filesystem": {
                     "deniedPaths": shared.closed,
-                    "readwritePaths": shared.writable,
+                    "readwritePaths": writable,
                 },
                 "network": {"blockedHosts": shared.hosts},
             }

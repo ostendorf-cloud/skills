@@ -80,19 +80,16 @@ def opened_path(path: str) -> str:
     return os.fsdecode(unquote_to_bytes(address[1]))
 
 
-def copilot_patch(tool_input: object) -> str:
-    """Returns the patch text of an `Edit` call of Copilot that names no path.
+def copilot_patches(tool_input: object) -> list[str]:
+    """Returns the patch texts of an `Edit` call of Copilot.
 
-    The input of `apply_patch` is not documented: it is taken as the patch itself or as
-    the one value that starts like a patch.
+    The input of `apply_patch` is not documented: a patch is taken as the input itself or as
+    a value that starts like a patch.
     """
     if isinstance(tool_input, str):
-        return tool_input
+        return [tool_input]
     values = tool_input.values() if isinstance(tool_input, dict) else ()
-    found = [v for v in values if isinstance(v, str) and v.startswith("*** Begin Patch")]
-    if len(found) != 1:
-        raise ValueError("the call has no path and no patch")
-    return found[0]
+    return [v for v in values if isinstance(v, str) and v.startswith("*** Begin Patch")]
 
 
 def copilot_call(data: dict[str, object]) -> Call:
@@ -110,8 +107,14 @@ def copilot_call(data: dict[str, object]) -> Call:
             decoded = None
         if isinstance(decoded, dict):
             fields = decoded
-    if tool == "Edit" and not (isinstance(fields, dict) and "path" in fields):
-        return Call("Edit", cwd, "", patch_paths(copilot_patch(fields)))
+    if tool == "Edit":
+        # A path and a patch can name different files, so both are judged.
+        paths = [path for patch in copilot_patches(fields) for path in patch_paths(patch)]
+        if isinstance(fields, dict) and "path" in fields:
+            paths.insert(0, needed(fields, "path"))
+        if not paths:
+            raise ValueError("the call has no path and no patch")
+        return Call("Edit", cwd, "", paths)
     if not isinstance(fields, dict):
         raise ValueError("the input is not a tool call")
     if tool == "Bash":
