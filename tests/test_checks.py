@@ -140,6 +140,28 @@ class Size(unittest.TestCase):
         self.assertEqual(len(problems), 1)
         self.assertIn("description", problems[0])
 
+    def check_reference(self, path: str, words: int) -> list[str]:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            tree(root)
+            write(root, path, " ".join(["word"] * words) + "\n")
+            return checks.check_size(root)
+
+    def test_a_reference_at_the_limit_passes(self) -> None:
+        path = "skills/git/commit/references/long.md"
+        self.assertEqual(self.check_reference(path, checks.REFERENCE_WORD_LIMIT), [])
+
+    def test_a_reference_one_word_over_the_limit_fails(self) -> None:
+        path = "skills/git/commit/references/long.md"
+        problems = self.check_reference(path, checks.REFERENCE_WORD_LIMIT + 1)
+        self.assertEqual(problems, [f"{path}: 801 words, max 800"])
+
+    def test_a_reference_in_a_subfolder_is_counted(self) -> None:
+        path = "skills/git/commit/references/more/long.md"
+        problems = self.check_reference(path, checks.REFERENCE_WORD_LIMIT + 1)
+        self.assertEqual(len(problems), 1)
+        self.assertIn(path, problems[0])
+
 
 class Neutral(unittest.TestCase):
     def check(self, line: str) -> list[str]:

@@ -22,6 +22,7 @@ MANIFEST = Path(".claude-plugin/plugin.json")
 
 # A skill loads into the context of a model. These limits keep it small.
 BODY_WORD_LIMIT = 300
+REFERENCE_WORD_LIMIT = 800
 DESCRIPTION_LIMIT = 240
 
 # Parts of the repository owner's name shorter than this are too common to forbid.
@@ -122,7 +123,7 @@ def body(text: str) -> str:
 
 
 def check_size(root: Path) -> list[str]:
-    """Every skill stays within the word limit and the description limit."""
+    """Every skill stays within the word limits and the description limit."""
     problems = []
     for file in skill_files(root):
         text = file.read_text(encoding="utf-8")
@@ -136,6 +137,11 @@ def check_size(root: Path) -> list[str]:
                 f"{relative}: the description has {len(description)} characters, "
                 f"max {DESCRIPTION_LIMIT}"
             )
+        for reference in sorted(file.parent.glob("references/**/*.md")):
+            words = len(reference.read_text(encoding="utf-8").split())
+            if words > REFERENCE_WORD_LIMIT:
+                name = reference.relative_to(root).as_posix()
+                problems.append(f"{name}: {words} words, max {REFERENCE_WORD_LIMIT}")
     return problems
 
 

@@ -29,7 +29,7 @@ A second plugin in the same marketplace, [guardrails](docs/02.guides/5.guardrail
 ## 💡 Why use it
 
 - You write the conventions once and every repository gets them. A `CLAUDE.md` holds the facts of one project and is read at the start of each session.
-- A skill costs context only when it applies. Every body has at most 300 words and every description at most 240 characters. `task check:size` enforces both in CI.
+- A skill costs context only when it applies. Every body has at most 300 words, every description at most 240 characters and every reference at most 800 words. `task check:size` enforces all three limits in CI.
 - The skills hold no names of a person, host or organization, so you can use them as they are or copy a skill and change it.
 - The rules are opinionated, for example signed commits with a sign-off. Each rule lives in one skill.
 
