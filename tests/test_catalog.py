@@ -58,9 +58,18 @@ class CatalogTest(unittest.TestCase):
         self.assertIn("title: Group web\n", page)
         self.assertIn("## i18n\n\nRules for languages.\n", page)
         self.assertIn("## seo\n\nRules for search engines.\n", page)
-        self.assertIn("Loads for files that match `**/pages/**`.", page)
+        self.assertIn(
+            "In Claude Code, a copy of this skill in a skill folder is listed only once a file "
+            "that matches `**/pages/**` is in use.",
+            page,
+        )
         self.assertNotIn(
-            "Loads for files", catalog.render(self.root)[Path(f"docs/{FOLDER}/1.git.md")]
+            "a copy of this skill", catalog.render(self.root)[Path(f"docs/{FOLDER}/1.git.md")]
+        )
+        self.assertIn(
+            "Liegt dieser Skill als Kopie in einem Skill-Ordner von Claude Code, steht er erst in "
+            "der Liste, wenn eine Datei in Arbeit ist, die zu `**/pages/**` passt.",
+            catalog.render(self.root)[Path(f"docs/de/{FOLDER}/2.web.md")],
         )
 
     def test_the_landing_data_has_the_counts_and_the_example(self) -> None:

@@ -79,7 +79,7 @@
     },
     "step2": {
       "title": "A task matches",
-      "text": "The task fits a description, or, in Claude Code, a file fits the paths of a skill. The agent loads the body of that skill."
+      "text": "The task fits the description of a skill. The agent loads the body of that skill."
     },
     "step3": {
       "title": "The agent follows it",

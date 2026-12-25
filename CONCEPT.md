@@ -11,7 +11,7 @@ People who let coding agents work in several repositories and want the same rule
 ## What it does
 
 - Holds short skills, one per topic, such as commits, Go tests, Helm charts or PostgreSQL.
-- An agent loads a skill when a task matches its description or, in Claude Code, a file matches its paths.
+- An agent loads a skill when a task matches its description.
 - Installs in Claude Code, Codex and Antigravity, as a plugin or with the `skills` CLI.
 - Lists every skill on a documentation site, in English and German.
 - Presents the collection on a landing page.

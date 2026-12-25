@@ -42,7 +42,10 @@ TEXTS: Mapping[str, Mapping[str, str]] = {
         "title": "Group {group}",
         "page": "The skills of the group {group}, with the description each one loads with.",
         "note": "",
-        "paths": "Loads for files that match {paths}.",
+        "paths": (
+            "In Claude Code, a copy of this skill in a skill folder is listed only once a file "
+            "that matches {paths} is in use."
+        ),
         "install": (
             "Install only this skill: `npx skills add ostendorf-cloud/skills --skill {name}`."
         ),
@@ -52,7 +55,10 @@ TEXTS: Mapping[str, Mapping[str, str]] = {
         "title": "Gruppe {group}",
         "page": "Die Skills der Gruppe {group} mit der Beschreibung, nach der der Agent sie lädt.",
         "note": "Die Beschreibungen stehen im englischen Original der Skills.",
-        "paths": "Wird für Dateien geladen, die zu {paths} passen.",
+        "paths": (
+            "Liegt dieser Skill als Kopie in einem Skill-Ordner von Claude Code, steht er erst in "
+            "der Liste, wenn eine Datei in Arbeit ist, die zu {paths} passt."
+        ),
         "install": (
             "Nur diesen Skill installieren: `npx skills add ostendorf-cloud/skills --skill {name}`."
         ),
