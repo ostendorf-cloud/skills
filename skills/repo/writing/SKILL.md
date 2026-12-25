@@ -38,7 +38,7 @@ metadata:
 - No list of bold labels.
 - American English. No semicolon, dash as punctuation or exclamation mark.
 - No emoji, except by skill `readme`.
-- German addresses "du". "Sie" only in texts the owner chose, listed in `FORMAL_KEYS`.
+- German addresses "du". "Sie" only in texts the user chose, listed in `FORMAL_KEYS`.
 - German: read `references/german.md` before writing or reviewing it. Text that sounds translated goes back.
 
 ## Never
