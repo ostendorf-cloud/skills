@@ -1,7 +1,7 @@
 ---
 name: web-design
 description: "How a user interface gets its look: ask the user first, then fixed visual rules against generated looking UI. Use before designing or restyling any screen, component or site."
-paths: "**/components/**/*.vue, **/*.css, **/tailwind.config.*, **/pages/**/*.vue, **/layouts/**/*.vue"
+paths: "**/components/**/*.vue, **/*.css, **/pages/**/*.vue, **/layouts/**/*.vue"
 license: Apache-2.0
 metadata:
   credits: "Visual rules adapted from unslop by Damir Sokolovsky (@heydamir), CC BY 4.0, https://github.com/heydamir/unslop."
