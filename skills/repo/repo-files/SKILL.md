@@ -20,7 +20,7 @@ license: Apache-2.0
 - `decisions/`, only once a record exists (skill `decisions`).
 - `mise.toml`, `Taskfile.yaml`.
 - `renovate.json`: extends the shared preset (skill `dependency-updates`), holds only its additions.
-- `.github/workflows/`. Public: with `codeql.yaml`.
+- `.github/workflows/`. Public: with `codeql.yaml` and `scorecard.yaml`.
 
 ## Source files
 
@@ -42,10 +42,9 @@ license: Apache-2.0
 
 ## Never
 
-- `.yml`. The extension is `.yaml`.
+- `.yml`, unless a tool demands it (`.navigation.yml`). The extension is `.yaml`.
 - A hand-written `CHANGELOG.md`.
 - Plans or task lists in the repository.
-- Committed generated output without a freshness check.
 - A second place for anything placed above.
 
 ## Check

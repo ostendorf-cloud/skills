@@ -28,7 +28,7 @@ license: Apache-2.0
 - A matrix for check jobs. An aggregate job that only collects results.
 - `paths` on the trigger of a workflow with a required job.
 - A secret in a job running fork code.
-- `continue-on-error` on a check.
+- `continue-on-error` on a check or scan.
 - A secret stored as a variable.
 
 ## Check

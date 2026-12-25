@@ -23,11 +23,11 @@ A skill costs context every time it loads. Write the least that changes behavior
 ## Neutral
 
 - No name of a person, organization, domain or host.
-- A product, tool or its repository may be named by its own name. Never its owner.
-- A product may be the only example when it is a good one.
+- A product, tool or its repository may be named by its own name. Never its owner, except in an identifier a tool needs.
+- A product may be the only example.
 - Say "the user", not a name or "the owner".
 - Examples use `example.com` and invented names.
-- A value that differs per user is described as configuration, not written in.
+- A value that differs per user is configuration, not written in.
 
 ## Limits
 

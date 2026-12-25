@@ -1,7 +1,7 @@
 ---
 name: theming
 description: "Rules for light, dark and system theme through design tokens. Use when adding a color, a token, a theme switch or any styled element."
-paths: "**/*.css, **/*.vue, **/tailwind.config.*"
+paths: "**/*.css, **/*.vue"
 license: Apache-2.0
 ---
 

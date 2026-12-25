@@ -49,4 +49,4 @@
 - In a chart with several components, every other value belongs to each component: `<component>.podLabels`.
 - On the same key, the value for the pod or the resource wins over the additional one. The chart's own labels win over both.
 - `volumeClaimTemplates` of a StatefulSet get only the selector labels, because they are immutable.
-- Never rename a standard value: it breaks existing installations.
+- Rename a standard value only in this list first, then in each chart by the skill `compatibility`.

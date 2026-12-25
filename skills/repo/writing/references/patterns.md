@@ -30,4 +30,4 @@ A rewrite never swaps one stock word for another. It replaces the sentence with 
 
 ## Formal address in German
 
-`FORMAL_KEYS` in `scripts/check_wording.py` maps a JSON locale file to top-level keys. The check allows "Sie" inside these keys and still applies every other rule. The owner decides for each text whether it keeps or gets the formal address, and a comment at the entry names the texts. A new text under a listed key also passes, so ask the owner before writing it with "Sie".
+`FORMAL_KEYS` in `scripts/check_wording.py` maps a JSON locale file to top-level keys. The check allows "Sie" inside these keys and still applies every other rule. The user decides for each text whether it keeps or gets the formal address, and a comment at the entry names the texts. A new text under a listed key also passes, so ask the user before writing it with "Sie".

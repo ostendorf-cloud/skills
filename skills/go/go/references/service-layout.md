@@ -1,13 +1,12 @@
 # Service layout
 
-- `cmd/<program>/main.go` wires a `cobra` root with the subcommands `serve`, `migrate` and `version`.
+- `cmd/<program>/main.go` wires a `cobra` root with the subcommands `serve`, `migrate`, `healthcheck` and `version`.
 - `signal.NotifyContext` catches `SIGTERM` and `SIGINT`. Call its `stop` right after the first signal, so that a second one ends the process.
 
 ## `internal/config`
 
 - `const Prefix = "<NAME>_"`.
 - `Load(getenv)` returns a validated `Config`. The process exits on error.
-- A secret can also be read from `<NAME>_FILE`.
 - A `Secret` type whose `String`, `GoString`, `LogValue` and `MarshalText` return `[redacted]`.
 
 ## `internal/httpserver`
