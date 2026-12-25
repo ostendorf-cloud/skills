@@ -79,7 +79,7 @@
     },
     "step2": {
       "title": "Eine Aufgabe passt",
-      "text": "Die Aufgabe passt zu einer Beschreibung oder, in Claude Code, eine Datei zu den Pfaden eines Skills. Der Agent lädt den Rumpf dieses Skills."
+      "text": "Passt die Aufgabe zur Beschreibung eines Skills, lädt der Agent den Rumpf dieses Skills."
     },
     "step3": {
       "title": "Der Agent befolgt ihn",
