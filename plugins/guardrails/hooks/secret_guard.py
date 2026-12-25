@@ -413,8 +413,9 @@ def scan_staged(path: str | None, verdict: _hook.Verdict) -> None:
 def judge(call: _hook.Call) -> _hook.Verdict:
     verdict = _hook.Verdict()
     if call.tool not in ("Bash", "Monitor"):
-        if call.path and secret_path(call.path, call.cwd):
-            verdict.reasons.append(secret_file(call.path))
+        verdict.reasons.extend(
+            secret_file(path) for path in call.paths if secret_path(path, call.cwd)
+        )
         return verdict
     parsed = _command.parse(call.command)
     if not parsed.complete:

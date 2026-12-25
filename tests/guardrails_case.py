@@ -60,7 +60,8 @@ class RepositoryCase(unittest.TestCase):
         return path
 
     def call(self, command: str = "", tool: str = "Bash", path: str = "") -> _hook.Call:
-        return _hook.Call(tool=tool, cwd=str(self.repo), command=command, path=path)
+        paths = [path] if path else []
+        return _hook.Call(tool=tool, cwd=str(self.repo), command=command, paths=paths)
 
 
 def run_hook(name: str, text: str) -> subprocess.CompletedProcess[str]:
@@ -76,6 +77,19 @@ def run_hook(name: str, text: str) -> subprocess.CompletedProcess[str]:
 
 def payload(tool: str, cwd: str, **tool_input: str) -> str:
     return json.dumps({"tool_name": tool, "cwd": cwd, "tool_input": tool_input})
+
+
+def codex_payload(tool: str, cwd: str, command: str) -> str:
+    """The input of a `PreToolUse` hook of Codex, for `Bash` or `apply_patch`."""
+    return payload(tool, cwd, command=command)
+
+
+def antigravity_payload(tool: str, cwd: str, **args: str) -> str:
+    return json.dumps({"toolCall": {"name": tool, "args": args}, "cwd": cwd})
+
+
+def patch(*lines: str) -> str:
+    return "\n".join(["*** Begin Patch", *lines, "*** End Patch"])
 
 
 # Put together at run time, so that no scanner finds a secret in this repository.
