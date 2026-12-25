@@ -11,7 +11,7 @@ license: Apache-2.0
 
 - `.github/workflows/codeql.yaml` in every public repository.
 - Triggers: push to the default branch, pull request to it, a weekly cron.
-- One matrix entry per language of the repository, plus `actions`. Compiled languages use `build-mode: autobuild`, the others `none`.
+- One matrix entry per language of the repository, plus `actions`. `build-mode: none` where the language supports it, else `autobuild` (Go, Kotlin, Swift).
 - Top level `permissions: contents: read`. The job adds `security-events: write`.
 - A dependency review job in the check workflow, on pull requests only, fails one that adds a vulnerable dependency. It is the one check job without a task.
 - `.github/workflows/scorecard.yaml`: OpenSSF Scorecard on push to the default branch and weekly, as its own workflow.
