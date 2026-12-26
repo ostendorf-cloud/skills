@@ -23,7 +23,7 @@ privacyUrl: ""
 
 # -- The privacy page of the landing page says that the site runs on your own hardware. Set it to `true` for own hardware in Germany. With `privacyHetznerHosting` on too, that one wins.
 privacySelfHosting: false
-# -- The privacy page says that the site runs on a server that you rent. Set it to `true` for a server rented from Hetzner Online GmbH in Germany or Finland.
+# -- The privacy page says that the site runs on a server that you rent. Set it to `true` for a rented server in the European Union.
 privacyHetznerHosting: false
 # -- The privacy page names Cloudflare. Set it to `true` when the host name goes through the proxy of Cloudflare and Cloudflare connects to the server with TLS. Leave it `false` when Cloudflare only answers DNS queries.
 privacyCloudflare: false
