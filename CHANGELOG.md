@@ -1,5 +1,12 @@
 # Changelog
 
+## [v0.5.1](https://github.com/ostendorf-cloud/skills/compare/v0.5.0...v0.5.1) (2026-12-26)
+
+### Bug Fixes
+
+- **landing:** omit the provider name from the hosting text ([#180](https://github.com/ostendorf-cloud/skills/pull/180))
+- **skills:** limit each kubeconform run to 90 seconds ([#178](https://github.com/ostendorf-cloud/skills/pull/178))
+
 ## [v0.5.0](https://github.com/ostendorf-cloud/skills/compare/v0.4.0...v0.5.0) (2026-12-26)
 
 ### Breaking Changes
