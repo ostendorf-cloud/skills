@@ -53,14 +53,18 @@ TEXTS: Mapping[str, Mapping[str, str]] = {
     "de": {
         "folder": "Katalog",
         "title": "Gruppe {group}",
-        "page": "Die Skills der Gruppe {group} mit der Beschreibung, nach der der Agent sie lädt.",
-        "note": "Die Beschreibungen stehen im englischen Original der Skills.",
+        "page": (
+            "Alle Skills der Gruppe {group}, jeweils mit der Beschreibung, "
+            "anhand derer der Agent sie lädt."
+        ),
+        "note": "Die Beschreibungen sind Teil der Skills und deshalb auf Englisch.",
         "paths": (
-            "Liegt dieser Skill als Kopie in einem Skill-Ordner von Claude Code, steht er erst in "
-            "der Liste, wenn eine Datei in Arbeit ist, die zu {paths} passt."
+            "Wenn du diesen Skill in einen Skill-Ordner von Claude Code kopierst, erscheint er "
+            "erst in der Liste, sobald Claude eine Datei liest oder schreibt, die zu {paths} passt."
         ),
         "install": (
-            "Nur diesen Skill installieren: `npx skills add ostendorf-cloud/skills --skill {name}`."
+            "So installierst du nur diesen Skill: "
+            "`npx skills add ostendorf-cloud/skills --skill {name}`."
         ),
     },
 }

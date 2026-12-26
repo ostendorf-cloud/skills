@@ -67,8 +67,9 @@ class CatalogTest(unittest.TestCase):
             "a copy of this skill", catalog.render(self.root)[Path(f"docs/{FOLDER}/1.git.md")]
         )
         self.assertIn(
-            "Liegt dieser Skill als Kopie in einem Skill-Ordner von Claude Code, steht er erst in "
-            "der Liste, wenn eine Datei in Arbeit ist, die zu `**/pages/**` passt.",
+            "Wenn du diesen Skill in einen Skill-Ordner von Claude Code kopierst, erscheint er "
+            "erst in der Liste, sobald Claude eine Datei liest oder schreibt, die zu "
+            "`**/pages/**` passt.",
             catalog.render(self.root)[Path(f"docs/de/{FOLDER}/2.web.md")],
         )
 
@@ -91,7 +92,7 @@ class CatalogTest(unittest.TestCase):
         english = files[Path(f"docs/{FOLDER}/2.web.md")]
         german = files[Path(f"docs/de/{FOLDER}/2.web.md")]
         self.assertEqual(english.count("\n## "), german.count("\n## "))
-        self.assertIn("Die Skills der Gruppe web", german)
+        self.assertIn("Alle Skills der Gruppe web", german)
 
     def test_check_fails_until_written_and_passes_after(self) -> None:
         self.assertTrue(catalog.check(self.root))
