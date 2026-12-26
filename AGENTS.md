@@ -24,3 +24,25 @@ A feature here changes every component it touches:
 - Tests in `tests/` for every script in `scripts/`.
 - `CONCEPT.md`, when a change alters what the collection does, leaves out or rests on.
 - The plugin `plugins/guardrails/`, its settings templates and its page `02.guides/5.guardrails.md` in `docs/` and `docs/de/`.
+
+## German terms
+
+- skill body: der Rumpf, explained at its first use on a page as the text after the front matter
+- way to install: der Installationsweg
+- check: der Check, "schlägt fehl", never "scheitert"
+- finding of a check: die Meldung, never "Fund"
+- default branch: der Standard-Branch
+- clone, checkout: der Klon
+- site: die Website, never "Site"
+- landing page: die Landingpage
+- tool: das Tool, never "Werkzeug"
+- Claude Code, Codex, Antigravity, Copilot: das Programm
+- guardrails: das Plugin guardrails, never "Leitplanken"
+- push guard, secret guard, commit guard: der Push-Guard, der Secret-Guard, der Commit-Guard
+- secret: das Secret, die Secret-Datei
+- prompt before a command: die Rückfrage
+- marketplace: der Marketplace
+- sign-off: das Sign-off
+- staged: gestagt
+- untested: unerprobt
+- a file in use, for `paths`: say who does what, "sobald Claude eine passende Datei liest oder schreibt"
