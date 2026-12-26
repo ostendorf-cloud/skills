@@ -11,15 +11,15 @@ license: Apache-2.0
 
 - Own app, prerendered to HTML, on the shared UI library only.
 - Locale and color mode: skills `i18n` and `theming`, controls included.
-- Own mark and accent color per product.
-- A background with depth (grid, glow or pattern) in pure CSS or SVG, contrast checked, `prefers-reduced-motion` respected.
+- Own mark and accent color per product. New look: skill `web-design` first.
+- A background with depth (grid, glow or pattern) in CSS or SVG, contrast checked, `prefers-reduced-motion` respected.
 - Tight headlines and eyebrow labels.
 - Text: skill `writing`. German: read its `references/german.md` first.
 
 ## Header
 
 - Left: product name.
-- Right, in order: documentation link, language control, color mode control, repository link as the mark of its forge, not a code symbol.
+- Right, in order: documentation link, language control, color mode control, repository link as the mark of its forge.
 
 ## Sections, in order
 
