@@ -29,7 +29,7 @@
   "hero": {
     "badge": "{count} Skill · Apache-2.0 | {count} Skills · Apache-2.0",
     "title": "Konventionen für Coding-Agenten, ein Skill pro Thema",
-    "lead": "{count} Skills zu Themen wie Commits, Pull Requests, Go, Helm und Postgres. Ein Skill wird erst geladen, wenn er zur Aufgabe passt, sodass die Rümpfe der anderen keinen Platz im Kontext belegen.",
+    "lead": "{count} Skills zu Themen wie Commits, Pull Requests, Go, Helm und Postgres. Ein Skill wird erst geladen, wenn er zur Aufgabe passt. Bis dahin belegt sein Rumpf, also der Text nach dem Front Matter, keinen Platz im Kontext.",
     "start": "Alle Installationswege",
     "source": "Quellcode ansehen"
   },
@@ -75,7 +75,7 @@
     "title": "Was nach der Installation passiert",
     "step1": {
       "title": "Zuerst nur die Liste",
-      "text": "Der Agent kennt von jedem Skill nur den Namen und die Beschreibung, wobei manche Programme die Beschreibung weglassen. Der Rumpf, also der Text nach dem Front Matter, ist noch nicht im Kontext."
+      "text": "Der Agent kennt von jedem Skill nur den Namen und die Beschreibung, wobei manche Programme die Beschreibung weglassen. Der Rumpf ist noch nicht im Kontext."
     },
     "step2": {
       "title": "Eine Aufgabe passt",
@@ -108,7 +108,7 @@
     "notTitle": "Wann skills nicht zu dir passt",
     "not1": "Dein Agent liest keine SKILL.md-Dateien. Die beschriebenen Installationswege gibt es für Claude Code, Codex und Antigravity.",
     "not2": "Die Regeln gelten nur in einem Projekt. Dessen Befehle, Aufbau und Namen gehören in seine CLAUDE.md oder AGENTS.md.",
-    "not3": "Du siehst manches anders. Die Konventionen legen sich fest, zum Beispiel auf signierte Commits mit Sign-off. Dann kopierst du die Skills, die du haben willst, und passt sie an."
+    "not3": "Du würdest manches anders regeln. Die Konventionen machen klare Vorgaben, zum Beispiel signierte Commits mit Sign-off. Dann kopierst du die Skills, die du haben willst, und passt sie an."
   },
   "license": {
     "eyebrow": "Lizenz",
