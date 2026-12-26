@@ -45,6 +45,7 @@
 ## Rules
 
 - A value for a resource exists only when the chart has that resource.
+- With `httpRouteEnabled` on and `httpRouteParentRefs` empty, the chart fails at render time. The message names both values, and a unit test covers it.
 - `nameOverride`, `fullnameOverride`, `additionalLabels`, `additionalAnnotations`, `imagePullSecrets`, `networkPolicyEnabled`, `networkPolicyIngressFrom` and `networkPolicyMetricsFrom` stay at the top level.
 - In a chart with several components, every other value belongs to each component: `<component>.podLabels`.
 - On the same key, the value for the pod or the resource wins over the additional one. The chart's own labels win over both.
