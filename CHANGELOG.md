@@ -1,5 +1,17 @@
 # Changelog
 
+## [v0.5.0](https://github.com/ostendorf-cloud/skills/compare/v0.4.0...v0.5.0) (2026-12-26)
+
+### Breaking Changes
+
+- **chart:** fail when the HTTPRoute has no parent reference ([#174](https://github.com/ostendorf-cloud/skills/pull/174))
+
+### Features
+
+- **skills:** give each website its own imprint and privacy page ([#176](https://github.com/ostendorf-cloud/skills/pull/176))
+- **skills:** take design principles from known brands ([#175](https://github.com/ostendorf-cloud/skills/pull/175))
+- **skills:** cache pinned schemas for chart-kubeconform ([#171](https://github.com/ostendorf-cloud/skills/pull/171))
+
 ## [v0.4.0](https://github.com/ostendorf-cloud/skills/compare/v0.3.0...v0.4.0) (2026-12-25)
 
 ### Features
