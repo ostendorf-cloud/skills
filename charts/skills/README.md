@@ -43,7 +43,7 @@ helm install skills oci://ghcr.io/ostendorf-cloud/charts/skills \
 | docs.tolerations | list | `[]` | Tolerations. |
 | fullnameOverride | string | `""` | Override of the base name of the resources. |
 | httpRouteEnabled | bool | `false` | Create HTTPRoutes of the Gateway API for the components that have a host. |
-| httpRouteParentRefs | list | `[]` | Parent references of the HTTPRoutes, as a list of `{name, namespace, sectionName}`. |
+| httpRouteParentRefs | list | `[]` | Parent references of the HTTPRoutes, as a list of `{name, namespace, sectionName}`. Required when `httpRouteEnabled` is `true`: the install fails without one. |
 | imagePullSecrets | list | `[]` | Secrets for pulling the images, as a list of `{name: secret}`. |
 | imprintUrl | string | `""` | Address of the imprint, hosted by you. Both sites link it in their footer. Empty means no link. |
 | ingressAnnotations | object | `{}` | Annotations of every Ingress. |

@@ -1,5 +1,8 @@
 {{- /* SPDX-License-Identifier: Apache-2.0 */ -}}
 {{- if .Values.httpRouteEnabled }}
+{{- if not .Values.httpRouteParentRefs }}
+{{- fail "httpRouteEnabled is true but httpRouteParentRefs is empty. Set httpRouteParentRefs to the Gateway that serves the route, or set httpRouteEnabled to false." }}
+{{- end }}
 {{- range $component := list "landing" "docs" }}
 {{- $values := index $.Values $component }}
 {{- if and $values.enabled $values.ingressHost }}
@@ -12,10 +15,8 @@ metadata:
   labels:
     {{- include "skills.labels" $ctx | nindent 4 }}
 spec:
-  {{- with $.Values.httpRouteParentRefs }}
   parentRefs:
-    {{- toYaml . | nindent 4 }}
-  {{- end }}
+    {{- toYaml $.Values.httpRouteParentRefs | nindent 4 }}
   hostnames:
     - {{ $values.ingressHost | quote }}
   rules:

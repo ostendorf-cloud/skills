@@ -66,6 +66,14 @@ tests:
       - equal:
           path: metadata.name
           value: RELEASE-NAME-skills-docs
+  - it: fails when the HTTPRoute is on without a parent reference
+    template: httproute.yaml
+    set:
+      httpRouteEnabled: true
+      landing.ingressHost: example.com
+    asserts:
+      - failedTemplate:
+          errorMessage: "httpRouteEnabled is true but httpRouteParentRefs is empty. Set httpRouteParentRefs to the Gateway that serves the route, or set httpRouteEnabled to false."
   - it: creates an HTTPRoute with the paths of the layout
     template: httproute.yaml
     values:

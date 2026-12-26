@@ -29,7 +29,7 @@ ingressClassName: ""
 ingressAnnotations: {}
 # -- Create HTTPRoutes of the Gateway API for the components that have a host.
 httpRouteEnabled: false
-# -- Parent references of the HTTPRoutes, as a list of `{name, namespace, sectionName}`.
+# -- Parent references of the HTTPRoutes, as a list of `{name, namespace, sectionName}`. Required when `httpRouteEnabled` is `true`: the install fails without one.
 httpRouteParentRefs: []
 
 # -- Create a NetworkPolicy for each component.
