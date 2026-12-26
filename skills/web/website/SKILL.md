@@ -1,6 +1,6 @@
 ---
 name: website
-description: "Rules for a content site or a small product site: static or API, docs, footer with central legal links. Use when building or changing a site. Not one landing page (landing-page), not an app (web-app)."
+description: "Rules for a content site or a small product site: static or API, docs, footer, its own imprint and privacy page. Use when building or changing a site. Not one landing page (landing-page), not an app (web-app)."
 paths: "apps/site/**"
 license: Apache-2.0
 ---
@@ -37,12 +37,20 @@ license: Apache-2.0
 
 ## Footer
 
-- Links to imprint and privacy on the central legal site, as the run-time settings `imprint_url` and `privacy_url`.
+- Legal links: run-time settings `imprint_url` and `privacy_url`. Empty: no link.
 - A copyright line and the repository link.
+
+## Imprint and privacy
+
+- Every site has its own, in all its languages. Its docs link to them.
+- Text: approved blocks of the shared UI library, only those true for the site.
+- Blocks written for another operator: link to the user's pages instead.
+- Data only this site handles: describe it, quoted in the pull request.
+- Operator data: run-time settings. Missing: no legal text.
 
 ## SEO
 
-- Head, sitemaps, `robots.txt`, root page and the check of the built files: skill `seo`.
+- Skill `seo`.
 
 ## Statistics
 
@@ -51,10 +59,10 @@ license: Apache-2.0
 
 ## Never
 
-- Legal text in the site.
-- The name of the central legal site. It is a setting.
+- Other legal text without asking the user.
+- Operator data in repository, image or defaults.
 
 ## Check
 
 - Render both locales and both modes.
-- Legal links follow the settings, with and without addresses.
+- Legal links and pages, with and without settings.
