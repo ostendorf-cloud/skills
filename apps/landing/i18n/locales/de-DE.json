@@ -103,7 +103,7 @@
   "compare": {
     "eyebrow": "Vergleich",
     "title": "skills und die Alternativen",
-    "intro": "Mit einer eigenen CLAUDE.md oder AGENTS.md, mit den Skills von Anthropic oder mit obra/superpowers erreichst du einen Teil davon auch. In der Dokumentation werden alle Merkmal für Merkmal verglichen, mit einer Quelle zu jeder Angabe. Dort steht auch, wann eine Alternative besser passt.",
+    "intro": "Eine eigene CLAUDE.md oder AGENTS.md, die Skills von Anthropic und obra/superpowers decken einen Teil derselben Aufgabe ab. In der Dokumentation werden alle Merkmal für Merkmal verglichen, mit einer Quelle zu jeder Angabe. Dort steht auch, wann eine Alternative besser passt.",
     "link": "Zum Vergleich",
     "notTitle": "Wann skills nicht zu dir passt",
     "not1": "Dein Agent liest keine SKILL.md-Dateien. Die beschriebenen Installationswege gibt es für Claude Code, Codex und Antigravity.",
