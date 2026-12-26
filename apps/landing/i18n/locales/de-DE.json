@@ -17,8 +17,8 @@
   },
   "meta": {
     "title": "skills: Konventionen für Coding-Agenten",
-    "description": "Kurze Konventions-Skills für Claude Code, Codex und Antigravity, einer pro Thema, von Commits bis Helm-Charts. Als Plugin oder mit der skills CLI. Apache-2.0.",
-    "imageAlt": "Der Name skills, die Überschrift der Seite, die Namen Claude Code, Codex und Antigravity und der Befehl der skills CLI"
+    "description": "Kurze Skills mit Konventionen für Claude Code, Codex und Antigravity, je einer pro Thema, von Commits bis zu Helm-Charts. Als Plugin oder mit der skills CLI. Apache-2.0.",
+    "imageAlt": "Zu sehen sind der Name skills, die Überschrift der Seite, die Namen Claude Code, Codex und Antigravity und der Befehl der skills CLI"
   },
   "nav": {
     "label": "Hauptnavigation",
@@ -29,7 +29,7 @@
   "hero": {
     "badge": "{count} Skill · Apache-2.0 | {count} Skills · Apache-2.0",
     "title": "Konventionen für Coding-Agenten, ein Skill pro Thema",
-    "lead": "{count} Skills für Commits, Pull Requests, Go, Helm, Postgres und mehr. Ein Skill lädt, wenn die Aufgabe zu ihm passt. Die anderen kosten keinen Kontext.",
+    "lead": "{count} Skills zu Themen wie Commits, Pull Requests, Go, Helm und Postgres. Ein Skill wird erst geladen, wenn er zur Aufgabe passt, sodass die Rümpfe der anderen keinen Platz im Kontext belegen.",
     "start": "Alle Installationswege",
     "source": "Quellcode ansehen"
   },
@@ -38,32 +38,32 @@
     "claude": {
       "tab": "Claude Code",
       "title": "Claude-Code-Plugin",
-      "note": "Für dich, in jedem Projekt. Für ein Repository hängst du an beide Befehle --scope project an und committest .claude/settings.json."
+      "note": "Gilt für dich in jedem Projekt. Soll es für ein Repository gelten, hängst du an beide Befehle --scope project an und committest danach .claude/settings.json."
     },
     "codex": {
       "tab": "Codex",
       "title": "Codex-Plugin",
-      "note": "Setze omit_skill_descriptions = false unter [features] in ~/.codex/config.toml. Ohne das wählt Codex einen Skill allein nach seinem Namen."
+      "note": "Trage in ~/.codex/config.toml unter [features] die Einstellung omit_skill_descriptions = false ein. Ohne sie kann Codex einen Skill nur nach seinem Namen auswählen."
     },
     "antigravity": {
       "tab": "Antigravity",
       "title": "Antigravity-Plugin",
-      "note": "Für dich, in jedem Projekt. Zum Aktualisieren führst du den Befehl erneut aus."
+      "note": "Gilt für dich in jedem Projekt. Mit demselben Befehl aktualisierst du das Plugin."
     },
     "cli": {
       "tab": "skills CLI",
       "title": "skills CLI",
-      "note": "Für ein Repository. Braucht Node.js 22.20 oder neuer. Mit -g und -a antigravity-cli installierst du für dich. Aktualisiere mit npx skills update."
+      "note": "Gilt für ein Repository und braucht Node.js 22.20 oder neuer. Mit -g und -a antigravity-cli installierst du für dich. Zum Aktualisieren führst du npx skills update aus."
     },
     "copy": {
       "tab": "Kopie",
       "title": "Einen Skill kopieren",
-      "note": "Claude Code liest einen Skill aus .claude/skills, Codex und Antigravity aus .agents/skills. Wiederhole die Kopie nach jeder Änderung im Repository."
+      "note": "Claude Code liest Skills aus .claude/skills, Codex und Antigravity lesen sie aus .agents/skills. Wenn sich im Repository etwas ändert, musst du neu kopieren."
     },
     "link": {
       "tab": "Link",
       "title": "Einen Skill verlinken",
-      "note": "Ein Link bleibt mit git pull in deinem Klon aktuell. Für Codex und Antigravity verlinkst du nach ~/.agents/skills."
+      "note": "Mit git pull in deinem Klon bleibt der Link aktuell. Für Codex und Antigravity legst du ihn in ~/.agents/skills an."
     }
   },
   "copy": {
@@ -74,46 +74,46 @@
     "eyebrow": "So funktioniert es",
     "title": "Was nach der Installation passiert",
     "step1": {
-      "title": "Nur die Liste lädt",
-      "text": "Der Agent kennt den Namen jedes Skills und, wenn das Programm sie nicht weglässt, die Beschreibung. Der Text eines Skills bleibt aus dem Kontext."
+      "title": "Zuerst nur die Liste",
+      "text": "Der Agent kennt von jedem Skill nur den Namen und die Beschreibung, wobei manche Programme die Beschreibung weglassen. Der Rumpf, also der Text nach dem Front Matter, ist noch nicht im Kontext."
     },
     "step2": {
       "title": "Eine Aufgabe passt",
-      "text": "Passt die Aufgabe zur Beschreibung eines Skills, lädt der Agent den Rumpf dieses Skills."
+      "text": "Sobald eine Aufgabe zur Beschreibung eines Skills passt, lädt der Agent dessen Rumpf."
     },
     "step3": {
-      "title": "Der Agent befolgt ihn",
-      "text": "Ein Rumpf hat höchstens 300 Wörter. Einmal geladen, bleibt er in der Unterhaltung."
+      "title": "Der Agent hält sich daran",
+      "text": "Ein Rumpf ist höchstens 300 Wörter lang. Ist er einmal geladen, bleibt er in der Unterhaltung."
     }
   },
   "example": {
     "eyebrow": "Ein echter Skill",
     "title": "Der Skill commit, wie er im Repository steht",
-    "intro": "Er ist kurz, weil ein Skill bei jedem Laden Platz im Kontext braucht.",
+    "intro": "Er ist kurz, weil jeder geladene Skill Platz im Kontext braucht.",
     "windowTitle": "Der Skill commit im Repository",
     "link": "So schreibst du einen Skill"
   },
   "catalog": {
     "eyebrow": "Der Katalog",
-    "title": "Nach Thema gruppiert",
-    "intro": "{count} Gruppe. Sie hat in der Dokumentation eine Seite mit der Beschreibung jedes Skills. | {count} Gruppen. Jede hat in der Dokumentation eine Seite mit der Beschreibung jedes Skills.",
+    "title": "Nach Themen geordnet",
+    "intro": "Es gibt {count} Gruppe. Zu ihr findest du in der Dokumentation eine Seite mit den Beschreibungen aller Skills. | Es gibt {count} Gruppen. Zu jeder findest du in der Dokumentation eine Seite mit den Beschreibungen aller Skills.",
     "count": "{count} Skill | {count} Skills",
     "groupLink": "Die Gruppe {name} in der Dokumentation"
   },
   "compare": {
     "eyebrow": "Vergleich",
-    "title": "Neben dem, was du stattdessen nehmen könntest",
-    "intro": "Eine selbst geschriebene CLAUDE.md oder AGENTS.md, die Skills von Anthropic und obra/superpowers erledigen einen Teil derselben Aufgabe. Die Dokumentation vergleicht sie Merkmal für Merkmal, mit einer Quelle für jede Zelle, und sagt, wann welche die bessere Wahl ist.",
-    "link": "Den Vergleich lesen",
-    "notTitle": "Wann das nichts für dich ist",
-    "not1": "Dein Agent liest keine SKILL.md-Dateien. Die hier dokumentierten Installationswege gelten für Claude Code, Codex und Antigravity.",
-    "not2": "Die Regeln gehören zu einem einzigen Projekt. Befehle, Aufbau und Namen eines Projekts stehen in dessen CLAUDE.md oder AGENTS.md.",
-    "not3": "Du bist mit den Konventionen nicht einverstanden. Sie sind eigenwillig, zum Beispiel signierte Commits mit Sign-off. Kopiere die Skills, die du willst, und ändere sie."
+    "title": "skills und die Alternativen",
+    "intro": "Mit einer eigenen CLAUDE.md oder AGENTS.md, mit den Skills von Anthropic oder mit obra/superpowers erreichst du einen Teil davon auch. In der Dokumentation werden alle Merkmal für Merkmal verglichen, mit einer Quelle zu jeder Angabe. Dort steht auch, wann eine Alternative besser passt.",
+    "link": "Zum Vergleich",
+    "notTitle": "Wann skills nicht zu dir passt",
+    "not1": "Dein Agent liest keine SKILL.md-Dateien. Die beschriebenen Installationswege gibt es für Claude Code, Codex und Antigravity.",
+    "not2": "Die Regeln gelten nur in einem Projekt. Dessen Befehle, Aufbau und Namen gehören in seine CLAUDE.md oder AGENTS.md.",
+    "not3": "Du siehst manches anders. Die Konventionen legen sich fest, zum Beispiel auf signierte Commits mit Sign-off. Dann kopierst du die Skills, die du haben willst, und passt sie an."
   },
   "license": {
     "eyebrow": "Lizenz",
     "title": "Apache-2.0",
-    "text": "Nutze, ändere und teile die Skills. Auch die Checks und der Quellcode dieser Seite liegen im Repository.",
+    "text": "Du darfst die Skills nutzen, ändern und weitergeben. Im Repository liegen auch die Checks und der Quellcode dieser Seite.",
     "sourceLink": "Quellcode ansehen",
     "licenseLink": "Lizenz lesen"
   },
@@ -130,7 +130,7 @@
   },
   "error": {
     "title": "Diese Seite gibt es nicht",
-    "text": "Die Adresse ist falsch oder die Seite ist umgezogen.",
+    "text": "Die Adresse ist falsch, oder die Seite ist umgezogen.",
     "home": "Zur Startseite"
   }
 }

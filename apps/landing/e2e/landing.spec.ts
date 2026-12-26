@@ -26,7 +26,7 @@ const locales = [
     language: /^Sprache/,
     flagMark: '#dd0000',
     cli: 'skills CLI',
-    compare: 'Neben dem, was du stattdessen nehmen könntest',
+    compare: 'skills und die Alternativen',
   },
 ]
 
