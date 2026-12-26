@@ -11,9 +11,10 @@ metadata:
 
 ## First, once per product
 
-- No tokens yet: stop and ask the user for example sites, colors and character. Bring a proposal.
+- No tokens yet, or the user asked for a new look: read `references/inspiration.md` and take principles from two to four known brands, never a copy.
+- Then stop and ask the user for example sites, colors and character. Bring a proposal.
 - Put the answer into the tokens of the app. Write no design document.
-- Tokens exist: build with them and do not ask again.
+- Tokens exist and nobody asked for a new look: build with them and do not ask again.
 
 ## Rules
 
