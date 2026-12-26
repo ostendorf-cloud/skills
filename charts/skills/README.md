@@ -45,7 +45,7 @@ helm install skills oci://ghcr.io/ostendorf-cloud/charts/skills \
 | httpRouteEnabled | bool | `false` | Create HTTPRoutes of the Gateway API for the components that have a host. |
 | httpRouteParentRefs | list | `[]` | Parent references of the HTTPRoutes, as a list of `{name, namespace, sectionName}`. Required when `httpRouteEnabled` is `true`: the install fails without one. |
 | imagePullSecrets | list | `[]` | Secrets for pulling the images, as a list of `{name: secret}`. |
-| imprintUrl | string | `""` | Address of the imprint, hosted by you. Both sites link it in their footer. Empty means no link. |
+| imprintUrl | string | `""` | Address of the imprint. Both sites link it in their footer. The landing page has this page itself at `/imprint`. Empty means no link. |
 | ingressAnnotations | object | `{}` | Annotations of every Ingress. |
 | ingressClassName | string | `""` | Ingress class name. Empty means the default class of the cluster. |
 | ingressEnabled | bool | `false` | Create Ingresses for the components that have a host. |
@@ -82,7 +82,23 @@ helm install skills oci://ghcr.io/ostendorf-cloud/charts/skills \
 | networkPolicyEnabled | bool | `false` | Create a NetworkPolicy for each component. |
 | networkPolicyIngressFrom | list | `[]` | `from` entries for the site port. Empty allows every source. |
 | networkPolicyMetricsFrom | list | `[]` | `from` entries for the metrics port. Empty creates no rule for the port, so no source may reach it. |
-| privacyUrl | string | `""` | Address of the privacy policy, hosted by you. Empty means no link. |
+| operator.city | string | `""` | City. |
+| operator.contentResponsible | string | `""` | Person responsible for the content in the sense of Section 18(2) MStV, when it is not the operator. Optional: an empty value removes the line. |
+| operator.country | string | `""` | Country. Optional: an empty value removes the line. The German text shows no country. |
+| operator.dataProtection | string | `""` | Contact for questions about data protection, shown in the privacy policy. Optional: an empty value removes the line. |
+| operator.email | string | `""` | Email address. The imprint links it. |
+| operator.name | string | `""` | Name of the operator. |
+| operator.phone | string | `""` | Phone number. Optional: an empty value removes the line. |
+| operator.postalCode | string | `""` | Postal code. |
+| operator.register | string | `""` | Register entry. Optional: an empty value removes the section. |
+| operator.representative | string | `""` | Representative. Optional: an empty value removes the line. |
+| operator.street | string | `""` | Street and number. |
+| operator.vatId | string | `""` | VAT identification number. Optional: an empty value removes the section. |
+| privacyCloudflare | bool | `false` | The privacy page names Cloudflare. Set it to `true` when the host name goes through the proxy of Cloudflare and Cloudflare connects to the server with TLS. Leave it `false` when Cloudflare only answers DNS queries. |
+| privacyHetznerHosting | bool | `false` | The privacy page says that the site runs on a server that you rent. Set it to `true` for a server rented from Hetzner Online GmbH in Germany or Finland. |
+| privacyHetznerMail | bool | `false` | The privacy page says where mail to you is processed. Set it to `true` when you run your mail server on a server rented from Hetzner. |
+| privacySelfHosting | bool | `false` | The privacy page of the landing page says that the site runs on your own hardware. Set it to `true` for own hardware in Germany. With `privacyHetznerHosting` on too, that one wins. |
+| privacyUrl | string | `""` | Address of the privacy policy. Both sites link it in their footer. The landing page has this page itself at `/privacy`. Empty means no link. |
 | serviceType | string | `"ClusterIP"` | Type of the Services of the sites. |
 | testImage.digest | string | `"sha256:7e4453d5b75226300a567e6b7b865d8c0da503d1550bbf5cd57849d69c8d9d4c"` | Digest of the test image. The default pins the tag. Renovate keeps all three values current. |
 | testImage.repository | string | `"curlimages/curl"` | Repository of the image of `helm test`, a small image with `curl`. Each test pod requests the Service of its component with it. |

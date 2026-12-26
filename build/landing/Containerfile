@@ -38,7 +38,7 @@ ARG REVISION=unknown
 LABEL org.opencontainers.image.title="skills landing page" \
       org.opencontainers.image.description="The landing page of skills, served by static-server" \
       org.opencontainers.image.source="https://github.com/ostendorf-cloud/skills" \
-      org.opencontainers.image.licenses="Apache-2.0" \
+      org.opencontainers.image.licenses="Apache-2.0 AND LicenseRef-Proprietary" \
       org.opencontainers.image.version="${VERSION}" \
       org.opencontainers.image.revision="${REVISION}"
 

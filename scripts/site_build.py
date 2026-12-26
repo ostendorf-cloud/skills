@@ -32,10 +32,19 @@ EXPECTED = {
         "404.html",
         "en-US/index.html",
         "de-DE/index.html",
+        "imprint/index.html",
+        "privacy/index.html",
+        "en-US/imprint/index.html",
+        "de-DE/imprint/index.html",
+        "en-US/privacy/index.html",
+        "de-DE/privacy/index.html",
         "og/og-en-US.png",
         "og/og-de-DE.png",
     ),
 }
+
+# The names of the language cookies that the sites set once. No build names one again.
+OLD_COOKIES = {"docs": "duxt_locale", "landing": "skills_locale"}
 
 
 def parse_environment(text: str) -> dict[str, str]:
@@ -65,6 +74,16 @@ def source_maps(public: Path) -> list[str]:
     return sorted(path.relative_to(public).as_posix() for path in public.rglob("*.map"))
 
 
+def old_cookies(name: str, public: Path) -> list[str]:
+    """Files of a build that hold the name of the old language cookie of its site."""
+    cookie = OLD_COOKIES[name].encode()
+    return sorted(
+        path.relative_to(public).as_posix()
+        for path in public.rglob("*")
+        if path.is_file() and cookie in path.read_bytes()
+    )
+
+
 def build(name: str, env: Mapping[str, str] | None = None) -> int:
     values = parse_environment((ROOT / "build" / name / "build.env").read_text(encoding="utf-8"))
     output = ROOT / "apps" / name / ".output"
@@ -78,6 +97,10 @@ def verify(name: str) -> int:
     public = ROOT / "apps" / name / ".output" / "public"
     problems = [f"{name}: {relative} is missing" for relative in missing_files(name, public)]
     problems += [f"{name}: {relative} is a source map" for relative in source_maps(public)]
+    problems += [
+        f"{name}: {relative} names the old cookie {OLD_COOKIES[name]}"
+        for relative in old_cookies(name, public)
+    ]
     for problem in problems:
         print(f"site build: {problem}", file=sys.stderr)
     return 1 if problems else 0

@@ -40,6 +40,12 @@ EXAMPLE_ENV: Mapping[str, Mapping[str, str]] = {
     "landing": {
         "STATIC_SERVER_PUBLIC_URL": "https://example.com",
         "STATIC_SERVER_VAR_DOCS_URL": "https://docs.example.com",
+        # An invented operator, so that the imprint shows its text.
+        "STATIC_SERVER_VAR_OPERATOR_NAME": "Erika Example",
+        "STATIC_SERVER_VAR_OPERATOR_STREET": "Example Street 1",
+        "STATIC_SERVER_VAR_OPERATOR_POSTAL_CODE": "12345",
+        "STATIC_SERVER_VAR_OPERATOR_CITY": "Example City",
+        "STATIC_SERVER_VAR_OPERATOR_EMAIL": "mail@example.com",
     },
 }
 REQUIRED_LABELS = (
@@ -219,6 +225,14 @@ def asset_findings(name: str, body: str, prefix: str, base: str) -> list[str]:
     return findings
 
 
+def imprint_findings(status: int, body: str) -> list[str]:
+    """Findings when the German imprint does not answer with the operator of the container."""
+    name = EXAMPLE_ENV["landing"]["STATIC_SERVER_VAR_OPERATOR_NAME"]
+    if status != 200:
+        return [f"landing: the imprint answers {status}"]
+    return [] if name in body else ["landing: the imprint does not name the operator"]
+
+
 def check_published(engine: str, name: str, container: str) -> list[str]:
     """Reads real answers from an image that publishes its port."""
     base = f"http://{published_address(engine, container)}"
@@ -235,6 +249,9 @@ def check_published(engine: str, name: str, container: str) -> list[str]:
         findings.append(f"{name}: the canonical link does not carry {public}")
     if name == "landing" and EXAMPLE_ENV["landing"]["STATIC_SERVER_VAR_DOCS_URL"] not in body:
         findings.append("landing: the link to the documentation is not in the page")
+    if name == "landing":
+        status, _, imprint = fetch(base + "/de-DE/imprint/")
+        findings += imprint_findings(status, imprint)
     findings += asset_findings(name, body, PREFIXES[name], base)
     if fetch(prefix + "/healthz")[0] != 200:
         findings.append(f"{name}: /healthz does not answer 200")

@@ -7,8 +7,7 @@
   },
   "preferences": {
     "languageCurrent": "Language: {name}",
-    "theme": "Theme",
-    "themeCurrent": "Theme: {name}"
+    "theme": "Theme"
   },
   "theme": {
     "system": "System",
@@ -126,7 +125,18 @@
     "legalLabel": "Legal",
     "imprint": "Imprint",
     "privacy": "Privacy",
-    "newTab": "(opens in a new tab)"
+    "copyright": "© {year} Simon Ostendorf"
+  },
+  "imprint": {
+    "title": "Imprint",
+    "description": "Imprint of the website of skills."
+  },
+  "privacy": {
+    "title": "Privacy policy",
+    "description": "Privacy policy of the website of skills and its documentation."
+  },
+  "legal": {
+    "missing": "This page is not set up on this installation."
   },
   "error": {
     "title": "This page does not exist",

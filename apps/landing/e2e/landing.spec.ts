@@ -17,6 +17,9 @@ const locales = [
     language: /^Language/,
     flagMark: '#3c3b6e',
     cli: 'skills CLI',
+    imprint: 'Imprint',
+    privacy: 'Privacy policy',
+    sections: ['Hosting on our own hardware', 'Information about the controller', 'Local storage', 'Server log files', 'Inquiry by email or phone'],
     compare: 'Next to what you might use instead',
   },
   {
@@ -26,6 +29,9 @@ const locales = [
     language: /^Sprache/,
     flagMark: '#dd0000',
     cli: 'skills CLI',
+    imprint: 'Impressum',
+    privacy: 'Datenschutzerklärung',
+    sections: ['Hosting auf eigener Hardware', 'Hinweis zur verantwortlichen Stelle', 'Lokaler Speicher', 'Server-Log-Dateien', 'Anfrage per E-Mail oder Telefon'],
     compare: 'skills und die Alternativen',
   },
 ]
@@ -123,6 +129,50 @@ for (const locale of locales) {
       )
     })
 
+    test('shows the operator on the imprint', async ({ page }) => {
+      await page.goto(`/${locale.code}/imprint/`)
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(locale.imprint)
+      await expect(page.getByRole('main').getByText('Erika Example').first()).toBeVisible()
+      const result = await new AxeBuilder({ page }).analyze()
+      expect(result.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([])
+    })
+
+    test('shows the sections of the privacy page, without an accessibility finding', async ({ page }) => {
+      await page.goto(`/${locale.code}/privacy/`)
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(locale.privacy)
+      for (const section of locale.sections) {
+        await expect(page.getByRole('heading', { level: 2, name: section })).toBeVisible()
+      }
+      await expect(page.getByRole('main')).toContainText('skills_install')
+      const result = await new AxeBuilder({ page }).analyze()
+      expect(result.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([])
+    })
+
+    test.describe('with this language in the browser', () => {
+      test.use({ locale: locale.code })
+
+      for (const path of ['imprint', 'privacy']) {
+        test(`/${path}/ leads to it`, async ({ page }) => {
+          await page.goto(`/${path}/`)
+          await expect(page).toHaveURL(new RegExp(`/${locale.code}/${path}/$`))
+        })
+      }
+    })
+
+    test('logs nothing and never scrolls sideways at 360 pixels', async ({ page }) => {
+      const messages: string[] = []
+      page.on('console', (message) => messages.push(message.text()))
+      page.on('pageerror', (error) => messages.push(error.message))
+      await page.setViewportSize({ width: 360, height: 900 })
+      for (const path of ['', 'imprint/', 'privacy/']) {
+        await page.goto(`/${locale.code}/${path}`)
+        await page.waitForLoadState('networkidle')
+        const sideways = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+        expect(sideways, path).toBeLessThanOrEqual(0)
+      }
+      expect(messages).toEqual([])
+    })
+
     test('links to the imprint and not to a privacy policy that is not set', async ({ page }) => {
       await page.goto(`/${locale.code}/`)
       const footer = page.getByRole('contentinfo')
@@ -134,6 +184,24 @@ for (const locale of locales) {
     })
   })
 }
+
+test('a choice of language is stored, the root address follows it and there is no cookie', async ({
+  page,
+  context,
+}) => {
+  await page.goto('/en-US/')
+  // The page is prerendered, so a click before the page has loaded opens nothing: try again until it does.
+  await expect(async () => {
+    await page.getByRole('button', { name: /^Language/ }).click()
+    await expect(page.getByRole('menuitemradio', { name: 'Deutsch' })).toBeVisible({ timeout: 1000 })
+  }).toPass({ timeout: 15_000 })
+  await page.getByRole('menuitemradio', { name: 'Deutsch' }).click()
+  await expect(page).toHaveURL(/\/de-DE\/$/)
+  expect(await page.evaluate(() => localStorage.getItem('ui-locale'))).toBe('de-DE')
+  await page.goto('/')
+  await expect(page).toHaveURL(/\/de-DE\/$/)
+  expect(await context.cookies()).toEqual([])
+})
 
 test('the color mode control switches to dark and keeps the choice', async ({ page }) => {
   await page.goto('/en-US/')
