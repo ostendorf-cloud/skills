@@ -7,8 +7,7 @@
   },
   "preferences": {
     "languageCurrent": "Sprache: {name}",
-    "theme": "Darstellung",
-    "themeCurrent": "Darstellung: {name}"
+    "theme": "Darstellung"
   },
   "theme": {
     "system": "System",
@@ -126,7 +125,18 @@
     "legalLabel": "Rechtliches",
     "imprint": "Impressum",
     "privacy": "Datenschutz",
-    "newTab": "(öffnet in einem neuen Tab)"
+    "copyright": "© {year} Simon Ostendorf"
+  },
+  "imprint": {
+    "title": "Impressum",
+    "description": "Impressum der Website von skills."
+  },
+  "privacy": {
+    "title": "Datenschutzerklärung",
+    "description": "Datenschutzerklärung der Website von skills und ihrer Dokumentation."
+  },
+  "legal": {
+    "missing": "Diese Seite ist in dieser Installation nicht eingerichtet."
   },
   "error": {
     "title": "Diese Seite gibt es nicht",

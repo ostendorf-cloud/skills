@@ -44,6 +44,13 @@ export default defineConfig({
       STATIC_SERVER_VAR_DOCS_URL: 'https://docs.example.com',
       STATIC_SERVER_VAR_REPOSITORY_URL: 'https://github.com/example/skills',
       STATIC_SERVER_VAR_IMPRINT_URL: 'https://example.com/imprint',
+      // An invented operator, so that the legal pages show their text.
+      STATIC_SERVER_VAR_OPERATOR_NAME: 'Erika Example',
+      STATIC_SERVER_VAR_OPERATOR_STREET: 'Example Street 1',
+      STATIC_SERVER_VAR_OPERATOR_POSTAL_CODE: '12345',
+      STATIC_SERVER_VAR_OPERATOR_CITY: 'Example City',
+      STATIC_SERVER_VAR_OPERATOR_EMAIL: 'mail@example.com',
+      STATIC_SERVER_VAR_PRIVACY_SELF_HOSTING: 'true',
     },
   },
 })

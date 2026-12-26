@@ -26,9 +26,23 @@ export default defineNuxtConfig({
 
   nitro: {
     prerender: {
-      // The root page that leads to a language, the two files for search engines and the page for
-      // an unknown address. The pages of the languages are found through their links.
-      routes: ['/index.html', '/en-US/', '/de-DE/', '/robots.txt', '/sitemap.xml', '/404.html'],
+      // The start pages that lead to a language, the two files for search engines and the page for
+      // an unknown address. The start page of each language is found through its links. The imprint
+      // and the privacy page are named here: the links to them are placeholders in the build.
+      routes: [
+        '/index.html',
+        '/imprint/index.html',
+        '/privacy/index.html',
+        '/en-US/',
+        '/de-DE/',
+        '/en-US/imprint/',
+        '/de-DE/imprint/',
+        '/en-US/privacy/',
+        '/de-DE/privacy/',
+        '/robots.txt',
+        '/sitemap.xml',
+        '/404.html',
+      ],
       failOnError: true,
     },
   },
@@ -48,14 +62,6 @@ export default defineNuxtConfig({
       { code: 'en-US', language: 'en-US', name: 'English', file: 'en-US.json' },
       { code: 'de-DE', language: 'de-DE', name: 'Deutsch', file: 'de-DE.json' },
     ],
-    // First visit: the path, then the stored choice, then the browser, then the default.
-    detectBrowserLanguage: {
-      useCookie: true,
-      cookieKey: 'skills_locale',
-      cookieSecure: !import.meta.dev,
-      redirectOn: 'root',
-      alwaysRedirect: false,
-      fallbackLocale: defaultLocale,
-    },
+    detectBrowserLanguage: false,
   },
 })

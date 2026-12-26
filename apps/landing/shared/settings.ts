@@ -23,7 +23,7 @@ export interface Settings {
   privacyUrl: string
   /** The sitemap of the documentation when it shares the host of this site, for robots.txt. Empty means none. */
   docsSitemap: string
-  /** The base path in the files the build writes by hand: the root page. Empty at the root of a host. */
+  /** The base path in the files the build writes by hand: the start pages. Empty at the root of a host. */
   basePath: string
 }
 
@@ -94,6 +94,6 @@ export function docsLink(settings: Settings, locale: string, path = ''): string 
 }
 
 /** The address of this site in one locale. */
-export function pageUrl(settings: Settings, locale: string): string {
-  return `${settings.siteUrl}/${locale}/`
+export function pageUrl(settings: Settings, locale: string, path = ''): string {
+  return `${settings.siteUrl}/${locale}${path}/`
 }

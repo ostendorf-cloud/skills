@@ -52,7 +52,7 @@ export default defineNuxtConfig({
     defaultLocale: 'en-US',
     baseUrl: siteUrl,
     trailingSlash: true,
-    detectBrowserLanguage: { fallbackLocale: 'en-US' },
+    detectBrowserLanguage: false,
   },
 
   // Icons come from the bundle of the site, never from the Iconify API. The layer names the

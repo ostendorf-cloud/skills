@@ -68,4 +68,4 @@ To change a skill or run the checks, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## 📄 License
 
-[Apache-2.0](LICENSE).
+[Apache-2.0](LICENSE). The legal texts of the landing page are not part of it: [NOTICE](NOTICE).

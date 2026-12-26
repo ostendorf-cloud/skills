@@ -1,8 +1,11 @@
 # SPDX-License-Identifier: Apache-2.0
+import io
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stderr
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -37,6 +40,21 @@ class Verify(unittest.TestCase):
             self.assertIn("robots.txt", site_build.missing_files("docs", public))
             self.assertNotIn("index.html", site_build.missing_files("docs", public))
             self.assertEqual(site_build.source_maps(public), ["_nuxt/a.js.map"])
+
+    def test_reports_a_file_with_the_name_of_an_old_cookie(self) -> None:
+        for name, cookie in (("docs", "duxt_locale"), ("landing", "skills_locale")):
+            with self.subTest(name), tempfile.TemporaryDirectory() as temp:
+                root = Path(temp)
+                public = root / "apps" / name / ".output" / "public"
+                for relative in site_build.EXPECTED[name]:
+                    (public / relative).parent.mkdir(parents=True, exist_ok=True)
+                    (public / relative).write_text("x", encoding="utf-8")
+                errors = io.StringIO()
+                with mock.patch.object(site_build, "ROOT", root), redirect_stderr(errors):
+                    self.assertEqual(site_build.verify(name), 0)
+                    (public / "a.js").write_text(f"const key = '{cookie}'", encoding="utf-8")
+                    self.assertEqual(site_build.verify(name), 1)
+                self.assertIn(f"a.js names the old cookie {cookie}", errors.getvalue())
 
     def test_the_command_builds_one_app(self) -> None:
         self.assertEqual(site_build.build_command("docs")[:3], ["pnpm", "--filter", "@skills/docs"])

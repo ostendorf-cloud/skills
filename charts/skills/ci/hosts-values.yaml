@@ -8,6 +8,13 @@ httpRouteParentRefs:
     namespace: infra
 imprintUrl: https://example.com/imprint
 privacyUrl: https://example.com/privacy
+privacySelfHosting: true
+operator:
+  name: Erika Example
+  street: Example Street 1
+  postalCode: "12345"
+  city: Example City
+  email: mail@example.com
 landing:
   ingressHost: example.com
   ingressTlsSecret: example-tls

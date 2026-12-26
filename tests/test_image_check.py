@@ -64,6 +64,23 @@ class ImageFindings(unittest.TestCase):
         self.assertEqual(image_check.config_findings({"Config": GOOD_CONFIG}), [])
 
 
+class ImprintFindings(unittest.TestCase):
+    def test_the_imprint_with_the_operator_has_none(self) -> None:
+        self.assertEqual(image_check.imprint_findings(200, "<p>Erika Example</p>"), [])
+
+    def test_an_imprint_without_the_operator_is_found(self) -> None:
+        self.assertEqual(
+            image_check.imprint_findings(200, "<h1>Impressum</h1>"),
+            ["landing: the imprint does not name the operator"],
+        )
+
+    def test_another_status_is_found(self) -> None:
+        self.assertEqual(
+            image_check.imprint_findings(404, "Erika Example"),
+            ["landing: the imprint answers 404"],
+        )
+
+
 class ContainerFindings(unittest.TestCase):
     def test_a_hardened_container_has_none(self) -> None:
         self.assertEqual(image_check.container_findings(GOOD_CONTAINER, True), [])
