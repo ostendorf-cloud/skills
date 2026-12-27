@@ -25,6 +25,13 @@ Rules for the app in `apps/docs` and its image. They work around `duxt` 0.25.0. 
 - Sitemap: the module adds the base path to `i18n.baseUrl`, which already has it. `static-server` folds the doubled placeholder. Another file server needs a fix in the build.
 - `llms.txt`, `llms-full.txt` and `rss.xml` hold the origin without the base path. List them under `origin_with_base` in `static-server.yaml`.
 
+## Redirects
+
+- The layer writes a page with a meta refresh for each path in `redirectFrom` and for each folder without a page of its own. A folder page also has a second target in an inline script, `location.replace(...)`, which acts before the refresh. Both targets lack the base path, so below a path they lead nowhere.
+- `redirectFrom` also gets such a page for every language of the layer, such as `fr-FR`, not only for those of the site.
+- Keep `redirectFrom`. A local Nuxt module corrects the written files in the Nitro hook `compiled`: it puts the base path in front of each target that lacks it, in the refresh and in the script, and deletes the redirect pages of languages the site does not have.
+- Test it in a build with `NUXT_APP_BASE_URL` set: every refresh and script target starts with the base path and its page exists in the output.
+
 ## Sitemap
 
 A local Nuxt module corrects the written files in the Nitro hook `prerender:done`:

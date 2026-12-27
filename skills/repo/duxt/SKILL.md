@@ -11,19 +11,19 @@ license: Apache-2.0
 
 - Pages are Markdown in `docs/` at the repository root. Nothing but content lives there.
 - The site is an app beside it, `apps/docs`, that extends the duxt layer. Do not fork the layer.
-- Static build and image: `references/static-build.md`.
+- Static build, image: `references/static-build.md`.
 - Preview pictures: set `ogImage.security.renderTimeout` to `120_000` in `apps/docs/nuxt.config.ts`.
 - `docs/index.md`, then numbered folders `01.getting-started`, `02.guides` and so on.
 - Files are numbered `1.name.md`. The number orders the sidebar and is not in the URL.
 - Every folder has `.navigation.yml` with `title` and `icon`.
 - Links are absolute paths without number or extension: `/guides/name`.
-- Reuse text with `_partials/`. Never copy it.
+- Reuse text with `_partials/`.
 
 ## Front matter
 
 - Every page has `title`, `description` and `icon` (`lucide:name`).
 - No `#` heading in the body: the title is the heading.
-- A moved page lists its old paths in `redirectFrom`.
+- A moved page lists its old paths in `redirectFrom`. Below a path: `references/static-build.md`.
 - A draft is named `name.draft.md`.
 
 ## Languages
