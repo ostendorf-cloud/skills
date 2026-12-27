@@ -13,6 +13,8 @@ const locales = [
   {
     code: 'en-US',
     heading: /Conventions for coding agents/,
+    home: 'skills, to the top of the page',
+    theme: 'Theme',
     docs: 'Documentation',
     language: /^Language/,
     flagMark: '#3c3b6e',
@@ -25,6 +27,8 @@ const locales = [
   {
     code: 'de-DE',
     heading: /Konventionen für Coding-Agenten/,
+    home: 'skills, zum Seitenanfang',
+    theme: 'Darstellung',
     docs: 'Dokumentation',
     language: /^Sprache/,
     flagMark: '#dd0000',
@@ -102,21 +106,48 @@ for (const locale of locales) {
       await expect(page.locator('p', { hasText: new RegExp(`^\\s*${catalog.skills} skills? · Apache`, 'i') })).toBeVisible()
     })
 
-    test('has the header in the order of the skill', async ({ page }) => {
-      await page.goto(`/${locale.code}/`)
-      const header = page.getByRole('banner')
-      const names = await header.getByRole('link').or(header.getByRole('button')).allTextContents()
-      expect(names.length).toBeGreaterThanOrEqual(3)
-      const buttons = header.getByRole('button')
-      await expect(buttons.nth(0)).toHaveAccessibleName(locale.language)
-      await expect(buttons.nth(0).locator('svg[aria-hidden="true"]')).toHaveCount(1)
-      await expect(buttons.nth(0).locator(`svg rect[fill="${locale.flagMark}"]`)).toHaveCount(1)
-      await expect(header.getByRole('link', { name: locale.docs })).toHaveAttribute('href', /docs\.example\.com/)
-      await expect(header.getByRole('link', { name: /GitHub|Repository/ })).toHaveAttribute(
-        'href',
-        'https://github.com/example/skills',
-      )
-    })
+    for (const width of [360, 1440]) {
+      test(`keeps documentation beside the name at ${width}px`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 })
+        await page.goto(`/${locale.code}/`, { waitUntil: 'networkidle' })
+        const header = page.getByRole('banner')
+        const links = header.getByRole('link')
+        const buttons = header.getByRole('button')
+        const items = links.or(buttons)
+        const docs = header.getByRole('link', { name: locale.docs, exact: true })
+        const prefix = locale.code === 'en-US' ? '' : `/${locale.code}`
+
+        await expect(items).toHaveCount(5)
+        await expect(items.nth(0)).toHaveAccessibleName(locale.home)
+        await expect(links.first()).toHaveAttribute('href', `/${locale.code}/`)
+        await expect(items.nth(1)).toHaveAccessibleName(locale.docs)
+        await expect(docs).toBeVisible()
+        await expect(docs).toHaveAttribute('href', `https://docs.example.com${prefix}/`)
+        await expect(items.nth(2)).toHaveAccessibleName(locale.language)
+        await expect(buttons.first().locator('svg[aria-hidden="true"]')).toHaveCount(1)
+        await expect(buttons.first().locator(`svg rect[fill="${locale.flagMark}"]`)).toHaveCount(1)
+        await expect(items.nth(3)).toHaveAccessibleName(locale.theme)
+        await expect(items.nth(4)).toHaveAccessibleName(/GitHub|Repository/)
+        await expect(links.last()).toHaveAttribute('href', 'https://github.com/example/skills')
+
+        const boxes = await items.evaluateAll((nodes) =>
+          nodes.map((node) => {
+            const { left, right, top, height } = node.getBoundingClientRect()
+            return { left, right, center: top + height / 2 }
+          }),
+        )
+        const home = boxes[0]!
+        for (const [index, box] of boxes.slice(1).entries()) {
+          expect(Math.abs(box.center - home.center)).toBeLessThan(2)
+          const gap = box.left - boxes[index]!.right
+          expect(gap).toBeGreaterThanOrEqual(0)
+          // Only the space between documentation and the language switch should grow.
+          if (index !== 1) expect(gap).toBeLessThanOrEqual(24)
+        }
+        expect(boxes[2]!.left).toBeGreaterThan(width / 2)
+        expect(width - boxes[4]!.right).toBeCloseTo(home.left, 0)
+      })
+    }
 
     test('links the groups to the documentation in the language of the page', async ({ page }) => {
       await page.goto(`/${locale.code}/`)

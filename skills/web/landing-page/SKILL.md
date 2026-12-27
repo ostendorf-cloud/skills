@@ -9,7 +9,7 @@ license: Apache-2.0
 
 ## Build
 
-- Own app, prerendered to HTML, on the shared UI library only.
+- Separate prerendered HTML app, shared UI library only.
 - Locale and color mode: skills `i18n` and `theming`, controls included.
 - Own mark and accent color per product, the same in docs and app. New look: skill `web-design` first.
 - A background with depth (grid, glow or pattern) in CSS or SVG, contrast checked, `prefers-reduced-motion` respected.
@@ -19,8 +19,9 @@ license: Apache-2.0
 
 ## Header
 
-- Left: product name.
-- Right, in order: documentation, language, color mode, repository as the mark of its forge.
+- Use the shared header’s documentation property. No custom header or manually placed documentation link.
+- Left: product name immediately followed by documentation, even on phones.
+- Right, in order: language, theme, repository (forge mark), app button if present.
 
 ## Sections, in order
 
@@ -32,22 +33,22 @@ license: Apache-2.0
 6. Closing call to action.
 7. Footer with legal links.
 
-- A switch lists only ways that exist. An example with variants gets a switch too.
+- Offer only available options. Give example variants a switch.
 - Planned hosted service: note without date, price or form.
 - No user interface: `references/no-interface.md`.
 
 ## Settings
 
-- Links and legal addresses are run-time settings. An empty legal address shows no link.
+- Configure links at runtime. Hide empty legal links.
 - SEO: skill `seo`.
 - Statistics: skill `statistics`.
 
 ## Never
 
 - Invented numbers, customers, testimonials or prices.
-- A request to another origin.
-- A script or style that needs `unsafe-inline`.
-- A hand-drawn mock-up.
+- Cross-origin requests.
+- Scripts or styles requiring `unsafe-inline`.
+- Hand-drawn mock-ups.
 - Layout shift from images or late settings.
 
 ## Check
