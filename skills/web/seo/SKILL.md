@@ -14,7 +14,7 @@ license: Apache-2.0
 - For sign-in apps, set `noindex` in both a meta tag and `X-Robots-Tag`.
 - Exclude `noindex` pages from sitemaps.
 - Allow crawlers to read `noindex` pages in `robots.txt`.
-- For a language selector at the root, use `noindex, follow` and plain links to each language.
+- Use the root only as a language selector with `noindex, follow` and plain links to each language.
 - Give each indexable page one `h1`, a unique title and a unique description from its content.
 - Use an absolute self-referencing canonical link.
 - Include absolute alternate links for every locale including the current one and `x-default`.
