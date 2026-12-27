@@ -9,6 +9,7 @@
   "skills": [
     "./skills/meta/write-skill",
     "./skills/work/ask-user",
+    "./skills/work/generated-media",
     "./skills/work/grill-me",
     "./skills/work/product-name",
     "./skills/work/orchestrator",

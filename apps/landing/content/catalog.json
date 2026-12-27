@@ -1,5 +1,5 @@
 {
-  "skills": 64,
+  "skills": 65,
   "groups": [
     {
       "name": "api",
@@ -140,9 +140,10 @@
     },
     {
       "name": "work",
-      "count": 5,
+      "count": 6,
       "skills": [
         "ask-user",
+        "generated-media",
         "grill-me",
         "orchestrator",
         "product-name",
