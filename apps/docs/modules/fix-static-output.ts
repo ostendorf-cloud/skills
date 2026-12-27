@@ -1,13 +1,15 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { defineNuxtModule } from '@nuxt/kit'
+import { fixRedirects } from '../build/redirect-base'
 import { fixSitemaps, removePreviews } from '../build/sitemap-alternates'
 import { siteLocales } from '../site'
 
 // The sitemap module lists a sitemap for every language of the theme and knows only some of the
 // alternate links. After the prerender the sitemaps get the languages of the site and the
 // alternate links of every page (build/sitemap-alternates.ts), and the previews of the layer, a
-// development aid, are left out of the files.
+// development aid, are left out of the files. The redirect pages of the folders get the base path
+// (build/redirect-base.ts).
 export default defineNuxtModule({
   meta: { name: 'fix-static-output' },
   setup(_options, nuxt) {
@@ -18,6 +20,7 @@ export default defineNuxtModule({
       // The static files of the layer are copied when the build ends, after the prerender.
       nitro.hooks.hook('compiled', async () => {
         await removePreviews(nitro.options.output.publicDir)
+        await fixRedirects(nitro.options.output.publicDir, nitro.options.baseURL)
       })
     })
   },
