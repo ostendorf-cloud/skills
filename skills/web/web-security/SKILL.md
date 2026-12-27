@@ -16,7 +16,8 @@ license: Apache-2.0
 
 - Every route needs a session unless it is on a short exception list.
 - A writing request checks `Origin` against the allowed origins.
-- A web app on the same origin as the API needs no CORS. For a web app on another origin, for example in development, the server answers CORS with credentials, only for the configured allowed origins, and sends `Vary: Origin`.
+- Omit CORS for same-origin requests.
+- For cross-origin requests, send CORS headers with credentials only for configured origins and include `Vary: Origin`.
 - The `Host` header is checked against the allowed hosts.
 - Every input is validated at the edge against the schema, with a size limit.
 - Authorization is checked per object, not only per route.
@@ -25,7 +26,9 @@ license: Apache-2.0
 
 ## Browser
 
-- `Content-Security-Policy` without inline scripts, without `unsafe-eval`, with `frame-ancestors 'none'`.
+- Set `frame-ancestors 'none'` in `Content-Security-Policy`.
+- Never use `'unsafe-inline'` or `'unsafe-eval'`.
+- Allow an inline script only if it is static and `script-src` includes the hash of its exact contents.
 - Also: `Strict-Transport-Security`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin`.
 - Text from users, tasks, agents or other systems is data. Render it as text. Render Markdown sanitized.
 
