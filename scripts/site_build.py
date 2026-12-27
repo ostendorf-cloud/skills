@@ -13,6 +13,7 @@ Usage:
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -45,6 +46,13 @@ EXPECTED = {
 
 # The names of the language cookies that the sites set once. No build names one again.
 OLD_COOKIES = {"docs": "duxt_locale", "landing": "skills_locale"}
+
+# The base path that every build gets from its `build.env`.
+BASE = "/__ss_base__/"
+
+# The two ways a redirect page names its target.
+REFRESH = re.compile(r'<meta http-equiv="refresh" content="0; url=([^"]*)"')
+SCRIPT = re.compile(r'<script>location\.replace\("([^"]*)"')
 
 
 def parse_environment(text: str) -> dict[str, str]:
@@ -84,6 +92,23 @@ def old_cookies(name: str, public: Path) -> list[str]:
     )
 
 
+def redirect_problems(public: Path) -> list[str]:
+    """Targets of redirect pages that lack the base path or lead to no page of the build."""
+    problems: list[str] = []
+    for path in sorted(public.rglob("index.html")):
+        text = path.read_text(encoding="utf-8")
+        refresh = REFRESH.findall(text)
+        if not refresh:
+            continue
+        relative = path.relative_to(public).as_posix()
+        for target in dict.fromkeys(refresh + SCRIPT.findall(text)):
+            if not target.startswith(BASE):
+                problems.append(f"{relative} redirects to {target}, without the base path")
+            elif not (public / target.removeprefix(BASE) / "index.html").is_file():
+                problems.append(f"{relative} redirects to {target}, which is not in the build")
+    return problems
+
+
 def build(name: str, env: Mapping[str, str] | None = None) -> int:
     values = parse_environment((ROOT / "build" / name / "build.env").read_text(encoding="utf-8"))
     output = ROOT / "apps" / name / ".output"
@@ -101,6 +126,7 @@ def verify(name: str) -> int:
         f"{name}: {relative} names the old cookie {OLD_COOKIES[name]}"
         for relative in old_cookies(name, public)
     ]
+    problems += [f"{name}: {problem}" for problem in redirect_problems(public)]
     for problem in problems:
         print(f"site build: {problem}", file=sys.stderr)
     return 1 if problems else 0

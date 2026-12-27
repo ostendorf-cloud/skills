@@ -56,6 +56,41 @@ class Verify(unittest.TestCase):
                     self.assertEqual(site_build.verify(name), 1)
                 self.assertIn(f"a.js names the old cookie {cookie}", errors.getvalue())
 
+    def test_reports_a_redirect_without_the_base_path_or_without_a_page(self) -> None:
+        def page(script: str, refresh: str) -> str:
+            return (
+                f'<script>location.replace("{script}"+location.search+location.hash)</script>'
+                f'<meta http-equiv="refresh" content="0; url={refresh}">'
+            )
+
+        good = "/__ss_base__/guides/x"
+        cases = {
+            "both correct": (page(good, good), []),
+            "refresh only, with a slash": (
+                f'<meta http-equiv="refresh" content="0; url={good}/">',
+                [],
+            ),
+            "script without the base path": (
+                page("/guides/x", good),
+                ["guides/index.html redirects to /guides/x, without the base path"],
+            ),
+            "refresh without the base path": (
+                page(good, "/guides/x"),
+                ["guides/index.html redirects to /guides/x, without the base path"],
+            ),
+            "no such page": (
+                page(f"{good}y", f"{good}y"),
+                [f"guides/index.html redirects to {good}y, which is not in the build"],
+            ),
+        }
+        for name, (text, expected) in cases.items():
+            with self.subTest(name), tempfile.TemporaryDirectory() as temp:
+                public = Path(temp)
+                (public / "guides" / "x").mkdir(parents=True)
+                (public / "guides" / "x" / "index.html").write_text("x", encoding="utf-8")
+                (public / "guides" / "index.html").write_text(text, encoding="utf-8")
+                self.assertEqual(site_build.redirect_problems(public), expected)
+
     def test_the_command_builds_one_app(self) -> None:
         self.assertEqual(site_build.build_command("docs")[:3], ["pnpm", "--filter", "@skills/docs"])
 
