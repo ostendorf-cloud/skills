@@ -4,7 +4,7 @@
 
 ## Local images
 
-The desktop app bundles stable-diffusion.cpp. Check that the machine has the downloaded weights for SD 1.5, SDXL or Z-Image. Select the local model in the app.
+The desktop app bundles stable-diffusion.cpp. Check the system RAM before choosing SD 1.5, SDXL or Z-Image. The desktop guide recommends 16 GB of system RAM for Z-Image. On an M-series Mac with 8 GB of RAM, use SD 1.5. Z-Image can hang the system on these Macs. Check that the weights for the chosen model are on the machine before selecting it in the app.
 
 ## Local video
 
