@@ -17,7 +17,8 @@ license: Apache-2.0
 - A script file in the head, not inline, sets the attribute from the stored choice before first paint. The control updates it on each switch.
 - The label names the current choice only after mount: the build does not know it.
 - Colors are semantic CSS variables: `background`, `foreground`, `muted`, `border`, `accent`, `destructive`.
-- Each variable has a light and a dark value, defined in one token file. The UI library gives defaults, the app overrides them.
+- Each variable has a light and a dark value, in one token file of the repository.
+- Landing page, docs and app of a product import it. It overrides the UI library defaults.
 - A component names the role, never the color.
 - Radius, spacing and font sizes are tokens too.
 - Contrast of text on its background: at least 4.5:1, or 3:1 from 24px.
