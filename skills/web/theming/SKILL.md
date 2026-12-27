@@ -10,12 +10,17 @@ license: Apache-2.0
 - Three choices: light, dark, system. Default is system.
 - Nuxt: `@nuxtjs/color-mode`. The choice is stored.
 - The right theme is set before first paint.
-- The control is one icon button that shows the current setting.
-- Light, dark and system each have an icon of their own. System is not the resolved light or dark.
-- A switch updates the icon at once. After a reload the first paint has the stored icon: no flash, no hydration mismatch.
-- A prerendered page holds all three icons. An attribute on `html`, such as `data-theme-preference`, selects the visible one in CSS. Without it, system shows.
-- A script file in the head, not inline, sets the attribute from the stored choice before first paint. The control updates it on each switch.
-- The label names the current choice only after mount: the build does not know it.
+- Show the current choice on one icon button.
+- Give light, dark and system distinct icons.
+- Update the icon immediately on each change.
+- On reload, show the stored icon from first paint without a flash or hydration mismatch.
+- Prerender all three icons.
+- Use CSS to select the icon by a preference attribute on `html`, defaulting to system.
+- In the head, use a script file or an inline script that meets `web-security`.
+- Have the script set the attribute from storage before first paint.
+- Update the attribute on each control change.
+- Give the control an accessible name such as “Theme”.
+- If the name includes the stored choice, add it only after mount.
 - Colors are semantic CSS variables: `background`, `foreground`, `muted`, `border`, `accent`, `destructive`.
 - Each variable has a light and a dark value, in one token file of the repository.
 - Landing page, docs and app of a product import it. It overrides the UI library defaults.
