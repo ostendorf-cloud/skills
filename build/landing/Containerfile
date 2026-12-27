@@ -18,6 +18,7 @@ COPY apps/landing/package.json apps/landing/package.json
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store pnpm install --frozen-lockfile --filter @skills/landing...
 
 COPY apps/landing ./apps/landing
+COPY packages ./packages
 # The site is built once. Every address and the base path are placeholders, which static-server
 # writes into the files when the container starts (STATIC_SERVER_PUBLIC_URL and the variables of
 # build/landing/static-server.yaml). The file build/landing/build.env holds them, and the task
