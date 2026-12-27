@@ -25,7 +25,7 @@ export default defineNuxtConfig({
   // with the other checks.
   ogImage: { defaults: { width: 1200, height: 630 }, security: { renderTimeout: 120_000 } },
 
-  // The brand tokens, loaded after the layer.
+  // Loaded after the layer: the file imports the shared tokens and adds the styles of the documentation.
   css: ['~/assets/css/main.css'],
 
   devServer: {

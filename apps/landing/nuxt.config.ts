@@ -15,7 +15,8 @@ export default defineNuxtConfig({
 
   modules: ['@nuxt/eslint', '@nuxtjs/i18n'],
 
-  // The tokens of the product, loaded after the layer. They override the defaults of the library.
+  // Loaded after the layer: the file imports the shared tokens, which override the defaults of the
+  // library, and adds the styles of the landing page.
   css: ['~/assets/css/landing.css'],
 
   typescript: { strict: true, typeCheck: false },

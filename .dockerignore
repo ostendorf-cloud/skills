@@ -4,6 +4,7 @@
 !pnpm-workspace.yaml
 !apps
 !docs
+!packages
 !build/docs/build.env
 !build/docs/static-server.yaml
 !build/landing/build.env
