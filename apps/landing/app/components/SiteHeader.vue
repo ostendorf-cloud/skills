@@ -1,9 +1,5 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <script setup lang="ts">
-import { BookOpenText } from '@lucide/vue'
-
-// The header of the UI library: the name on the left, on the right the documentation as a text
-// link, the language switch, the theme switch and the repository as an icon link.
 const { t, locale, locales, setLocale } = useI18n()
 const localePath = useLocalePath()
 const links = useSiteLinks()
@@ -21,10 +17,8 @@ const languageLabel = computed(() =>
   }),
 )
 
-// A link is a list with no entry or one, not an element with v-if: the file server removes the
-// element of an empty address, and Vue would expect a comment there. The element around each
-// list stays for the same reason.
-const docs = computed(() => (links.value.docs ? [links.value.docs] : []))
+// Keep the list and its wrapper so Vue can hydrate the fragment left when the server
+// removes an empty repository link.
 const repository = computed(() => (links.value.repository ? [links.value.repository] : []))
 </script>
 
@@ -33,6 +27,8 @@ const repository = computed(() => (links.value.repository ? [links.value.reposit
     v-model="choice"
     :home-to="localePath('/')"
     :home-label="t('nav.home')"
+    :docs-url="links.docs ?? undefined"
+    :docs-label="t('nav.docs')"
     :nav-label="t('nav.label')"
     :locales="languages"
     :language-label="languageLabel"
@@ -47,11 +43,6 @@ const repository = computed(() => (links.value.repository ? [links.value.reposit
         {{ t('app.name') }}
       </span>
     </template>
-    <div class="flex flex-1 justify-end">
-      <UiButton v-for="address in docs" :key="address" as-child variant="ghost" size="sm">
-        <a :href="address"><BookOpenText aria-hidden="true" />{{ t('nav.docs') }}</a>
-      </UiButton>
-    </div>
     <template #controls>
       <div class="flex">
         <UiButton v-for="address in repository" :key="address" as-child variant="ghost" size="icon">
