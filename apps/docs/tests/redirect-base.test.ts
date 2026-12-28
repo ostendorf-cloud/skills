@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -35,3 +35,26 @@ test('fixRedirects corrects the redirect pages of a folder', async () => {
   await fixRedirects(dir, base)
   assert.equal(readFileSync(file, 'utf8'), redirect('/__ss_base__/de-DE/guides/x'))
 })
+
+for (const prefix of ['', '/docs']) {
+  test(`English aliases and root links below ${prefix}/`, async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'docs-aliases-'))
+    for (const locale of ['', 'de-DE/']) {
+      const target = `${prefix}/${locale}guide/start/`
+      mkdirSync(join(dir, locale, 'guide/start'), { recursive: true })
+      writeFileSync(join(dir, locale, 'index.html'), `<meta http-equiv="refresh" content="0; url=${target}">`)
+      writeFileSync(join(dir, locale, 'guide/start/index.html'), `<html lang="${locale ? 'de-DE' : 'en-US'}">`)
+    }
+    await fixRedirects(dir, prefix + '/')
+    const check = (route: string, target: string) => {
+      const html = readFileSync(join(dir, route, 'index.html'), 'utf8')
+      assert.ok(html.includes(`content="0; url=${prefix}/${target}"`))
+      assert.ok(html.includes(`href="${prefix}/${target}"`))
+    }
+    check('', 'guide/start/')
+    check('de-DE', 'de-DE/guide/start/')
+    check('en-US', '')
+    check('en-US/guide/start', 'guide/start/')
+    assert.deepEqual(readdirSync(join(dir, 'en-US')).sort(), ['guide', 'index.html'])
+  })
+}
