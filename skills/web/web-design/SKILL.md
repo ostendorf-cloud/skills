@@ -11,31 +11,31 @@ metadata:
 
 - Without tokens or on redesign, follow `references/inspiration.md`, propose, ask for example sites, colors, character. Save answers as tokens only.
 - Otherwise reuse tokens without asking.
-- Roomy layout, 4px grid, consistent sizes, one item per line.
+- Roomy, 4px grid, consistent sizes, one item per line.
 - One neutral ramp, three text roles, sparse accent, hairlines.
 - System or one self-hosted font, weight ≤600.
 - Sentence case, short period-free labels, tabular column figures.
 - Purposeful motion, named properties, one easing.
 - Flat apps without gradients, glows or patterns.
 - A landing page is exempt for its background only: skill `landing-page`.
-- Follow `writing`. German requires `references/german.md` first.
+- Text: skill `writing`. German: its `references/german.md` first.
 
 ## Public sites
 
 - One sitewide card style per content type. Prioritize by selection and order alone.
-- Cards contain picture, name, description, links. Avoid large empty areas inside.
-- Describe products and audiences.
+- Cards contain picture, name, description, links. No large empty areas.
+- State what each product is and whom it serves.
 - Sections share surfaces, borders, radii, type sizes.
 - One topic per section, equal-rank peer headings.
 - Preview ~3 items per homepage collection, excluding product features. Link actual totals to full-collection pages.
 - Avoid oversized pictures. Enlarge unreadable thumbnails on click.
 - Allow spacious full-viewport heroes. Headlines name offering and audience (widescreen ≤72px).
-- Generate hero facts and numbers from data, never manually.
+- Hero facts and numbers come from data.
 - Single-row footer links from tablets up.
 - One accent for links and primary button, other colors for pictures.
-- Separate sections with whitespace and hairlines, never tinted bands.
+- Whitespace and hairlines between sections, never tinted bands.
 - Plain backgrounds for personal or collection sites.
-- Tool lists require names beside icons from one monochrome set, without colored logos or varied tiles.
+- Tool lists: names beside icons from one monochrome set, no colored logos or varied tiles.
 - Sets grant no trademark rights. Document source and removal in-repo.
 
 ## Never
