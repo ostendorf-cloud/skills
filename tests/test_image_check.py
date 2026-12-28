@@ -1,8 +1,10 @@
 # SPDX-License-Identifier: Apache-2.0
 """Tests of the findings of the image check. They run without a container engine."""
 
+import re
 import subprocess
 import sys
+import tomllib
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -11,6 +13,24 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
 import image_check  # noqa: E402 - after the path above
+
+
+class DocsServerTests(unittest.TestCase):
+    def test_browser_server_matches_docs_image(self) -> None:
+        with (ROOT / "mise.toml").open("rb") as config:
+            tools = tomllib.load(config)["tools"]
+        cli = tools.get("github:ostendorf-cloud/static-server")
+        self.assertTrue(cli, "Missing static-server version in mise.toml")
+
+        containerfile = (ROOT / "build/docs/Containerfile").read_text(encoding="utf-8")
+        tags = re.findall(
+            r"^ARG BASE=ghcr\.io/ostendorf-cloud/static-server:([^@\s]+)",
+            containerfile,
+            re.MULTILINE,
+        )
+        self.assertEqual(
+            tags, [cli], "Check static-server in build/docs/Containerfile and mise.toml"
+        )
 
 
 class DocsRedirectTests(unittest.TestCase):
