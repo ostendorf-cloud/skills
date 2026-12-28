@@ -9,55 +9,42 @@ metadata:
 
 # web-design
 
-Reuse tokens unless missing or redesign requested.
-Otherwise follow `references/inspiration.md`.
-Ask for example sites, colors and character.
-Update only tokens.
-
-Use roomy 4px spacing, consistent sizes.
-List one item per line.
-Use one neutral ramp, three text roles, sparse accent, hairlines.
-Choose system or one self-hosted font (≤600).
-Use sentence case, short period-free labels, tabular column figures.
-Animate named properties purposefully with one easing.
-Follow `writing`.
-Before German, read its `references/german.md`.
-Keep apps calm and flat without gradients, glows or patterns.
-
+- Without tokens or on redesign, follow `references/inspiration.md`, propose, ask for example sites, colors, character. Save answers as tokens only.
+- Otherwise reuse tokens without asking.
+- Roomy layout, 4px grid, consistent sizes, one item per line.
+- One neutral ramp, three text roles, sparse accent, hairlines.
+- System or one self-hosted font, weight ≤600.
+- Sentence case, short period-free labels, tabular column figures.
+- Purposeful motion, named properties, one easing.
+- Flat apps without gradients, glows or patterns.
 - A landing page is exempt for its background only: skill `landing-page`.
+- Follow `writing`. German requires `references/german.md` first.
 
 ## Public sites
 
-Use one card style per content type sitewide.
-Prioritize by selection and order alone.
-Keep pictures, names, descriptions and links inside cards.
-Avoid large card gaps.
-Identify each product and audience.
-Share surfaces, borders, radii and type sizes across sections.
-Separate topics into sections.
-Rank peer headings equally.
-Preview about three items per homepage collection, excluding product features.
-Include actual totals in full-collection page links.
-Limit pictures to useful sizes.
-For unreadable details, enlarge thumbnails on click.
-Allow spacious full-viewport heroes.
-Name offering and audience in hero headlines (widescreen ≤72px).
-Generate hero facts and numbers from data, never manually.
-Keep visible footer links single-row from tablets up.
-Use one accent for links and primary button.
-Reserve other colors for pictures.
-Separate sections with space and hairlines, never tinted bands.
-Require plain backgrounds only on personal or multi-item sites.
-Place tool names beside icons from one monochrome set.
-Avoid colorful logos, bare names and varied tiles.
-Icon sets grant no trademark rights.
-Document icon sources and removal in-repo.
+- One sitewide card style per content type. Prioritize by selection and order alone.
+- Cards contain picture, name, description, links. Avoid large empty areas inside.
+- Describe products and audiences.
+- Sections share surfaces, borders, radii, type sizes.
+- One topic per section, equal-rank peer headings.
+- Preview ~3 items per homepage collection, excluding product features. Link actual totals to full-collection pages.
+- Avoid oversized pictures. Enlarge unreadable thumbnails on click.
+- Allow spacious full-viewport heroes. Headlines name offering and audience (widescreen ≤72px).
+- Generate hero facts and numbers from data, never manually.
+- Single-row footer links from tablets up.
+- One accent for links and primary button, other colors for pictures.
+- Separate sections with whitespace and hairlines, never tinted bands.
+- Plain backgrounds for personal or collection sites.
+- Tool lists require names beside icons from one monochrome set, without colored logos or varied tiles.
+- Sets grant no trademark rights. Document source and removal in-repo.
 
 ## Never
 
-Invented content.
-Gradient text, glass, colored shadows, blobs, emoji, sparkles, meaningless badges, uppercase labels, italic emphasis, greetings, external fonts, CDNs, `transition-all`, pulsing or hover scaling.
+- Gradient text, glass, colored shadows, blobs.
+- Emoji, sparkles, meaningless badges, uppercase labels, italic emphasis, greetings.
+- Invented content, external fonts, CDNs.
+- `transition-all`, pulsing, hover scaling.
 
 ## Check
 
-Inspect light, dark and phone layouts.
+- Inspect light, dark, phone layouts.
