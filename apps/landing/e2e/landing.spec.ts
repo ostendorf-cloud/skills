@@ -2,12 +2,12 @@
 
 import { readFileSync } from 'node:fs'
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test } from '@playwright/test'
+import { expect, type Page, test } from '@playwright/test'
 
 // The groups and the example are the ones of the repository: `task catalog` writes them.
 const catalog = JSON.parse(
   readFileSync(new URL('../content/catalog.json', import.meta.url), 'utf8'),
-) as { skills: number; groups: { name: string; count: number }[] }
+) as { skills: number; groups: { name: string; count: number; skills: string[] }[] }
 
 const locales = [
   {
@@ -39,6 +39,59 @@ const locales = [
     compare: 'skills und die Alternativen',
   },
 ]
+
+// Use the same checks for the navigation response and the live page. Count the wrappers
+// too, since an empty wrapper still takes up space in the layout.
+async function checkActions(page: Page, locale: typeof locales[number], enabled: boolean, html?: string) {
+  const prefix = locale.code === 'en-US' ? '' : '/' + locale.code
+  const docs = (path: string) => enabled ? [`https://docs.example.com${prefix}${path}`] : []
+  const actions = await page.evaluate((source) => {
+    const doc = source === undefined ? document : new DOMParser().parseFromString(source, 'text/html')
+    const links = (element: Element, selector = ':scope > a') =>
+      Array.from(element.querySelectorAll(selector), (a) => a.getAttribute('href'))
+    const hero = doc.querySelector('h1')!.closest('section')!.lastElementChild!
+    const example = doc.querySelector('#example')!.parentElement!.parentElement!
+    const compare = doc.querySelector('#compare')!.parentElement!.parentElement!
+    return {
+      hero: links(hero),
+      heroItems: hero.childElementCount,
+      example: links(example, ':scope > div:nth-child(2) > a'),
+      exampleItems: example.childElementCount,
+      compare: links(compare, ':scope > div:nth-child(2) > a'),
+      compareItems: Array.from(compare.children, (child) => child.tagName),
+      groups: Array.from(doc.querySelectorAll('section[aria-labelledby="catalog"] li'), (card) => ({
+        name: card.querySelector('h3')!.textContent,
+        skills: Array.from(card.querySelectorAll('p span'), (skill) => skill.textContent),
+        links: links(card),
+      })),
+    }
+  }, html)
+  expect(actions).toEqual({
+    hero: [...docs('/getting-started/install/'), 'https://github.com/example/skills'],
+    heroItems: enabled ? 2 : 1,
+    example: docs('/guides/write-a-skill/'),
+    exampleItems: enabled ? 2 : 1,
+    compare: docs('/getting-started/compare/'),
+    compareItems: enabled ? ['DIV', 'DIV', 'H3', 'UL'] : ['DIV', 'H3', 'UL'],
+    groups: catalog.groups.map(({ name, skills }) => ({ name, skills, links: docs(`/catalog/${name}/`) })),
+  })
+  if (html !== undefined) return
+
+  await expect(page.getByRole('heading', { level: 2, name: locale.compare })).toBeVisible()
+  await expect(page.locator('section:has(h1)').getByRole('link').last()).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
+  const cards = page.locator('section[aria-labelledby="catalog"]')
+  await expect(cards.getByRole('heading', { level: 3 })).toHaveCount(catalog.groups.length)
+  const overlays = cards.getByRole('link')
+  await expect(overlays).toHaveCount(enabled ? catalog.groups.length : 0)
+  const coverage = await overlays.evaluateAll((anchors) => anchors.map((anchor) => {
+    const card = anchor.closest('li')!.getBoundingClientRect()
+    const link = anchor.getBoundingClientRect()
+    const edges = ['top', 'left', 'bottom', 'right'] as const
+    return edges.every((edge) => Math.abs(card[edge] - link[edge]) <= 1)
+  }))
+  expect(coverage).not.toContain(false)
+}
 
 for (const locale of locales) {
   test.describe(locale.code, () => {
@@ -107,6 +160,33 @@ for (const locale of locales) {
     })
 
     for (const width of [360, 1440]) {
+      for (const enabled of [true, false]) {
+        for (const colorScheme of ['light', 'dark'] as const) {
+          test(`hydrates with documentation ${enabled ? 'enabled' : 'disabled'} at ${width}px in ${colorScheme} mode`, async ({ page, baseURL }) => {
+            const origin = enabled ? baseURL : `http://127.0.0.1:${process.env.LANDING_NO_DOCS_PORT}`
+            const messages: string[] = []
+            page.on('console', (message) => {
+              if (['warning', 'error'].includes(message.type())) messages.push(message.text())
+            })
+            page.on('pageerror', (error) => messages.push(error.message))
+            await page.emulateMedia({ colorScheme })
+            await page.setViewportSize({ width, height: 900 })
+            const response = await page.goto(`${origin}/${locale.code}/`, { waitUntil: 'networkidle' })
+            await checkActions(page, locale, enabled, await response!.text())
+            await expect(page.getByRole('heading', { level: 1 })).toHaveText(locale.heading)
+            await checkActions(page, locale, enabled)
+
+            const next = locales.find((item) => item.code !== locale.code)!
+            await page.getByRole('button', { name: locale.language }).click()
+            await page.getByRole('menuitemradio', { name: next.code === 'de-DE' ? 'Deutsch' : 'English' }).click()
+            await expect(page).toHaveURL(`${origin}/${next.code}/`)
+            await expect(page.getByRole('heading', { level: 1 })).toHaveText(next.heading)
+            await checkActions(page, next, enabled)
+            expect(messages).toEqual([])
+          })
+        }
+      }
+
       test(`keeps documentation beside the name at ${width}px`, async ({ page }) => {
         await page.setViewportSize({ width, height: 900 })
         await page.goto(`/${locale.code}/`, { waitUntil: 'networkidle' })
