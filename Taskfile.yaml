@@ -39,6 +39,7 @@ tasks:
       - check:commit-subjects
       - check:catalog
       - check:docs-build
+      - check:docs-e2e
       - check:docs-i18n
       - check:docs-lint
       - check:docs-links
@@ -160,6 +161,12 @@ tasks:
     deps: [build:docs]
     cmds:
       - python scripts/site_build.py verify docs
+
+  check:docs-e2e:
+    desc: Chromium follows the documentation redirects and switches languages on Static Server
+    deps: [build:docs, install:web-browsers]
+    cmds:
+      - pnpm --filter @skills/docs exec playwright test
 
   check:docs-i18n:
     desc: Both languages of the documentation have the same pages, the front matter is complete and a translation keeps the structure

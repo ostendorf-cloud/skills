@@ -1,6 +1,6 @@
 # Static build of the docs app
 
-Rules for the app in `apps/docs` and its image. They work around `duxt` 0.25.0. After an update of the layer, test each one and drop it when the layer covers it.
+Rules for the app in `apps/docs` and its image. They work around `duxt` 0.29.0. After an update of the layer, test each one and drop it when the layer covers it.
 
 ## Image
 
@@ -47,10 +47,6 @@ The same module deletes the folder `devtools` with the previews of the layer fro
 - The layer reads `duxt.legal` once in a production build. A plugin sets it with `updateAppConfig` from the public runtime config before the first render, on the server and in the browser.
 - Drop a value that is not an `http` or `https` address. No value means no link.
 - Keep the address as written. A normalized one differs from the text the file server puts into the HTML.
-
-## Start page
-
-- When the product has its own landing page, `app/pages/index.vue` replaces the page of the layer and calls `navigateTo` with code 301 to the first page, in the language of the route.
 
 ## Root page
 

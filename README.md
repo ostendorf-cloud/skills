@@ -14,7 +14,7 @@
 [![CI](https://img.shields.io/github/actions/workflow/status/ostendorf-cloud/skills/check.yaml?label=CI&style=flat-square&labelColor=24292f)](https://github.com/ostendorf-cloud/skills/actions/workflows/check.yaml)
 [![Scorecard](https://img.shields.io/ossf-scorecard/github.com/ostendorf-cloud/skills?label=scorecard&style=flat-square&labelColor=24292f&color=00656e)](https://scorecard.dev/viewer/?uri=github.com/ostendorf-cloud/skills)
 
-**[📚 Documentation](docs)** · **[🤝 Contributing](CONTRIBUTING.md)** · **[🔒 Security](SECURITY.md)**
+**[📚 Documentation](docs/01.getting-started/1.what-are-skills.md)** · **[🤝 Contributing](CONTRIBUTING.md)** · **[🔒 Security](SECURITY.md)**
 
 </div>
 
@@ -60,7 +60,7 @@ Codex needs [one setting](docs/01.getting-started/2.install.md#codex-plugin) to 
 
 ## 📚 Documentation
 
-The [documentation](docs) lists every skill with the description that decides when it loads.
+The [documentation](docs/01.getting-started/1.what-are-skills.md) lists every skill with the description that decides when it loads.
 
 ## 🤝 Contributing
 

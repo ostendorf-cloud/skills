@@ -233,6 +233,23 @@ def imprint_findings(status: int, body: str) -> list[str]:
     return [] if name in body else ["landing: the imprint does not name the operator"]
 
 
+def docs_redirect_findings(base: str) -> list[str]:
+    """Follow the two HTML refreshes without executing the scripts of the page."""
+    findings = []
+    for root, title in (("/docs/", "What skills are"), ("/docs/de-DE/", "Was Skills sind")):
+        target = root + "getting-started/what-are-skills/"
+        status, _, page = fetch(base + root)
+        refresh = re.findall(r'<meta http-equiv="refresh" content="0; url=([^"]+)"', page)
+        if status != 200 or refresh != [target] or f'href="{target}"' not in page:
+            findings.append(f"docs: {root} must refresh and link to {target} (HTTP {status})")
+            continue
+        status, _, article = fetch(base + target)
+        heading = re.search(r"<h1\b[^>]*>(.*?)</h1>", article, re.DOTALL)
+        if status != 200 or not heading or re.sub("<[^>]+>", "", heading[1]).strip() != title:
+            findings.append(f"docs: expected {title!r} at {target} (HTTP {status})")
+    return findings
+
+
 def check_published(engine: str, name: str, container: str) -> list[str]:
     """Reads real answers from an image that publishes its port."""
     base = f"http://{published_address(engine, container)}"
@@ -249,6 +266,8 @@ def check_published(engine: str, name: str, container: str) -> list[str]:
         findings.append(f"{name}: the canonical link does not carry {public}")
     if name == "landing" and EXAMPLE_ENV["landing"]["STATIC_SERVER_VAR_DOCS_URL"] not in body:
         findings.append("landing: the link to the documentation is not in the page")
+    if name == "docs":
+        findings += docs_redirect_findings(base)
     if name == "landing":
         status, _, imprint = fetch(base + "/de-DE/imprint/")
         findings += imprint_findings(status, imprint)
