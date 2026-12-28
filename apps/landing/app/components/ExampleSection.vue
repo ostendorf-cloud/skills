@@ -8,6 +8,8 @@ import skill from '../../content/example-skill.md?raw'
 // `task check:catalog`.
 const { t } = useI18n()
 const links = useSiteLinks()
+// The fragment stays in the HTML when the server removes the documentation link.
+const write = computed(() => (links.value.write ? [links.value.write] : []))
 </script>
 
 <template>
@@ -22,9 +24,9 @@ const links = useSiteLinks()
           :title="t('example.title')"
           :intro="t('example.intro')"
         />
-        <div v-if="links.write" :data-ss-any="links.write">
+        <div v-for="address in write" :key="address" :data-ss-any="address">
           <UiButton as-child variant="outline">
-            <a :href="links.write">{{ t('example.link') }}<ArrowRight aria-hidden="true" /></a>
+            <a :href="address">{{ t('example.link') }}<ArrowRight aria-hidden="true" /></a>
           </UiButton>
         </div>
       </div>

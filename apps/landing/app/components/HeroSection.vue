@@ -8,6 +8,8 @@ import { installMethods } from '../../shared/install'
 // way is kept for the visit and for the next one: the example further down follows it.
 const { t } = useI18n()
 const links = useSiteLinks()
+// The fragment stays in the HTML when the server removes the documentation link.
+const install = computed(() => (links.value.install ? [links.value.install] : []))
 const { method, choose } = useInstallMethod()
 </script>
 
@@ -39,8 +41,8 @@ const { method, choose } = useInstallMethod()
     </div>
 
     <div class="mt-8 flex flex-wrap items-center justify-center gap-3">
-      <UiButton v-if="links.install" as-child size="lg">
-        <a :href="links.install">{{ t('hero.start') }}<ArrowRight aria-hidden="true" /></a>
+      <UiButton v-for="address in install" :key="address" as-child size="lg">
+        <a :href="address">{{ t('hero.start') }}<ArrowRight aria-hidden="true" /></a>
       </UiButton>
       <UiButton v-if="links.repository" as-child size="lg" variant="outline">
         <a :href="links.repository"><GithubMark />{{ t('hero.source') }}</a>

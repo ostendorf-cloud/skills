@@ -7,6 +7,8 @@ import { ArrowRight, Scale } from '@lucide/vue'
 // of the running site. Below it, three cases in which the collection is the wrong choice.
 const { t } = useI18n()
 const links = useSiteLinks()
+// The fragment stays in the HTML when the server removes the documentation link.
+const compare = computed(() => (links.value.compare ? [links.value.compare] : []))
 </script>
 
 <template>
@@ -20,9 +22,9 @@ const links = useSiteLinks()
         :title="t('compare.title')"
         :intro="t('compare.intro')"
       />
-      <div v-if="links.compare" :data-ss-any="links.compare" class="mt-6">
+      <div v-for="address in compare" :key="address" :data-ss-any="address" class="mt-6">
         <UiButton as-child variant="outline">
-          <a :href="links.compare">{{ t('compare.link') }}<ArrowRight aria-hidden="true" /></a>
+          <a :href="address">{{ t('compare.link') }}<ArrowRight aria-hidden="true" /></a>
         </UiButton>
       </div>
 
