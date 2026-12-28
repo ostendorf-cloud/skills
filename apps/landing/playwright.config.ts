@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
-import { once } from 'node:events'
-import { createServer, type AddressInfo } from 'node:net'
 import { defineConfig, devices } from '@playwright/test'
+import { freePort } from '../free-port.ts'
 
 // The suite runs against a file server that serves the build with the placeholders of the image,
 // as the container does: `scripts/site_server.py` reads the settings of the base image
@@ -11,14 +10,6 @@ import { defineConfig, devices } from '@playwright/test'
 
 // Another process can take the port before the server binds it. `scripts/landing_e2e.py` then
 // runs the suite again.
-async function freePort(exclude?: string): Promise<string> {
-  const server = createServer().listen(0, '127.0.0.1')
-  await once(server, 'listening')
-  const { port } = server.address() as AddressInfo
-  await once(server.close(), 'close')
-  return String(port) === exclude ? freePort(exclude) : String(port)
-}
-
 // The workers load this config again and must get the same port, so it goes through the
 // environment.
 process.env.LANDING_E2E_PORT ||= await freePort()
