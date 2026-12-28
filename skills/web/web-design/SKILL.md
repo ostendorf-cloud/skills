@@ -9,37 +9,55 @@ metadata:
 
 # web-design
 
-## First, once per product
+Reuse tokens unless missing or redesign requested.
+Otherwise follow `references/inspiration.md`.
+Ask for example sites, colors and character.
+Update only tokens.
 
-- No tokens yet, or the user asked for a new look: read `references/inspiration.md` and take principles from two to four known brands, never a copy.
-- Then stop and ask the user for example sites, colors and character. Bring a proposal.
-- Put the answer into the tokens of the app. Write no design document.
-- Tokens exist and nobody asked for a new look: build with them and do not ask again.
+Use roomy 4px spacing, consistent sizes.
+List one item per line.
+Use one neutral ramp, three text roles, sparse accent, hairlines.
+Choose system or one self-hosted font (≤600).
+Use sentence case, short period-free labels, tabular column figures.
+Animate named properties purposefully with one easing.
+Follow `writing`.
+Before German, read its `references/german.md`.
+Keep apps calm and flat without gradients, glows or patterns.
 
-## Rules
-
-- Spacing on a 4px grid. Same thing, same size.
-- One neutral ramp, three text roles, one accent used rarely, hairline borders.
-- System font or one self-hosted font. Weight at most 600.
-- Sentence case. Tabular figures for numbers in columns.
-- Short labels without a full stop.
-- Roomy. A list shows one item per line.
-- Motion names its properties, uses one easing and has a purpose.
-- An application stays calm and flat.
 - A landing page is exempt for its background only: skill `landing-page`.
-- Text follows skill `writing`. German: read its `references/german.md` first.
+
+## Public sites
+
+Use one card style per content type sitewide.
+Prioritize by selection and order alone.
+Keep pictures, names, descriptions and links inside cards.
+Avoid large card gaps.
+Identify each product and audience.
+Share surfaces, borders, radii and type sizes across sections.
+Separate topics into sections.
+Rank peer headings equally.
+Preview about three items per homepage collection, excluding product features.
+Include actual totals in full-collection page links.
+Limit pictures to useful sizes.
+For unreadable details, enlarge thumbnails on click.
+Allow spacious full-viewport heroes.
+Name offering and audience in hero headlines (widescreen ≤72px).
+Generate hero facts and numbers from data, never manually.
+Keep visible footer links single-row from tablets up.
+Use one accent for links and primary button.
+Reserve other colors for pictures.
+Separate sections with space and hairlines, never tinted bands.
+Require plain backgrounds only on personal or multi-item sites.
+Place tool names beside icons from one monochrome set.
+Avoid colorful logos, bare names and varied tiles.
+Icon sets grant no trademark rights.
+Document icon sources and removal in-repo.
 
 ## Never
 
-- In an application: gradients, glows, patterns behind content.
-- Anywhere: gradient text, glass, colored shadows, blobs.
-- Emoji, sparkle icons, badges without information.
-- Uppercase labels, italic for emphasis.
-- Greetings.
-- Invented features, data or numbers.
-- External fonts, a CDN.
-- `transition-all`, pulsing, cards that scale on hover.
+Invented content.
+Gradient text, glass, colored shadows, blobs, emoji, sparkles, meaningless badges, uppercase labels, italic emphasis, greetings, external fonts, CDNs, `transition-all`, pulsing or hover scaling.
 
 ## Check
 
-- Render light, dark and phone width. Look at the result.
+Inspect light, dark and phone layouts.
