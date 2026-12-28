@@ -12,6 +12,42 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 import image_check  # noqa: E402 - after the path above
 
+
+class DocsRedirectTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.pages: dict[str, tuple[int, dict[str, str], str]] = {}
+        for root, title in ("/docs/", "What skills are"), ("/docs/de-DE/", "Was Skills sind"):
+            target = root + "getting-started/what-are-skills/"
+            page = f'<meta http-equiv="refresh" content="0; url={target}"><a href="{target}">Go</a>'
+            self.pages[root] = (200, {}, page)
+            self.pages[target] = (200, {}, f'<h1 tabindex="-1">{title}<!----></h1>')
+
+    def findings(self) -> list[str]:
+        with mock.patch.object(image_check, "fetch", side_effect=self.pages.__getitem__):
+            return image_check.docs_redirect_findings("")
+
+    def test_both_languages(self) -> None:
+        self.assertEqual(self.findings(), [])
+
+    def test_wrong_refresh(self) -> None:
+        root = "/docs/de-DE/"
+        page = self.pages[root][2]
+        for wrong in ("", "/docs/", "/de-DE/", "/docs/docs/de-DE/"):
+            with self.subTest(wrong=wrong):
+                self.pages[root] = (200, {}, page.replace(root, wrong, 1) if wrong else "")
+                self.assertEqual(len(self.findings()), 1)
+
+    def test_missing_or_wrong_article(self) -> None:
+        for status, title in ((404, "What skills are"), (200, "Was Skills sind"), (200, "")):
+            with self.subTest(status=status, title=title):
+                self.pages["/docs/getting-started/what-are-skills/"] = (
+                    status,
+                    {},
+                    f"<h1>{title}</h1>",
+                )
+                self.assertEqual(len(self.findings()), 1)
+
+
 LABELS = dict.fromkeys(image_check.REQUIRED_LABELS, "x")
 GOOD_CONFIG: dict[str, object] = {
     "User": "65532:65532",
