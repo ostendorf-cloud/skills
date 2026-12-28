@@ -39,6 +39,7 @@ async function checkArticle(page: Page, base: string, labels: typeof english) {
   const link = (nav: string, name: string) => navigation(nav).getByRole('link', { name, exact: true })
   await expect(link(labels.sidebar, labels.title)).toHaveAttribute('href', section + 'install/')
   await expect(link(labels.breadcrumb, labels.section)).toHaveAttribute('href', section + 'what-are-skills')
+  await expect(link(labels.breadcrumb, labels.title)).toBeVisible()
   await expect(link(labels.pagination, labels.previous + ' ' + labels.first)).toHaveAttribute('href', section + 'what-are-skills/')
   const next = link(labels.pagination, labels.next + ' ' + labels.last)
   await expect(next).toHaveAttribute('href', section + 'compare/')
