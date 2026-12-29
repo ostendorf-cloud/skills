@@ -6,13 +6,13 @@ const english = {
   prefix: '', title: 'Install the skills', sidebar: 'Documentation',
   breadcrumb: 'Breadcrumb', section: 'Getting started', pagination: 'Page navigation',
   first: 'What skills are', last: 'Comparison', previous: 'Previous', next: 'Next',
-  language: 'Change language', choice: 'Deutsch', search: 'Search',
+  language: 'Change language', choice: 'Deutsch', search: 'Search', close: 'Close',
 }
 const german = {
   prefix: 'de-DE/', title: 'Die Skills installieren', sidebar: 'Dokumentation',
   breadcrumb: 'Navigationspfad', section: 'Erste Schritte', pagination: 'Seitennavigation',
   first: 'Was Skills sind', last: 'Vergleich', previous: 'Zurück', next: 'Weiter',
-  language: 'Sprache wechseln', choice: 'English (US)', search: 'Suchen',
+  language: 'Sprache wechseln', choice: 'English (US)', search: 'Suchen', close: 'Schließen',
 }
 
 test.describe('without JavaScript', () => {
@@ -73,6 +73,35 @@ for (const start of [english, german]) {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(start.first)
   })
 }
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 } })
+  for (const labels of [english, german]) {
+    test(`the policy allows the style of the drawer on ${labels.title}`, async ({ page }) => {
+      const violations: string[] = []
+      await page.exposeFunction('reportViolation', (text: string) => violations.push(text))
+      await page.addInitScript(() => {
+        document.addEventListener('securitypolicyviolation', (event) => {
+          const { reportViolation } = window as unknown as { reportViolation: (text: string) => void }
+          reportViolation(`${event.effectiveDirective} ${event.blockedURI} ${event.disposition}`)
+        })
+      })
+      const response = await page.goto('./' + labels.prefix + 'getting-started/install/')
+      const policy = response!.headers()['content-security-policy']
+      expect(policy).toMatch(/style-src [^;]*'sha256-/)
+      expect(policy).not.toContain("'unsafe-inline'")
+
+      await page.getByRole('button', { name: new RegExp('^' + labels.search) }).click()
+      const drawer = page.getByRole('dialog', { name: labels.search })
+      await expect(drawer).toBeVisible()
+      // Only the style that vaul-vue adds sets this property on the drawer.
+      await expect.soft(drawer).toHaveCSS('touch-action', 'none')
+      await drawer.getByRole('button', { name: labels.close, exact: true }).click()
+      await expect(drawer).toBeHidden()
+      expect(violations.filter((text) => text.startsWith('style-src'))).toEqual([])
+    })
+  }
+})
 
 test('normalize a prefixed history entry without reloading', async ({ page, baseURL }) => {
   await page.goto('./getting-started/compare/')
