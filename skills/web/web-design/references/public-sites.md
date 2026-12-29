@@ -1,8 +1,9 @@
 # Public sites
 
-- Use one card style per content type where cards fit. Give personal and landing pages layouts that fit their content and omit rows of identical icon cards.
+- Use one sitewide card style per content type where cards fit.
+- Prioritize cards by selection and order alone.
 - Cards contain picture, name, description, links. No large empty areas.
-- State what each product is and whom it serves. On personal and landing pages, omit empty slogans and invented quotes or testimonials. Use a photo of the person only with their explicit permission.
+- State what each product is and whom it serves.
 - Sections share surfaces, borders, radii, type sizes.
 - One topic per section, equal-rank peer headings.
 - Preview ~3 items per homepage collection, excluding product features. Link actual totals to full-collection pages.
@@ -15,3 +16,16 @@
 - Plain backgrounds for personal or collection sites.
 - Tool lists: names beside icons from one monochrome set, no colored logos or varied tiles.
 - Sets grant no trademark rights. Document source and removal in-repo.
+
+## Personal sites and landing pages
+
+- Choose layouts that fit the content.
+- Omit rows of identical icon cards.
+- Omit empty slogans.
+- Omit invented quotes and testimonials.
+- Use a photo of the person only with their explicit permission.
+
+## Landing pages
+
+- Keep headlines tight.
+- Use eyebrow labels.

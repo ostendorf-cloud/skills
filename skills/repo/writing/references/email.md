@@ -1,3 +1,7 @@
 ## Email to people
 
-- Send HTML with a button for the main action and its link written below. Include a complete plain-text part and format dates for the reader’s locale.
+- Send HTML email.
+- Give the main action a button.
+- Write the button’s URL below it.
+- Include a complete plain-text part.
+- Format dates for the reader’s locale.

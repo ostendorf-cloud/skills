@@ -7,5 +7,10 @@
 
 ## Sign-in
 
-- Put email and password directly on the page with provider buttons below. Size all sign-in buttons alike.
-- Redirect as soon as the user selects a provider. Omit dialogs, a second language selector and copy that restates the controls.
+- Put email and password directly on the page.
+- Put provider buttons below the credentials.
+- Size all sign-in buttons alike.
+- Redirect as soon as the user selects a provider.
+- Omit sign-in dialogs.
+- Show a single language selector.
+- Omit copy that restates the controls.
