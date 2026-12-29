@@ -6,14 +6,14 @@ license: Apache-2.0
 
 # write-skill
 
-A skill costs context every time it loads. Write the least that changes behavior.
+Write the least that changes behavior.
 
 ## Content
 
 - Only rules the model would break without the skill.
 - One rule per line. Imperative. No prose paragraphs. A skill that is one procedure may use short paragraphs.
 - No reasons, unless the reason decides an edge case.
-- No examples, unless the rule is unclear without one. Then one, short.
+- Use one short example only when needed for clarity.
 - No history, no credits in the body, no praise, no summary.
 - A rule lives in one skill. Refer to another skill by name, never repeat it.
 - Tool names of agent programs: in references/, for every program.
@@ -23,11 +23,11 @@ A skill costs context every time it loads. Write the least that changes behavior
 ## Neutral
 
 - No name of a person, organization, domain or host.
-- A product, tool or its repository may be named by its own name. Never its owner, except in an identifier a tool needs.
+- You may name a product, tool or its repository. Name owners only in required tool identifiers.
 - A product may be the only example.
 - Say "the user", not a name or "the owner".
 - Examples use `example.com` and invented names.
-- A value that differs per user is configuration, not written in.
+- Keep user-specific values in configuration.
 
 ## Limits
 
@@ -41,8 +41,9 @@ A skill costs context every time it loads. Write the least that changes behavior
 
 ## Layout
 
-- `skills/<group>/<name>/SKILL.md`, listed in `.claude-plugin/plugin.json`.
-- Order in the file: what to do, then `Never`, then `Check`.
+- In this collection, use `skills/<group>/<name>/SKILL.md`. List `./skills/<group>/<name>` in the `skills` array of `.claude-plugin/plugin.json`.
+- For product usage, use `skills/<name>/SKILL.md` in the product repository. Keep `.claude-plugin/plugin.json` without the `skills` field.
+- File order: what to do, then `Never`, then `Check`.
 
 ## Check
 
