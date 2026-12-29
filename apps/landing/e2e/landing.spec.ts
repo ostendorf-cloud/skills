@@ -12,6 +12,7 @@ const catalog = JSON.parse(
 const locales = [
   {
     code: 'en-US',
+    ownerSkills: 'Ostendorf Cloud publishes its own rules for agents working on its repositories and services.',
     heading: /Conventions for coding agents/,
     home: 'skills, to the top of the page',
     theme: 'Theme',
@@ -26,6 +27,7 @@ const locales = [
   },
   {
     code: 'de-DE',
+    ownerSkills: 'Ostendorf Cloud veröffentlicht eigene Regeln für Agenten, die an den Repositories und Diensten von Ostendorf Cloud arbeiten.',
     heading: /Konventionen für Coding-Agenten/,
     home: 'skills, zum Seitenanfang',
     theme: 'Darstellung',
@@ -49,10 +51,12 @@ async function checkActions(page: Page, locale: typeof locales[number], enabled:
     const doc = source === undefined ? document : new DOMParser().parseFromString(source, 'text/html')
     const links = (element: Element, selector = ':scope > a') =>
       Array.from(element.querySelectorAll(selector), (a) => a.getAttribute('href'))
-    const hero = doc.querySelector('h1')!.closest('section')!.lastElementChild!
+    const intro = doc.querySelector('h1')!.parentElement!
+    const hero = intro.closest('section')!.lastElementChild!
     const example = doc.querySelector('#example')!.parentElement!.parentElement!
     const compare = doc.querySelector('#compare')!.parentElement!.parentElement!
     return {
+      ownerSkills: Array.from(intro.querySelectorAll('a[href="https://my-skills.ostendorf.cloud/"]'), (a) => a.textContent),
       hero: links(hero),
       heroItems: hero.childElementCount,
       example: links(example, ':scope > div:nth-child(2) > a'),
@@ -67,6 +71,7 @@ async function checkActions(page: Page, locale: typeof locales[number], enabled:
     }
   }, html)
   expect(actions).toEqual({
+    ownerSkills: [locale.ownerSkills],
     hero: [...docs('/getting-started/install/'), 'https://github.com/example/skills'],
     heroItems: enabled ? 2 : 1,
     example: docs('/guides/write-a-skill/'),
@@ -77,6 +82,7 @@ async function checkActions(page: Page, locale: typeof locales[number], enabled:
   })
   if (html !== undefined) return
 
+  await expect(page.getByRole('link', { name: locale.ownerSkills })).toBeVisible()
   await expect(page.getByRole('heading', { level: 2, name: locale.compare })).toBeVisible()
   await expect(page.locator('section:has(h1)').getByRole('link').last()).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
