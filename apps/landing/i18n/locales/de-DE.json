@@ -29,6 +29,7 @@
     "badge": "{count} Skill · Apache-2.0 | {count} Skills · Apache-2.0",
     "title": "Konventionen für Coding-Agenten, ein Skill pro Thema",
     "lead": "{count} Skills zu Themen wie Commits, Pull Requests, Go, Helm und Postgres. Ein Skill wird erst geladen, wenn er zur Aufgabe passt. Bis dahin belegt sein Rumpf, also der Text nach dem Front Matter, keinen Platz im Kontext.",
+    "ownerSkills": "Ostendorf Cloud veröffentlicht eigene Regeln für Agenten, die an den Repositories und Diensten von Ostendorf Cloud arbeiten.",
     "start": "Alle Installationswege",
     "source": "Quellcode ansehen"
   },

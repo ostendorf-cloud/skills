@@ -29,6 +29,7 @@
     "badge": "{count} skill · Apache-2.0 | {count} skills · Apache-2.0",
     "title": "Conventions for coding agents, one skill per topic",
     "lead": "{count} skills for commits, pull requests, Go, Helm, Postgres and more. A skill loads when the task matches it, so the others cost no context.",
+    "ownerSkills": "Ostendorf Cloud publishes its own rules for agents working on its repositories and services.",
     "start": "All ways to install",
     "source": "View the source"
   },

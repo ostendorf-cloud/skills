@@ -24,6 +24,9 @@ const { method, choose } = useInstallMethod()
       <p class="mx-auto mt-6 max-w-2xl text-lg text-muted-foreground text-pretty sm:text-xl">
         {{ t('hero.lead', { count: catalog.skills }) }}
       </p>
+      <p class="mx-auto mt-4 max-w-2xl text-pretty">
+        <a href="https://my-skills.ostendorf.cloud/" class="underline underline-offset-4">{{ t('hero.ownerSkills') }}</a>
+      </p>
     </div>
 
     <div class="install-panel mx-auto mt-10 max-w-2xl rounded-2xl border bg-card/90 p-3 text-left sm:p-4">
