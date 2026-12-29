@@ -9,7 +9,7 @@ license: Apache-2.0
 ## Configuration
 
 - Renovate covers everything with a version: language manifests, `mise.toml`, base images with digest, actions with hash.
-- Extend the shared preset as `github><owner>/<repo>//renovate/default`, without a ref.
+- Extend the shared preset, `renovate/default.json` in the repository that ships these skills, as `github><owner>/<repo>//renovate/default`, without a ref.
 - Replace other presets.
 - Add only repository-specific managers and rules locally. A base image in an `ARG`: `references/base-image-arg.md`.
 - A security override names its advisory in a comment. Remove it once the direct dependency ships the fix.
@@ -17,10 +17,12 @@ license: Apache-2.0
 - Except for `generators and chart values`, patch, minor, digest and pin updates merge after required checks pass.
 - Keep automerge off for `generators and chart values`. A person or agent regenerates affected files and reviews the diff before merge.
 - Major updates and updates with failing checks stay open in the dependency dashboard.
-- Wait five days after release.
+- Take a release only after five days.
 - A license check compares every dependency with an allow list.
 
 ## Handling an update pull request
+
+For a pull request that stays open:
 
 1. Read each updated version's changelog and release notes.
 2. Search the repository for each changed or removed API.
