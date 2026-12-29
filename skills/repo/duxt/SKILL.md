@@ -12,6 +12,7 @@ license: Apache-2.0
 - Keep only Markdown content and navigation in `docs/`.
 - Extend duxt in `apps/docs`. Never fork it.
 - Static build, image: `references/static-build.md`.
+- Language switch, drawer style: `references/client-workarounds.md`.
 - Preview pictures: set `ogImage.security.renderTimeout` to `120_000` in `apps/docs/nuxt.config.ts`.
 - Number folders: `01.getting-started`, `02.guides`.
 - With a separate landing page, override `app/pages/index.vue` to redirect (301) to the first page in the route language.
