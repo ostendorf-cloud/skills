@@ -21,7 +21,7 @@ license: Apache-2.0
 
 - Same order on every page: title with the primary action beside it, then intro, then filters.
 - A detail page has its back link above the title.
-- Pages to read and forms have a limited width.
+- For page widths and field layout, follow skill `web-design`.
 
 ## Shell
 
