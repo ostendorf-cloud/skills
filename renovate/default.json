@@ -1,19 +1,43 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "description": "Shared defaults: small updates merge by themselves after the required checks, major updates wait in the dependency dashboard.",
+  "description": "Shared defaults: most small updates merge by themselves after the required checks, major updates wait in the dependency dashboard.",
   "extends": ["config:recommended", "helpers:pinGitHubActionDigests"],
   "dependencyDashboard": { "enabled": true },
   "minimumReleaseAge": "5 days",
   "automergeType": "pr",
   "platformAutomerge": true,
+  "customManagers": [
+    {
+      "description": "The k3s image of the install test: tag and digest in K3S_IMAGE.",
+      "customType": "regex",
+      "managerFilePatterns": ["/^scripts/(check_)?chart_install\\.py$/"],
+      "matchStrings": [
+        "(?<indentation>^|\\n)K3S_IMAGE = \"(?<depName>(?:docker\\.io/)?rancher/k3s):(?<currentValue>v\\d+\\.\\d+\\.\\d+-k3s\\d+)@(?<currentDigest>sha256:[a-f0-9]{64})\""
+      ],
+      "datasourceTemplate": "docker",
+      "versioningTemplate": "regex:^v(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)-k3s(?<build>\\d+)$"
+    },
+    {
+      "description": "Read either digest split. Keep the full digest together so Renovate can verify the replacement.",
+      "customType": "regex",
+      "managerFilePatterns": ["/^scripts/(check_)?chart_install\\.py$/"],
+      "matchStrings": [
+        "(?<indentation>^|\\n)K3S_IMAGE = \\(\\s*\"(?<depName>(?:docker\\.io/)?rancher/k3s):(?<currentValue>v\\d+\\.\\d+\\.\\d+-k3s\\d+)@\"\\s*\"(?<currentDigest>sha256:[a-f0-9]{64})\"\\s*\\)",
+        "(?<indentation>^|\\n)K3S_IMAGE = \\(\\s*\"(?<depName>(?:docker\\.io/)?rancher/k3s):(?<currentValue>v\\d+\\.\\d+\\.\\d+-k3s\\d+)@sha256:\"\\s*\"(?<currentDigest>[a-f0-9]{64})\"\\s*\\)"
+      ],
+      "datasourceTemplate": "docker",
+      "versioningTemplate": "regex:^v(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)-k3s(?<build>\\d+)$",
+      "autoReplaceStringTemplate": "{{{indentation}}}K3S_IMAGE = (\n    \"{{{depName}}}:{{#if newValue}}{{{newValue}}}{{else}}{{{currentValue}}}{{/if}}@\"\n    \"{{{newDigest}}}\"\n)"
+    }
+  ],
   "packageRules": [
     {
-      "description": "Patch and minor updates come in one pull request.",
+      "description": "By default, patch and minor updates come in one pull request.",
       "matchUpdateTypes": ["minor", "patch"],
       "groupName": "minor and patch updates"
     },
     {
-      "description": "Patch, minor, digest and pin updates merge by themselves once the required checks pass.",
+      "description": "By default, patch, minor, digest and pin updates merge by themselves once the required checks pass.",
       "matchUpdateTypes": ["minor", "patch", "digest", "pin", "pinDigest"],
       "automerge": true
     },
@@ -26,6 +50,43 @@
       "description": "The commit subject names a package by its owner and name, so that it stays within 72 characters. The full name is in the pull request.",
       "matchPackageNames": ["*"],
       "commitMessageTopic": "{{{replace '^([^/]+)/.+/([^/]+)$' '$1/$2' (replace '^[^@/]*[.][^/]*/(.+/.+)$' '$1' (replace '/v[0-9]+$' '' (replace '^[a-z]+:' '' depName)))}}}"
+    },
+    {
+      "description": "vue-tsc 3.4.2 imported ./lib/tsc, which TypeScript 7 no longer exports. Both apps use vue-tsc 3.4.4, but PR 199 still fails with TypeScript 7.1.2. Remove the hold when vue-tsc and typescript-eslint both support 7 and type checks and lint pass.",
+      "matchDatasources": ["npm"],
+      "matchPackageNames": ["typescript"],
+      "allowedVersions": "<7"
+    },
+    {
+      "description": "Releases arrive independently. Checks may fail until k3s catches up with kubectl.",
+      "matchManagers": ["mise"],
+      "matchDepNames": ["kubectl"],
+      "matchUpdateTypes": ["minor", "patch", "digest", "pin", "pinDigest"],
+      "groupName": "k3s and kubectl"
+    },
+    {
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["rancher/k3s", "docker.io/rancher/k3s"],
+      "matchUpdateTypes": ["minor", "patch", "digest", "pin", "pinDigest"],
+      "groupName": "k3s and kubectl"
+    },
+    {
+      "matchManagers": ["mise"],
+      "matchDepNames": ["sqlc", "oapi-codegen", "helm-docs"],
+      "groupName": "generators and chart values",
+      "automerge": false
+    },
+    {
+      "matchDatasources": ["npm"],
+      "matchPackageNames": ["openapi-typescript"],
+      "groupName": "generators and chart values",
+      "automerge": false
+    },
+    {
+      "matchFileNames": ["charts/*/values.yaml"],
+      "matchDatasources": ["docker"],
+      "groupName": "generators and chart values",
+      "automerge": false
     }
   ]
 }
