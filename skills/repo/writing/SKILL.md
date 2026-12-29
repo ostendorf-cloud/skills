@@ -1,6 +1,6 @@
 ---
 name: writing
-description: "Rules for every text a person reads: docs, README, landing page, interface text, errors, commit and pull request text. Use before writing, changing or reviewing prose, also German."
+description: "Rules for every text a person reads: docs, README, landing page, email, interface text, errors, commit and pull request text. Use before writing, changing or reviewing prose, also German."
 paths: "**/*.md, **/locales/**, **/i18n/**"
 license: Apache-2.0
 metadata:
@@ -39,11 +39,12 @@ metadata:
 - American English. No semicolon, dash as punctuation or exclamation mark.
 - No emoji, except by skill `readme`.
 - German addresses "du". "Sie" only in texts the user chose, listed in `FORMAL_KEYS`.
-- German: read `references/german.md` before writing or reviewing it. Text that sounds translated goes back.
+- German: read `references/german.md` first. Rewrite text that sounds translated.
+- Email: follow `references/email.md`.
 
 ## Never
 
-- The patterns of `references/patterns.md`. Read it before writing more than a paragraph. `references/checked-patterns.md` (German: `references/checked-patterns-german.md`): only for a finding of `task check:wording`.
+- Patterns in `references/patterns.md`. Read it before writing more than a paragraph. For wording findings, read `references/checked-patterns.md` or `references/checked-patterns-german.md`.
 - A number, quote or source nobody can look up.
 - Prose checklists (`references/checks-for-the-reader.md`).
 

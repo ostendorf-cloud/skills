@@ -1,6 +1,6 @@
 ---
 name: release-candidate
-description: "How the images of the default branch are installed into a test namespace of the real cluster before a release: candidate tag, workflow, cleanup. Use before merging a release pull request or when changing that test."
+description: "How the images of the default branch are installed into a test namespace of the real cluster before a release: candidate tag, browser checks, cleanup. Use before merging a release pull request or when changing that test."
 license: Apache-2.0
 ---
 
@@ -14,11 +14,9 @@ license: Apache-2.0
 - Build images like release images, push under the same name with the candidate tag. An existing tag is not rebuilt.
 - A candidate is not signed.
 - The chart comes from the working tree, with the candidate tag as image tag, unpublished.
-- Cluster access, namespace and secret store address are configuration. Without them the workflow is skipped, not red.
-- Read the cluster access from the secret store at run time, with a login bound to the workflow on the default branch. It has rights only in the test namespace.
-- The namespace exists beforehand. The run neither creates nor deletes one.
-- Secrets in the test namespace come from the secret store or are generated test values, never production ones.
+- Cluster configuration and credentials: `references/cluster-access.md`.
 - Install with production-like values, `--wait`, `--wait-for-jobs`, rollback on failure. Request every component, run `helm test`.
+- Before release, verify successful sign-in and deep-link reload in a browser against the deployed candidate images. Run each check where the app supports the feature.
 - On failure print pods, events, logs.
 - Always uninstall the release at the end, also after a failure.
 

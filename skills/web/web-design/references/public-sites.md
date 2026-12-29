@@ -1,8 +1,8 @@
 # Public sites
 
-- One sitewide card style per content type. Prioritize by selection and order alone.
+- Use one card style per content type where cards fit. Give personal and landing pages layouts that fit their content and omit rows of identical icon cards.
 - Cards contain picture, name, description, links. No large empty areas.
-- State what each product is and whom it serves.
+- State what each product is and whom it serves. On personal and landing pages, omit empty slogans and invented quotes or testimonials. Use a photo of the person only with their explicit permission.
 - Sections share surfaces, borders, radii, type sizes.
 - One topic per section, equal-rank peer headings.
 - Preview ~3 items per homepage collection, excluding product features. Link actual totals to full-collection pages.

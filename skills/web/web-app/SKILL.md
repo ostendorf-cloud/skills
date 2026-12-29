@@ -1,6 +1,6 @@
 ---
 name: web-app
-description: "Behavior every view of a web app has: states, URL, phone width, shell, accessibility, live data. Use when building or changing a page or a view."
+description: "Behavior every view of a web app has: states, URL, phone width, shell, sign-in, accessibility, live data. Use when building or changing a page or a view."
 paths: "**/pages/**/*.vue, **/layouts/**/*.vue, **/components/**/*.vue"
 license: Apache-2.0
 ---

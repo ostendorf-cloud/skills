@@ -1,6 +1,6 @@
 ---
 name: web-design
-description: "Visual rules for interfaces, including when to ask about the look and how to use wide screens in web apps. Use before designing or restyling any screen, component or site."
+description: "Visual rules for interfaces, including familiar page patterns, wide app layouts and when to ask about the look. Use before designing or restyling any screen, component or site."
 paths: "**/components/**/*.vue, **/*.css, **/pages/**/*.vue, **/layouts/**/*.vue"
 license: Apache-2.0
 metadata:
@@ -9,6 +9,7 @@ metadata:
 
 # web-design
 
+- Use familiar patterns for common views such as sign-in, settings, tables and forms. Name the model in the plan before building, even when reusing tokens.
 - Without tokens or on redesign, follow `references/inspiration.md`, propose, ask for example sites, colors, character. Save answers as tokens only.
 - Otherwise reuse tokens without asking.
 - Roomy, 4px grid, consistent sizes, one item per line.
@@ -24,6 +25,7 @@ metadata:
 
 - Fill the width beside navigation with lists, tables, boards and dashboards.
 - Use the space beside detail pages and forms for related information or actions.
+- When users transcribe values from a document, show that document beside the fields.
 - Distribute content across wide layouts so one side does not sit empty.
 - Expand the arrangement of fields while keeping each field sized to its input.
 - Center running text and limit its line length for readability.
