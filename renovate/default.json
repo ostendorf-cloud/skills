@@ -1,11 +1,12 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "description": "Shared defaults: most small updates merge by themselves after the required checks, major updates wait in the dependency dashboard.",
+  "description": "Shared defaults: most small updates merge by themselves after the required checks, major updates wait in the dependency dashboard. A pull request is rebased only on a conflict, because main does not need to be merged first.",
   "extends": ["config:recommended", "helpers:pinGitHubActionDigests"],
   "dependencyDashboard": { "enabled": true },
   "minimumReleaseAge": "5 days",
   "automergeType": "pr",
   "platformAutomerge": true,
+  "rebaseWhen": "conflicted",
   "customManagers": [
     {
       "description": "The k3s image of the install test: tag and digest in K3S_IMAGE.",
