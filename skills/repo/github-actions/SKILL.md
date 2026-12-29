@@ -20,7 +20,7 @@ license: Apache-2.0
 - Infrastructure code makes every check job a required status of the default branch, also a new one.
 - An event value (title, branch name) reaches a script through `env`, never through `${{ }}` inside `run`.
 - A variable or secret shared by repositories is set on the organization, else on the repository.
-- A top comment and the Reference list every variable and secret a workflow reads: name, kind, content, where set.
+- For each variable and secret a workflow reads, list its name, kind, meaning and setup location in the Reference.
 
 ## Never
 

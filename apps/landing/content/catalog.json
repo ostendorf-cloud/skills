@@ -1,5 +1,5 @@
 {
-  "skills": 65,
+  "skills": 66,
   "groups": [
     {
       "name": "api",
@@ -95,10 +95,11 @@
     },
     {
       "name": "repo",
-      "count": 18,
+      "count": 19,
       "skills": [
         "agents-md",
         "checks",
+        "code-comments",
         "code-scanning",
         "compatibility",
         "concept",
