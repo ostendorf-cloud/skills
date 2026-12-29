@@ -9,24 +9,23 @@ license: Apache-2.0
 ## Configuration
 
 - Renovate covers everything with a version: language manifests, `mise.toml`, base images with digest, actions with hash.
-- The shared preset is `renovate/default.json` in the repository that ships these skills. Extend it as `github><owner>/<repo>//renovate/default`, without a ref.
-- Every repository extends only this preset. Replace any other.
-- Only its own managers and rules are added locally. A base image in an `ARG`: `references/base-image-arg.md`.
+- Extend the shared preset as `github><owner>/<repo>//renovate/default`, without a ref.
+- Replace other presets.
+- Add only repository-specific managers and rules locally. A base image in an `ARG`: `references/base-image-arg.md`.
 - A security override names its advisory in a comment. Remove it once the direct dependency ships the fix.
 - The preset shortens package names in subjects to `owner/name`. Too long: set `commitMessageTopic` locally.
-- Patch, minor, digest and pin updates merge by themselves once the required checks pass.
+- Except for `generators and chart values`, patch, minor, digest and pin updates merge after required checks pass.
+- Keep automerge off for `generators and chart values`. A person or agent regenerates affected files and reviews the diff before merge.
 - Major updates and updates with failing checks stay open in the dependency dashboard.
-- A release is taken only after it is some days old.
+- Wait five days after release.
 - A license check compares every dependency with an allow list.
 
 ## Handling an update pull request
 
-For a pull request that stays open:
-
-1. Read the changelog and the release notes of every updated version.
+1. Read each updated version's changelog and release notes.
 2. Search the repository for each changed or removed API.
 3. Breaking change: fix the code in the same pull request.
-4. Write what you read and what you changed as a comment.
+4. Comment on what you read and changed.
 5. Code changed: the fresh review of the skill `pull-request` first.
 6. Merge with squash when every required check is green.
 
