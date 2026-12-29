@@ -14,7 +14,7 @@ license: Apache-2.0
 - Own mark and accent color per product, the same in docs and app. New look: skill `web-design` first.
 - A background with depth (grid, glow or pattern) in CSS or SVG, contrast checked, `prefers-reduced-motion` respected.
 - No own palette, only tokens for this decoration: skill `theming`.
-- Tight headlines and eyebrow labels.
+- Public sites: `web-design`, `references/public-sites.md`.
 - Text: skill `writing`. German: read its `references/german.md` first.
 
 ## Header
@@ -26,7 +26,7 @@ license: Apache-2.0
 ## Sections, in order
 
 1. Hero: headline, one sentence, install or run switch, two buttons (documentation, then repository), a real screenshot in a window frame.
-2. Features: icon cards.
+2. Features: show what the product does.
 3. How it works: numbered steps.
 4. Comparison: only a link to a docs table with sources and checked-on date.
 5. Self hosting, license, security model in two sentences.
@@ -45,7 +45,7 @@ license: Apache-2.0
 
 ## Never
 
-- Invented numbers, customers, testimonials or prices.
+- Invented numbers, customers or prices.
 - Cross-origin requests.
 - Scripts or styles requiring `unsafe-inline`.
 - Hand-drawn mock-ups.

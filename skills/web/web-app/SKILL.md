@@ -1,6 +1,6 @@
 ---
 name: web-app
-description: "Behavior every view of a web app has: states, URL, phone width, shell, accessibility, live data. Use when building or changing a page or a view."
+description: "Behavior every view of a web app has: states, URL, phone width, shell, sign-in, accessibility, live data. Use when building or changing a page or a view."
 paths: "**/pages/**/*.vue, **/layouts/**/*.vue, **/components/**/*.vue"
 license: Apache-2.0
 ---
@@ -21,7 +21,7 @@ license: Apache-2.0
 
 - Same order on every page: title with the primary action beside it, then intro, then filters.
 - A detail page has its back link above the title.
-- Pages to read and forms have a limited width.
+- For page widths and field layout, follow skill `web-design`.
 
 ## Shell
 

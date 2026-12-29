@@ -1,6 +1,6 @@
 ---
 name: web-design
-description: "How a user interface gets its look: ask the user first, then fixed visual rules against generated looking UI. Use before designing or restyling any screen, component or site."
+description: "Visual rules for interfaces, including familiar page patterns, wide app layouts and when to ask about the look. Use before designing or restyling any screen, component or site."
 paths: "**/components/**/*.vue, **/*.css, **/pages/**/*.vue, **/layouts/**/*.vue"
 license: Apache-2.0
 metadata:
@@ -9,6 +9,7 @@ metadata:
 
 # web-design
 
+- Use familiar patterns for common views such as sign-in, settings, tables and forms. Name the model in the plan before building, even when reusing tokens.
 - Without tokens or on redesign, follow `references/inspiration.md`, propose, ask for example sites, colors, character. Save answers as tokens only.
 - Otherwise reuse tokens without asking.
 - Roomy, 4px grid, consistent sizes, one item per line.
@@ -20,23 +21,18 @@ metadata:
 - A landing page is exempt for its background only: skill `landing-page`.
 - Text: skill `writing`. German: its `references/german.md` first.
 
+## Web apps
+
+- Fill the width beside navigation with lists, tables, boards and dashboards.
+- Use the space beside detail pages and forms for related information or actions.
+- When users transcribe values from a document, show that document beside the fields.
+- Distribute content across wide layouts so one side does not sit empty.
+- Expand the arrangement of fields while keeping each field sized to its input.
+- Center running text and limit its line length for readability.
+
 ## Public sites
 
-- One sitewide card style per content type. Prioritize by selection and order alone.
-- Cards contain picture, name, description, links. No large empty areas.
-- State what each product is and whom it serves.
-- Sections share surfaces, borders, radii, type sizes.
-- One topic per section, equal-rank peer headings.
-- Preview ~3 items per homepage collection, excluding product features. Link actual totals to full-collection pages.
-- Avoid oversized pictures. Enlarge unreadable thumbnails on click.
-- Allow spacious full-viewport heroes. Headlines name offering and audience (widescreen ≤72px).
-- Hero facts and numbers come from data.
-- Single-row footer links from tablets up.
-- One accent for links and primary button, other colors for pictures.
-- Whitespace and hairlines between sections, never tinted bands.
-- Plain backgrounds for personal or collection sites.
-- Tool lists: names beside icons from one monochrome set, no colored logos or varied tiles.
-- Sets grant no trademark rights. Document source and removal in-repo.
+- Follow `references/public-sites.md`.
 
 ## Never
 
@@ -48,3 +44,4 @@ metadata:
 ## Check
 
 - Inspect light, dark, phone layouts.
+- Include screenshots at viewport widths of 1920px and 2560px when reviewing an app interface.
