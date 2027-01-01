@@ -21,6 +21,7 @@ const locales = [
     flagMark: '#3c3b6e',
     cli: 'skills CLI',
     imprint: 'Imprint',
+    dispute: 'dispute resolution proceedings',
     privacy: 'Privacy policy',
     sections: ['Hosting on our own hardware', 'Information about the controller', 'Local storage', 'Server log files', 'Inquiry by email or phone'],
     compare: 'Next to what you might use instead',
@@ -36,6 +37,7 @@ const locales = [
     flagMark: '#dd0000',
     cli: 'skills CLI',
     imprint: 'Impressum',
+    dispute: 'Streitbeilegungsverfahren',
     privacy: 'Datenschutzerklärung',
     sections: ['Hosting auf eigener Hardware', 'Hinweis zur verantwortlichen Stelle', 'Lokaler Speicher', 'Server-Log-Dateien', 'Anfrage per E-Mail oder Telefon'],
     compare: 'skills und die Alternativen',
@@ -246,10 +248,11 @@ for (const locale of locales) {
       )
     })
 
-    test('shows the operator on the imprint', async ({ page }) => {
+    test('shows the operator and the note on dispute resolution on the imprint', async ({ page }) => {
       await page.goto(`/${locale.code}/imprint/`)
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(locale.imprint)
       await expect(page.getByRole('main').getByText('Erika Example').first()).toBeVisible()
+      await expect(page.getByRole('main')).toContainText(locale.dispute)
       const result = await new AxeBuilder({ page }).analyze()
       expect(result.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([])
     })
