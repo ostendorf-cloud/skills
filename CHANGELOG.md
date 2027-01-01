@@ -1,5 +1,35 @@
 # Changelog
 
+## [v0.6.0](https://github.com/ostendorf-cloud/skills/compare/v0.5.1...v0.6.0) (2027-01-01)
+
+### Features
+
+- **skills:** record web design, email and release conventions ([#206](https://github.com/ostendorf-cloud/skills/pull/206))
+- **repo:** add rules for code comments ([#204](https://github.com/ostendorf-cloud/skills/pull/204))
+- **go:** define SMTP settings and sender names ([#196](https://github.com/ostendorf-cloud/skills/pull/196))
+- **skills:** add the browser workarounds for duxt 0.29.0 ([#194](https://github.com/ostendorf-cloud/skills/pull/194))
+- **web-design:** define shared visual rules for public sites ([#193](https://github.com/ostendorf-cloud/skills/pull/193))
+- **seo:** guide search research and require a budget for paid data ([#189](https://github.com/ostendorf-cloud/skills/pull/189))
+- **work:** add a skill for generated media ([#188](https://github.com/ostendorf-cloud/skills/pull/188))
+- **skills:** share one color scheme across the parts of a product ([#181](https://github.com/ostendorf-cloud/skills/pull/181))
+
+### Bug Fixes
+
+- **landing:** show the note on dispute resolution in the imprint ([#208](https://github.com/ostendorf-cloud/skills/pull/208))
+- **renovate:** rebase pull requests only on a conflict ([#205](https://github.com/ostendorf-cloud/skills/pull/205))
+- **deps:** update vue-router to v5.7.7 ([#203](https://github.com/ostendorf-cloud/skills/pull/203))
+- **write-skill:** distinguish product and collection layouts ([#202](https://github.com/ostendorf-cloud/skills/pull/202))
+- **renovate:** hold TypeScript 7 and group k3s and generator updates ([#200](https://github.com/ostendorf-cloud/skills/pull/200))
+- **deps:** update minor and patch updates ([#197](https://github.com/ostendorf-cloud/skills/pull/197))
+- **docs:** allow the drawer style in the content security policy ([#195](https://github.com/ostendorf-cloud/skills/pull/195))
+- **docs:** open the documentation on its first article in the URL's language ([#192](https://github.com/ostendorf-cloud/skills/pull/192))
+- **landing:** preserve hydration when documentation links are removed ([#191](https://github.com/ostendorf-cloud/skills/pull/191))
+- **landing:** place documentation beside the product name ([#190](https://github.com/ostendorf-cloud/skills/pull/190))
+- **docs:** include site-wide style hashes in the search policy ([#187](https://github.com/ostendorf-cloud/skills/pull/187))
+- **web:** align theme switch rules with hash-based script policies ([#186](https://github.com/ostendorf-cloud/skills/pull/186))
+- **docs:** keep the base path in the redirects of folder addresses ([#184](https://github.com/ostendorf-cloud/skills/pull/184))
+- **skills:** correct duxt redirects below a base path ([#185](https://github.com/ostendorf-cloud/skills/pull/185))
+
 ## [v0.5.1](https://github.com/ostendorf-cloud/skills/compare/v0.5.0...v0.5.1) (2026-12-26)
 
 ### Bug Fixes
