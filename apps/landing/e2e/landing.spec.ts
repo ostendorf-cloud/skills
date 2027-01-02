@@ -23,6 +23,7 @@ const locales = [
     imprint: 'Imprint',
     dispute: 'dispute resolution proceedings',
     privacy: 'Privacy policy',
+    cloudflare: 'The provider is Cloudflare, Inc., 101 Townsend Street, San Francisco, CA 94107, USA. A data processing agreement is in place with Cloudflare. Cloudflare is certified under the EU-US Data Privacy Framework. In addition, the standard contractual clauses of the European Commission apply.',
     sections: ['Hosting on our own hardware', 'Information about the controller', 'Local storage', 'Server log files', 'Inquiry by email or phone'],
     compare: 'Next to what you might use instead',
   },
@@ -39,6 +40,7 @@ const locales = [
     imprint: 'Impressum',
     dispute: 'Streitbeilegungsverfahren',
     privacy: 'Datenschutzerklärung',
+    cloudflare: 'Anbieter ist die Cloudflare, Inc., 101 Townsend Street, San Francisco, CA 94107, USA. Mit Cloudflare besteht ein Vertrag über Auftragsverarbeitung. Cloudflare ist nach dem EU-US Data Privacy Framework zertifiziert. Ergänzend gelten die Standardvertragsklauseln der EU-Kommission.',
     sections: ['Hosting auf eigener Hardware', 'Hinweis zur verantwortlichen Stelle', 'Lokaler Speicher', 'Server-Log-Dateien', 'Anfrage per E-Mail oder Telefon'],
     compare: 'skills und die Alternativen',
   },
@@ -267,6 +269,18 @@ for (const locale of locales) {
       const result = await new AxeBuilder({ page }).analyze()
       expect(result.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([])
     })
+
+    for (const enabled of [true, false]) {
+      test(`${enabled ? 'names' : 'leaves out'} the contract with Cloudflare when its setting is ${enabled ? 'on' : 'off'}`, async ({ page, baseURL }) => {
+        // The server without the documentation is the one with the setting for Cloudflare.
+        const origin = enabled ? `http://127.0.0.1:${process.env.LANDING_NO_DOCS_PORT}` : baseURL
+        await page.goto(`${origin}/${locale.code}/privacy/`)
+        await expect(page.getByRole('heading', { level: 1 })).toHaveText(locale.privacy)
+        const main = page.getByRole('main')
+        await expect(main.getByText(locale.cloudflare, { exact: true })).toHaveCount(enabled ? 1 : 0)
+        if (!enabled) await expect(main).not.toContainText('Cloudflare')
+      })
+    }
 
     test.describe('with this language in the browser', () => {
       test.use({ locale: locale.code })

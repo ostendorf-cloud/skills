@@ -19,7 +19,7 @@ process.env.LANDING_NO_DOCS_PORT ||= await freePort(port)
 const noDocsPort = process.env.LANDING_NO_DOCS_PORT
 if (noDocsPort === port) throw new Error('The landing servers need distinct ports')
 
-function webServer(port: string, docsUrl: string) {
+function webServer(port: string, docsUrl: string, cloudflare: string) {
   return {
     command: 'python ../../scripts/site_server.py',
     url: `http://127.0.0.1:${port}/en-US/`,
@@ -39,6 +39,7 @@ function webServer(port: string, docsUrl: string) {
       STATIC_SERVER_VAR_OPERATOR_CITY: 'Example City',
       STATIC_SERVER_VAR_OPERATOR_EMAIL: 'mail@example.com',
       STATIC_SERVER_VAR_PRIVACY_SELF_HOSTING: 'true',
+      STATIC_SERVER_VAR_PRIVACY_CLOUDFLARE: cloudflare,
     },
   }
 }
@@ -51,5 +52,5 @@ export default defineConfig({
   reporter: [['list']],
   use: { baseURL: `http://127.0.0.1:${port}`, trace: 'off' },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
-  webServer: [webServer(port, 'https://docs.example.com'), webServer(noDocsPort, '')],
+  webServer: [webServer(port, 'https://docs.example.com', ''), webServer(noDocsPort, '', 'true')],
 })
