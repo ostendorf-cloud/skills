@@ -1,5 +1,11 @@
 # Changelog
 
+## [v0.6.1](https://github.com/ostendorf-cloud/skills/compare/v0.6.0...v0.6.1) (2027-01-02)
+
+### Bug Fixes
+
+- **deps:** update @ostendorf-cloud/ui to v0.21.0 ([#209](https://github.com/ostendorf-cloud/skills/pull/209))
+
 ## [v0.6.0](https://github.com/ostendorf-cloud/skills/compare/v0.5.1...v0.6.0) (2027-01-01)
 
 ### Features
